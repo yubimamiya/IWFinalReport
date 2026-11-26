@@ -843,6 +843,415 @@ $\alpha$ & Long-read bonus factor, Eq.~\eqref{eq:greedy-objective} & 0.01 \\
 \end{tabular}
 \end{table}
 
+% =============================================================================
+% Evaluation. Sources: amplicon-allele-analysis@yubi_CNP_ionic simulations/README.md (sections 2-5),
+% make_scenarios.py (IW sets, iw_draw), configs/bench_IW_intpsi, configs/bench_IW_allelic;
+% RCK@yubi_CNP_ionic docs/pipeline/evaluation.md (sections 2-4, 6.4), results/bench_IW/bench_iw.py,
+% results/bench_IW_allele/allelic_bench.py and sibling_relation.py.
+% =============================================================================
+\subsection{Evaluation}
+\label{sec:evaluation}
+
+We evaluated the multi-clone route of RCK-ecDNA on simulated tumors, for which the true ecDNA
+species, their copies in every clone and their haplotypes are known. This section describes how
+the tumors were simulated (Section~\ref{sec:eval-sim}), the two benchmark sets
+(Section~\ref{sec:eval-bench}), the inputs given to each method and the methods compared
+(Section~\ref{sec:eval-methods}), and the metrics (Section~\ref{sec:eval-metrics}).
+
+% -----------------------------------------------------------------------------
+\subsubsection{Simulation of tumors with ecDNA}
+\label{sec:eval-sim}
+
+The simulator generates one ground truth per run: a tumor made of clones, each with its own
+haplotype-resolved genome, plus one or more circular ecDNA species. From it, the simulator
+emits observations at the level of read counts, the same files that the DIAG construction of
+Section~\ref{sec:diag-construction} reads, and truth files in RCK's and AmpliconArchitect's
+formats. Reads themselves are not simulated. The simulation proceeds in six steps, each with
+its own random stream, so that changing one step leaves the draws of the earlier steps
+unchanged.
+
+\paragraph{1. Germline genome and phasing.}
+\begin{itemize}
+  \item \emph{Bins.} The autosomes are tiled into 1\,kb bins, restricted to a whitelist of
+    chromosome-arm regions.
+  \item \emph{Heterozygous SNPs.} Each bin holds at most one heterozygous SNP, placed with
+    probability $10^{-3}$ per base.
+  \item \emph{Phasing.} Phase blocks are fixed 1\,Mb tiles. Each block is given an orientation
+    relative to the true haplotypes independently and uniformly, and each site has an
+    additional switch error with probability $10^{-3}$. The observed allele counts follow this
+    observed phasing, so recovering the true phase is part of the inference problem.
+\end{itemize}
+
+\paragraph{2. Clone tree and somatic copy-number aberrations.}
+A clone tree on $M+1$ nodes, with node $m=0$ the normal clone, is drawn as a uniform labelled
+tree from a random Pr\"ufer sequence, following MASCoTE~\cite{zaccaria_accurate_2020}. Branch
+lengths are Dirichlet-distributed and rescaled to mean 1. Each clone starts from its parent's
+genome, a set of haplotype-labelled linear walks; the normal clone has one walk per chromosome
+and haplotype. On each branch, the number of events of each type is Poisson with rate equal to
+a rate for that type and branch class (trunk, internal or leaf) times the branch length. The
+event types are:
+\begin{itemize}
+  \item whole-chromosome loss;
+  \item arm gains and losses;
+  \item focal gains (tandem duplications) and focal losses, with lengths drawn around 10\,Mb;
+  \item inversions, fold-backs and translocations. A translocation joins the two haplotypes
+    with a set probability, which creates a novel adjacency labelled $AB$ or $BA$.
+\end{itemize}
+The balanced event types follow ecSimulator's set of structural variants~\cite{zhu_coral_2024}.
+Two checks keep the genomes realistic. An edit is rejected and redrawn if it would place a new
+breakpoint next to an existing one, in the spirit of RCK's infinite-sites
+assumption~\cite{aganezov_reconstruction_2020}. Gains are capped at 6 copies per haplotype.
+Losses are irreversible, because gains copy only sequence that is still present.
+
+\paragraph{3. ecDNA structures.}
+Each ecDNA species $s$ is built as a circular walk with the procedure of ecSimulator, the
+simulator of CoRAL's benchmarks~\cite{zhu_coral_2024}, ported and checked against its code:
+\begin{enumerate}
+  \item \emph{Interval sizes.} A target size is split into a given number of genomic intervals
+    by repeated uniform cuts.
+  \item \emph{Placement.} Each interval is placed on the reference, on the same chromosome as
+    the species' other intervals. A region is chosen with probability proportional to its
+    length, and the interval is redrawn if it overlaps a masked bin, its own species' other
+    intervals or, where interval reuse is off, another species.
+  \item \emph{Breakpoints.} Breakpoints are placed uniformly inside the intervals, at least
+    20\,kb apart, and the resulting segments are joined in order into a circle.
+  \item \emph{Rearrangement.} A run of consecutive segments is repeatedly chosen at random and
+    deleted, duplicated in tandem, inverted, moved (translocated), or duplicated and inverted
+    (a fold-back), with set probabilities. Guards keep a deletion from removing too much of the
+    molecule and a duplication from growing it by more than 30\%.
+\end{enumerate}
+Two extensions produce the cases this work targets:
+\begin{itemize}
+  \item \emph{Nested species.} When nesting is on, every species after the first draws its
+    intervals inside the first species' intervals and then draws its own breakpoints and
+    rearrangements. Its reference sequence is therefore a subset of the outer species', as for
+    the nested ecDNA described by Decoil~\cite{giurgiu_reconstructing_2024}.
+  \item \emph{Allelic siblings.} An allelic sibling is cut from the same locus as a source
+    species, but on the opposite haplotype on every shared interval (\emph{opposite}) or on
+    some of them (\emph{mixed}). It draws its own breakpoints and rearrangements. This models
+    different subclones amplifying opposite alleles of one region, which has been observed for
+    chromosomal copy-number aberrations~\cite{zaccaria_characterizing_2021,wu_integrative_2021}.
+    No ecDNA of this kind has been reported, so these cases test what the allele-specific model
+    can resolve rather than reproduce a known biology.
+\end{itemize}
+\emph{Haplotypes.} The segments of the original circle are given haplotypes in order. The first
+is uniform, and the haplotype switches to the other one between two source intervals with
+probability 0.2. Every copy made by a duplication, inversion or fold-back keeps the haplotype of
+the segment it copies, because a breakpoint forms once and is copied together with its SNPs.
+Each novel adjacency of an ecDNA therefore has a single labelling $\varphi$, and $AB$ or $BA$
+occurs only where the species changes haplotype.
+
+\paragraph{4. Mixture and ecDNA abundance.}
+\begin{itemize}
+  \item \emph{Clone proportions.} The tumor sample contains the normal clone with proportion
+    $u_0$ and the tumor clones with proportions $u_1,\dots,u_M$, where $\sum_{m=0}^{M}u_m=1$.
+  \item \emph{ecDNA copies.} Species $s$ has a drawn cell-average copy number, its
+    \emph{burden}. Its expected copies in a cell of tumor clone $m$ are
+    $\psi_{s,m}=c_s\,w_{s,m}$. The clone weights $w_{s,m}$ set how the species is spread over
+    the clones, and $c_s$ is chosen so that $v_s=\sum_m u_m\,\psi_{s,m}$ equals the drawn
+    burden.
+  \item \emph{Integer copies.} Each $\psi_{s,m}>0$ is rounded to the nearest positive integer
+    before anything else is computed, so the realized $v_s$ differs from the drawn burden by
+    the rounding. The observations, the truth, and the per-clone copy numbers given to the
+    multi-clone route then all carry the same integer per-clone copies.
+\end{itemize}
+The copy number of any element $e$ (a bin on a haplotype, a novel adjacency, or a read path) in
+the bulk sample is then
+\begin{equation}
+  \mathrm{CN}(e)=\sum_{m=0}^{M}u_m\,\#_{G_m}(e)+\sum_{s}v_s\,\#_{G_s}(e),
+\end{equation}
+where $\#_{G}(e)$ counts the occurrences of $e$ in genome $G$.
+
+\paragraph{5. Read counts.}
+Long reads are modelled by a lognormal read-length distribution with mean 15\,kb and N50
+20\,kb, and a library of $5\times10^{6}$ reads.
+\begin{itemize}
+  \item \emph{Read depth.} The read count of each bin is negative binomial. Its mean is
+    proportional to the bin's copy number times a smooth, spatially correlated bias, which
+    stands in for GC and mappability bias (correlation length 200\,kb). Its dispersion is
+    0.05, so the depth is over-dispersed relative to Poisson. CoRAL models sequence-edge
+    coverage similarly~\cite{zhu_coral_2024}.
+  \item \emph{Allele counts.} At each heterozygous SNP, the B-allele count is
+    beta-binomial~\cite{zaccaria_accurate_2020}. Its mean is the bin's true B-allele fraction,
+    mirrored when the site's block is flipped in the observed phasing.
+  \item \emph{Junction reads.} The number of reads spanning a novel adjacency is Poisson. Its
+    mean is the adjacency's copy number times the expected number of reads per copy that
+    cross the junction with at least 1\,kb on each side. Each read is haplotype-tagged with a
+    probability set by the SNP density and read length. It is assigned to the end whose SNP it
+    covers and reported in the observed frame of that end's phase block.
+  \item \emph{Reference reads.} The reads that continue along the reference across each
+    extremity are drawn the same way.
+  \item \emph{Long-read paths.} Reads spanning up to three consecutive adjacencies of a walk
+    are emitted as paths, rarer for longer paths.
+\end{itemize}
+SV calls and junction reads are emitted for the first tumor sample.
+
+\paragraph{6. Truth.}
+The truth records, for every species, its circular walk with a haplotype on every step, its
+per-clone copies $\psi^{\ast}_{s,m}$ and its cell-average copies $v^{\ast}_s$. It also records
+every clone's allele-specific copy numbers with its ecDNA copies included, in the true
+haplotype frame, as RCK's segment-copy-number format. The simulator checks every run for copy
+balance, irreversible loss of heterozygosity, infinite-sites collisions and total read mass.
+
+% -----------------------------------------------------------------------------
+\subsubsection{Benchmark sets}
+\label{sec:eval-bench}
+
+\paragraph{Shared background.}
+All cases share one germline, one clone tree, one set of clone copy-number profiles and one set
+of clone proportions:
+\begin{itemize}
+  \item $M=2$ tumor clones, with $u_0=0.2$ for the normal clone, $u_1\approx 0.50$ and
+    $u_2\approx 0.30$;
+  \item ecDNA clone weights $w_{s,m}=(1,0.5)$ unless stated otherwise, so every species has
+    about twice as many copies per cell in clone 1 as in clone 2.
+\end{itemize}
+Only the ecDNA differs between cases. This keeps differences between cases attributable to
+the ecDNA rather than to the background karyotype.
+
+\paragraph{ecDNA settings from AmpliconRepository.}
+The ecDNA settings of each case are drawn from its random seed, with distributions fitted to
+summary statistics of 2,963 human ecDNA records in AmpliconRepository~\cite{ampliconrepository},
+classified by AmpliconClassifier 2.0.1. Those records have:
+\begin{itemize}
+  \item a median size of 1.0\,Mb (interquartile range 0.35--2.2\,Mb);
+  \item a median copy number of 9.5;
+  \item a median interval length of 170\,kb;
+  \item a ratio of maximum to median segment copy number of at most 2 in 87\% of ecDNAs, and at
+    most 3 in 96\%.
+\end{itemize}
+Accordingly:
+\begin{itemize}
+  \item \emph{Size.} Each species' size is lognormal with median 1\,Mb and $\sigma=1.3$,
+    truncated to $[0.3,3]$\,Mb. The outer species of a nested case is truncated to
+    $[0.6,3]$\,Mb, and each nested species takes a uniform fraction 0.3--0.7 of the outer
+    species' size.
+  \item \emph{Copies.} Each species' cell-average copy number is lognormal with median 8 and
+    $\sigma=1.2$, truncated to $[4,60]$. The species of one case are redrawn until the
+    largest is at most 8 times the smallest.
+  \item \emph{Intervals and breakpoints.} Each species has one or two genomic intervals in
+    simple cases, two or three in hard cases. It has between 2 and
+    $\min(n_{\max},\lceil\text{size}/150\,\mathrm{kb}\rceil)$ breakpoints, uniformly, with
+    $n_{\max}=8$ in simple and 10 in hard cases.
+  \item \emph{Footprint.} The species of one case cover at most 8\,Mb of the reference in total.
+\end{itemize}
+
+\paragraph{Set 1: species number and nesting.}
+Six scenarios cross two classes with $S\in\{1,2,4\}$ species:
+\begin{itemize}
+  \item \emph{Simple.} The species share no reference base, and no segment is traversed more
+    than twice. There are no fold-backs.
+  \item \emph{Hard.} With $S=1$, the single species carries internal duplications or a fold-back
+    and may traverse a segment three times. With $S\in\{2,4\}$, every species after the first is
+    nested in the first, with at most three traversals per segment.
+\end{itemize}
+Four cases were accepted per scenario, 24 cases in all.
+
+\paragraph{Set 2: allelic siblings.}
+Each case has two species, an outer species and a nested allelic sibling of it. Everything
+else is as in the hard $S=2$ scenario. Three scenarios vary the sibling's haplotype relative to
+the outer species and its distribution over the clones:
+\begin{itemize}
+  \item \emph{Opposite, mirrored.} The sibling is on the opposite haplotype on every shared
+    interval. The clone weights are $(1,0.25)$ for the outer species and $(0.25,1)$ for the
+    sibling, so each clone is dominated by a different allele.
+  \item \emph{Opposite, shared.} This is the control. The haplotypes are as above, but both
+    species have the shared weights $(1,0.5)$. The clones' copy numbers then carry no mirrored
+    allelic signal.
+  \item \emph{Mixed, mirrored.} The sibling is on the opposite haplotype on some shared intervals
+    and on the same haplotype on others (at least one of each), with mirrored weights.
+\end{itemize}
+Each scenario has two \emph{clean} cases, with no breakpoint reused at all, and two
+\emph{reuse} cases, in which a breakpoint is reused within one species by its rearrangements.
+This gives 12 cases.
+
+\paragraph{Case acceptance.}
+Candidate seeds were simulated in order, and a seed was accepted only if its truth met the
+scenario's intent. Rejected seeds were recorded with their reasons. Every case requires:
+\begin{itemize}
+  \item every ecDNA novel adjacency to be supported by at least 20 reads;
+  \item every species' realized share of the ecDNA copies to be within 10\% of its drawn share;
+  \item every species to be placed with all of its intervals;
+  \item the 8\,Mb footprint and the per-scenario cap on traversals.
+\end{itemize}
+Further checks depend on the scenario:
+\begin{itemize}
+  \item \emph{Separate} (simple): the species share no base.
+  \item \emph{Nested} (hard, $S\geq 2$): at least 80\% of each nested species lies inside the
+    outer one.
+  \item \emph{Duplication} (hard, $S=1$): some segment is traversed at least twice.
+  \item \emph{Allelic siblings}:
+    \begin{itemize}
+      \item at least 80\% of the sibling lies on the outer species' walk;
+      \item in opposite scenarios, the sibling is on the other haplotype on at least 90\% of
+        the shared bases;
+      \item in the mixed scenario, each relation holds on at least 20\% of the shared bases;
+      \item every species has at least 4 cell-average copies;
+      \item in mirrored scenarios, each species' largest $\psi_{s,m}$ is in its intended clone;
+      \item no breakpoint of one species lies within 1\,kb of a breakpoint of the other.
+    \end{itemize}
+\end{itemize}
+
+% -----------------------------------------------------------------------------
+\subsubsection{Inputs and compared methods}
+\label{sec:eval-methods}
+
+\paragraph{Inputs.}
+For every case, one DIAG was built on the union of the candidate amplicons'
+chromosomes, as in Section~\ref{sec:diag-construction}, with the values in the
+``Simulations'' column of Table~\ref{tab:diag-params}. The per-clone copy numbers and clone
+proportions came from the simulation truth, as a stand-in for HATCHet, and were put into the
+observed phase frame (Section~\ref{sec:diag-cn}). Labelling groups were built from the per-end
+junction haplotags. Because the per-clone copies are integers, the multi-clone route's input
+and the truth it is scored against carry the same copies.
+
+\paragraph{Methods.}
+\begin{itemize}
+  \item \emph{RCK-ecDNA, multi-clone route} (Section~\ref{sec:rck-ecdna}), with the parameters
+    of Table~\ref{tab:mc-params}.
+  \item \emph{RCK-ecDNA, single-sample route.} This route infers copy numbers from the bulk
+    depth of one sample instead of from per-clone copy numbers. It is not described in this
+    paper, and it serves as the reference for what the per-clone input adds.
+  \item \emph{CoRAL} 3.1.1~\cite{zhu_coral_2024} and \emph{CycleExtractor}
+    1.0.0~\cite{faizrahnemoon_cycleextractor_2026}, two existing ecDNA reconstruction methods.
+    They are run as \emph{decomposition-only} baselines. Each decomposes the copy-number
+    breakpoint graph fitted by the single-sample route, together with the long-read path
+    constraints of the case, rather than building its own graph. Their scores therefore
+    measure decomposition alone. Neither method assigns haplotypes, so only their
+    haplotype-blind scores exist. Each answer is scored twice, with its linear walks kept and
+    with them dropped.
+\end{itemize}
+All methods used Gurobi as their solver. The multi-clone route had a time limit of 60\,s per
+MILP (Table~\ref{tab:mc-params}). The single-sample route and CoRAL had 1800\,s per MILP, and
+CycleExtractor ran with its default settings.
+
+% -----------------------------------------------------------------------------
+\subsubsection{Metrics}
+\label{sec:eval-metrics}
+
+\paragraph{Truth and answer.}
+The truth species are the simulated ecDNA species $s\in\mathcal S^{\ast}$, each a circular
+walk with a haplotype on every step and cell-average copies $v^{\ast}_s$. A truth species is
+scored when at least half of its bases lie within 10\,kb of the regions of the run's graph.
+The answer of a method is its \emph{strict} set of species $\mathcal Q$:
+\begin{itemize}
+  \item for RCK-ecDNA, its cycles that are not flagged low-weight;
+  \item for CoRAL and CycleExtractor, whose output lists many low-copy cycles, the cycles with
+    at least 10\% of the largest copy number, a rule chosen to approximate RCK-ecDNA's
+    low-weight flag.
+\end{itemize}
+Chromosomal paths are never species. For the multi-clone route, a species' cell-average copy
+number is $v_q=\sum_m u_m\,\psi_{q,m}$, which is comparable to $v^{\ast}_s$.
+\begin{itemize}
+  \item For a walk $X$ and a base $x$, $\#_X(x)$ is the number of times $X$ traverses $x$, and
+    $|X|=\sum_x\#_X(x)$ is its length counted with multiplicity.
+  \item Two breakpoints match when they lie on the same chromosome and side and within a
+    tolerance $\Delta_{\mathrm{match}}$: 10\,kb for species-level scores, because the imputed
+    breakpoints of the graph lie on a 10\,kb grid, and 100\,bp, the convention of
+    AmpliconArchitect and CoRAL~\cite{deshpande_exploring_2019,zhu_coral_2024}, for exact
+    reconstruction.
+\end{itemize}
+
+\paragraph{Overlap and matching.}
+For a truth species $s$ and an inferred species $q$, the base-pair Jaccard
+index~\cite{jaccard_distribution_1912}, counted with multiplicity, is
+\begin{equation}
+  J_{\mathrm{seg}}(s,q)=\frac{O(s,q)}{|s|+|q|-O(s,q)},\qquad
+  O(s,q)=\sum_x\min\big(\#_s(x),\#_q(x)\big).
+\end{equation}
+It has two versions:
+\begin{itemize}
+  \item the \emph{haplotype-blind} version ignores haplotypes;
+  \item the \emph{phased} version counts a base as shared only when it lies on the same
+    haplotype in both walks.
+\end{itemize}
+Truth and inferred species are matched one to one by the greedy heuristic for maximum-weight
+bipartite matching~\cite{avis_survey_1983}. All pairs are sorted by Jaccard index, and a pair
+is accepted unless either species is already matched or the index is 0. The phased index is
+used for answers with haplotypes (RCK-ecDNA), and the haplotype-blind index for answers without
+them (CoRAL, CycleExtractor). A truth species left
+unmatched is \emph{missed}, and an inferred species left unmatched is \emph{false}. One-to-one
+matching follows the GA4GH benchmarking framework~\cite{krusche_best_2019}. CoRAL's own scoring
+instead lets one reconstructed cycle serve several truth cycles. We report the numbers of
+missed and false species per case.
+
+\paragraph{Structure.}
+For each truth species we report:
+\begin{itemize}
+  \item the largest $J_{\mathrm{seg}}$ over the answer's species, haplotype-blind and phased;
+  \item $J_{\mathrm{adj}}$, the Jaccard index of the two species' sets of novel adjacencies
+    matched within $\Delta_{\mathrm{match}}$ (with their labellings in the phased version),
+    again the largest over the answer's species;
+  \item whether it is reconstructed \emph{exactly}: some species of the answer has the same
+    segments in the same cyclic order and orientation, up to rotation and reversal, with every
+    breakpoint within 100\,bp, ignoring haplotypes. This is the exact-reconstruction criterion of AmpliconArchitect's and
+    CoRAL's benchmarks~\cite{deshpande_exploring_2019,zhu_coral_2024}.
+\end{itemize}
+$J_{\mathrm{seg}}$ is sensitive to which sequence is recovered, and $J_{\mathrm{adj}}$ to which
+junctions are joined into one molecule. A walk that merges two species, or a species split into
+two walks, lowers both.
+
+\paragraph{ecDNA copy number.}
+Over every reference base $x$, the truth and inferred ecDNA copy numbers are
+$t(x)=\sum_{s\in\mathcal S^{\ast}}v^{\ast}_s\,\#_s(x)$ and $c(x)=\sum_{q\in\mathcal Q}v_q\,\#_q(x)$,
+haplotype-blind. Then
+\begin{equation}
+  \text{CN recall}=\frac{\sum_x\min\big(c(x),t(x)\big)}{\sum_x t(x)},\qquad
+  \text{CN precision}=\frac{\sum_x\min\big(c(x),t(x)\big)}{\sum_x c(x)}.
+\end{equation}
+These measure how much of the true ecDNA copy number the answer explains, and how much of the
+answer is true ecDNA, without requiring the species to be split correctly.
+
+\paragraph{ecDNA proportions.}
+Each species' share of the ecDNA copies is $p^{\ast}_s=v^{\ast}_s/\sum_{s'}v^{\ast}_{s'}$ in the
+truth and $p_q=v_q/\sum_{q'\in\mathcal Q}v_{q'}$ in the answer. With truth and inferred species
+matched one to one by haplotype-blind Jaccard, the total-variation distance
+\begin{equation}
+  \mathrm{TV}=\frac12\Big(\sum_{s\text{ matched to }q}|p_q-p^{\ast}_s|+\sum_{s\text{ unmatched}}p^{\ast}_s+\sum_{q\text{ unmatched}}p_q\Big)\in[0,1]
+\end{equation}
+is 0 for a perfect answer, and it counts a missed or false species by its whole share.
+
+\paragraph{Per-clone copies.}
+For the multi-clone route, each truth species is paired with its matched species $q$, and for
+every clone $m$ we compare $\psi_{q,m}$ with the truth $\psi^{\ast}_{s,m}$ (taken as 0 for a
+missed species). We report:
+\begin{itemize}
+  \item the number of exact pairs;
+  \item the mean absolute error $|\psi_{q,m}-\psi^{\ast}_{s,m}|$;
+  \item the mean absolute error of each species' share of its clone's ecDNA,
+    $\psi_{q,m}/\sum_{q'}\psi_{q',m}$.
+\end{itemize}
+These scores are specific to the multi-clone route, because no other method reports per-clone
+copies.
+
+\paragraph{Phasing within phase blocks.}
+Without phase information between blocks, no method can tie the A/B labels of neighbouring
+phase blocks together (Section~\ref{sec:diag-cn}). Absolute haplotype scores would charge that
+arbitrary choice. For the multi-clone route we therefore also score phasing \emph{within} phase
+blocks:
+\begin{enumerate}
+  \item Truth and inferred species are paired by haplotype-blind Jaccard.
+  \item In each phase block, the inferred haplotypes are swapped when the swap increases their
+    base-pair overlap with the truth, summed over all pairs. There is one swap per block,
+    shared by all species, so a phase error \emph{between} two species in one block still
+    counts.
+  \item The phased scores and the missed and false counts are recomputed on the relabelled
+    answer.
+\end{enumerate}
+We also report the absolute counts.
+
+\paragraph{Allelic-sibling relation.}
+The block swap could forgive a sibling placed on the same allele as its outer species. For
+Set~2 we therefore also score the relation itself. On every base that the two truth species
+share, we compare whether the sibling lies on the opposite or the same haplotype as the outer
+species in the truth and in the answer, using the inferred species matched to each. The score
+is the fraction of shared bases on which the relations agree. A relation does not depend on the
+orientation of a phase block, so no swap is needed.
+
+\paragraph{Reporting.}
+Every metric is computed per case. Results are reported per method, as means over all cases and
+per scenario.
+
 \bibliographystyle{unsrt}
 \bibliography{references}
 

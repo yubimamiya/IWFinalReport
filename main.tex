@@ -931,15 +931,12 @@ Each species has one or two genomic intervals in
     $n_{\max}=8$ in discrete and 10 in nested cases.
 
 \paragraph{Set 1: species number and nesting.}
-Six scenarios cross two classes with $S\in\{1,2,4\}$ species. (The figures label the discrete
-class ``simple''.)
+Six scenarios cross two classes with $S\in\{1,2,4\}$ species.
 \begin{itemize}
   \item \emph{Discrete.} The species share no reference base, so each is a separate amplicon, and
     no segment is traversed more than twice. There are no fold-backs.
   \item \emph{Nested.} With $S\in\{2,4\}$, every species after the first is nested in the first,
-    with at most three traversals per segment. With $S=1$ there is nothing to nest; this
-    scenario instead has one species with internal duplications or a fold-back, again with up
-    to three traversals per segment.
+    with at most three traversals per segment.
 \end{itemize}
 Four cases were accepted per scenario, 24 cases in all.
 
@@ -959,103 +956,17 @@ the outer species and its distribution over the clones:
 \end{itemize}
 Each scenario has two \emph{clean} cases, with no breakpoint reused at all, and two
 \emph{reuse} cases, in which a breakpoint is reused within one species by its rearrangements.
-This gives 12 cases.
-
-\paragraph{Case acceptance.}
-Candidate seeds were simulated in order, and a seed was accepted only if its truth met the
-scenario's intent. Rejected seeds were recorded with their reasons. Every case requires:
-\begin{itemize}
-  \item every ecDNA novel adjacency to be supported by at least 20 reads;
-  \item every species' realized share of the ecDNA copies to be within 10\% of its drawn share;
-  \item every species to be placed with all of its intervals;
-  \item the 8\,Mb footprint and the per-scenario cap on traversals.
-\end{itemize}
-Further checks depend on the scenario:
-\begin{itemize}
-  \item \emph{Separate} (discrete): the species share no base.
-  \item \emph{Nesting} (nested, $S\geq 2$): at least 80\% of each nested species lies inside the
-    outer one.
-  \item \emph{Duplication} (nested, $S=1$): some segment is traversed at least twice.
-  \item \emph{Allelic siblings}:
-    \begin{itemize}
-      \item at least 80\% of the sibling lies on the outer species' walk;
-      \item in opposite scenarios, the sibling is on the other haplotype on at least 90\% of
-        the shared bases;
-      \item in the mixed scenario, each relation holds on at least 20\% of the shared bases;
-      \item every species has at least 4 cell-average copies;
-      \item in mirrored scenarios, each species' largest $\psi_{s,m}$ is in its intended clone;
-      \item no breakpoint of one species lies within 1\,kb of a breakpoint of the other.
-    \end{itemize}
-\end{itemize}
+There are 12 cases total.
 
 % -----------------------------------------------------------------------------
-\subsubsection{Inputs and compared methods}
+\subsubsection{Compared methods}
 \label{sec:eval-methods}
 
-\paragraph{Inputs.}
-For every case, one DIAG was built on the union of the candidate amplicons' chromosomes, as in
-Section~\ref{sec:diag-construction}, with the values in the ``Simulations'' column of
-Table~\ref{tab:diag-params}. The per-clone copy numbers and clone proportions came from the
-simulation truth, as a stand-in for HATCHet, and were put into the observed phase frame
-(Section~\ref{sec:diag-cn}). Labelling groups were built from the per-end junction haplotags.
-Because the per-clone copies are integers, the multi-clone route's input and the truth it is
-scored against carry the same copies. This follows the simulation study of RCK, which was also
-given true clone- and allele-specific copy numbers~\cite{aganezov_reconstruction_2020}.
-
-\paragraph{Methods.}
-\begin{itemize}
-  \item \emph{RCK MC}: the multi-clone route of RCK-ecDNA (Section~\ref{sec:rck-ecdna}), with the
-    parameters of Table~\ref{tab:mc-params} and a time limit of 60\,s per MILP.
-  \item \emph{CoRAL} 3.1.1~\cite{zhu_coral_2024} and \emph{CE}, CycleExtractor
-    1.0.0~\cite{faizrahnemoon_cycleextractor_2026}: two existing ecDNA reconstruction methods.
-\end{itemize}
-CoRAL and CE were run as \emph{decomposition-only} baselines. They did not build their own graph
-here. Each was given the same haplotype-blind breakpoint graph of the case's amplified region,
-in AmpliconArchitect's graph format: its segments and adjacencies with integer total copy
-numbers fitted to the bulk read depth and junction read counts. They were also given the
-case's long-read path constraints. Their scores therefore measure decomposition alone.
-\begin{itemize}
-  \item For CoRAL, 10\,kb flanking segments were added at the ends of every interval, so that
-    CoRAL can use breakpoints that lie at an interval end.
-  \item CoRAL ran with a time limit of 1800\,s per MILP, and CE with its defaults. All methods
-    used Gurobi~\cite{gurobi_manual}.
-  \item In one case of Set~2 (opposite, mirrored, seed 17006), the graph contained four novel
-    adjacencies supported by zero reads, which CoRAL and CE cannot read. For both methods, and
-    only in that case, these four were set to one read.
-  \item Neither method assigns haplotypes. Each answer was scored twice, with the method's linear
-    walks kept and with them dropped. Figures show the walks-kept variant, which is the tools'
-    unmodified output, and tables list both.
-\end{itemize}
-The inputs differ in kind. RCK MC receives the true per-clone allele-specific copy numbers,
-whereas CoRAL and CE receive a total copy-number graph that does not separate ecDNA from the
-chromosomal background. RCK MC's scores are therefore an upper bound for the multi-clone route
-on real data, where per-clone copy numbers come from HATCHet.
+\emph{CoRAL} 3.1.1~\cite{zhu_coral_2024} and \emph{CE}, CycleExtractor 1.0.0~\cite{faizrahnemoon_cycleextractor_2026} were run as \emph{decomposition-only} baselines using the haplotype-blind breakpoint graph constructed in this project. These graphs were converted to match the input graph format for each method, such as the inclusion of long read paths and 10\,kb flanking segments.
 
 % -----------------------------------------------------------------------------
 \subsubsection{Metrics}
 \label{sec:eval-metrics}
-
-\paragraph{Truth and answer.}
-The truth species are the simulated ecDNA species $s\in\mathcal S^{\ast}$, each a circular
-walk with a haplotype on every step and cell-average copies $v^{\ast}_s$. A truth species is
-scored when at least half of its bases lie within 10\,kb of the regions of the run's graph.
-The answer of a method is its \emph{strict} set of species $\mathcal Q$:
-\begin{itemize}
-  \item for RCK MC, its cycles that are not flagged low-weight;
-  \item for CoRAL and CE, whose output lists many low-copy cycles, the cycles with at least 10\%
-    of the largest copy number, a rule chosen to approximate RCK MC's low-weight flag.
-\end{itemize}
-Chromosomal paths of RCK MC are never species. For RCK MC, a species' cell-average copy number
-is $v_q=\sum_m u_m\,\psi_{q,m}$, which is comparable to $v^{\ast}_s$.
-\begin{itemize}
-  \item For a walk $X$ and a base $x$, $\#_X(x)$ is the number of times $X$ traverses $x$, and
-    $|X|=\sum_x\#_X(x)$ is its length counted with multiplicity.
-  \item Two breakpoints match when they lie on the same chromosome and side and within a
-    tolerance $\Delta_{\mathrm{match}}$: 10\,kb for species-level scores, because the imputed
-    breakpoints of the graph lie on a 10\,kb grid, and 100\,bp, the convention of
-    AmpliconArchitect and CoRAL~\cite{deshpande_exploring_2019,zhu_coral_2024}, for exact
-    reconstruction and for junction-level scores.
-\end{itemize}
 
 \paragraph{Overlap and matching.}
 For a truth species $s$ and an inferred species $q$, the base-pair Jaccard
@@ -1165,12 +1076,6 @@ therefore also report absolute counts.
 The analyses below ask whether the alleles of the ecDNA are recovered, and whether that needs an
 allele-aware decomposition. They are all scored within phase blocks.
 
-\paragraph{Case groups.}
-A Set~1 case has \emph{both alleles amplified} when some ecDNA base carries true copies of both
-haplotypes; otherwise it is a \emph{single-allele} case. In a single-allele case, any rule that
-gives every segment its major allele assigns every copy correctly. The two groups are therefore
-reported separately.
-
 \paragraph{Allele-specific ecDNA copy numbers.}
 For each haplotype $H\in\{A,B\}$ and reference base $x$, the truth and inferred ecDNA copy numbers
 are $t_H(x)=\sum_s v^{\ast}_s\,\#_{s,H}(x)$ and $c_H(x)=\sum_q v_q\,\#_{q,H}(x)$, where $\#_{X,H}(x)$
@@ -1188,71 +1093,16 @@ the lower allele error.
 
 \paragraph{Post-hoc phasing baselines.}
 CoRAL and CE report no haplotypes. To compare them on allele-specific scores, and to test whether
-alleles could simply be assigned after a haplotype-blind decomposition, each answer was phased
-afterwards by one of two rules. Each rule gives one haplotype to every reference segment, shared
-by every cycle and traversal:
-\begin{itemize}
-  \item \emph{BAF rule}: the major allele of the segment's observed allele-specific copy number,
-    estimated from read depth and phased SNP counts before any decomposition. This is what a
-    user of a haplotype-blind method with phased SNPs could do.
-  \item \emph{Oracle rule}: the major allele of the true ecDNA copies. It is an upper bound for any
-    one-allele-per-segment rule.
-\end{itemize}
+alleles were simply assigned after a haplotype-blind decomposition using BAF. This assigns the major allele of the segment's observed allele-specific copy number,
+    estimated from read depth and phased SNP counts before any decomposition. 
 A segment the rule cannot call takes the haplotype of the nearest called step of the same cycle.
 As a control, the same rules were also applied to RCK MC's own structures with its haplotypes
 removed. This separates what RCK MC gains from its structures from what it gains from phasing
 inside the decomposition.
 
 \paragraph{RCK-style evaluation.}
-To make the evaluation recognizable to readers of RCK, we also computed the scores of
-Aganezov and Raphael~\cite{aganezov_reconstruction_2020}:
-\begin{itemize}
-  \item \emph{Haplotype-specific novel adjacencies} (their Fig.~2A). The answer's distinct labelled
-    novel adjacencies are matched one to one to the truth's within 100\,bp. The labelled false
-    negative rate is the fraction of truth adjacencies unmatched, and the labelled false discovery
-    rate the fraction of the answer's adjacencies unmatched. The unlabelled false negative rate
-    ignores the labelling.
-  \item \emph{Allele-specific copy-number distance} (their Eq.~11). This is
-    $\sum_{f}\min_{\text{A/B swap}}\sum_{x\in f}\big(|c_A-t_A|+|c_B-t_B|+c_U\big)$ over phase blocks
-    $f$, divided by $\sum_x t$ so that cases can be compared. Because RCK MC's per-clone
-    copies are given, we compute it on the bulk ecDNA copies, $t_H$ and $c_H$ above.
-  \item \emph{Generalized infinite-sites violations} (their Fig.~4), over the union of the
-    answer's labelled novel adjacencies:
-    \begin{itemize}
-      \item \emph{extremity reuse}: an extremity in two or more distinct novel adjacencies;
-      \item \emph{homologous}: an extremity used on haplotype A in one novel adjacency and on B in
-        another;
-      \item \emph{homologous-reciprocal}: two reference-adjacent extremities used on opposite
-        haplotypes, which would require breaks at homologous positions of both chromosomes.
-    \end{itemize}
-    The truth is scored as well, as a control, because nested species can break the same
-    1\,kb bin.
-\end{itemize}
-
-\paragraph{Allelic-sibling relation.}
-The block swap could forgive a sibling placed on the same allele as its outer species. For
-Set~2 we therefore also score the relation itself. On every base that the two truth species
-share, we compare whether the sibling lies on the opposite or the same haplotype as the outer
-species, in the truth and in the answer, using the inferred species matched to each. We report
-the number of shared bases on which the relations disagree. A relation does not depend on the
-orientation of a phase block, so no swap is needed.
-
-% -----------------------------------------------------------------------------
-\subsubsection{Statistics}
-\label{sec:eval-stats}
-
-\begin{itemize}
-  \item \emph{Per case.} Every metric is computed per case and summarized as the mean and
-    standard deviation over cases. The exact-cycle rate is pooled over cases.
-  \item \emph{Set 1 tests.} RCK MC is compared with each baseline variant by a two-sided
-    Wilcoxon signed-rank test over the 24 paired cases~\cite{wilcoxon_individual_1945}. The
-    Holm correction~\cite{holm_simple_1979} is applied over the seven metrics within each
-    comparison.
-  \item \emph{Answers without a cycle.} A run that returns no cycle has its Jaccard indices and
-    exact cycles set to 0, since the method returned no ecDNA.
-  \item \emph{Small groups.} Set~2 (4 cases per scenario) and the both-alleles group of Set~1
-    (6 cases) are too small for tests and are reported descriptively.
-\end{itemize}
+We also evaluated RCK using the same metrics created in the original RCK publication by
+Aganezov and Raphael~\cite{aganezov_reconstruction_2020}. These include quantifying \emph{haplotype-specific novel adjacencies}, \emph{allele-specific copy-number distance}, \emph{generalized infinite-sites violations}, \emph{extremity reuse}, \emph{homologous}, and \emph{homologous-reciprocals}.
 
 % =============================================================================
 % Results. Numbers from RCK@yubi_CNP_ionic results/bench_IW/RESULTS.md, RESULTS_intpsi.md,

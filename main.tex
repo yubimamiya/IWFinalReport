@@ -866,10 +866,9 @@ the tumors were simulated (Section~\ref{sec:eval-sim}), the two benchmark sets
 The tumors were simulated with the allele- and clone-specific ecDNA simulator written by
 Runpeng Luo~\cite{luo_amplicon_allele_analysis}. Each run generates one ground truth and emits
 observations at the level of read counts: the depth, phased SNP allele count, structural-variant
-and junction-read files that the DIAG construction of Section~\ref{sec:diag-construction} reads.
-Reads themselves are not simulated. It also writes truth files in RCK's and AmpliconArchitect's
+and junction-read files that the DIAG construction of Section~\ref{sec:diag-construction} reads. It also writes truth files in RCK's and AmpliconArchitect's
 formats. The generative model has five steps:
-\begin{itemize}
+\begin{enumerate}
   \item \emph{Germline.} Heterozygous SNPs are placed on a 1\,kb grid with an observed phasing
     whose 1\,Mb phase blocks are oriented independently at random.
   \item \emph{Clones.} A clone tree is drawn from a uniform random Pr\"ufer sequence, as in
@@ -888,29 +887,20 @@ formats. The generative model has five steps:
     negative-binomial bin depths with a spatially correlated bias, beta-binomial allele counts
     in the observed phasing, and Poisson junction, reference and long-read path counts for long
     reads (mean length 15\,kb, N50 20\,kb, $5\times10^{6}$ reads).
-\end{itemize}
+\end{enumerate}
 
-For this work we extended the simulator with the features the benchmark needs, on the
-\texttt{yubi\_\allowbreak CNP\_\allowbreak ionic} branch of the same repository.
+For this work, we extended the simulator with the additional features to examine specific traits in ecDNA. These features were integrated into a benchmark of the following cases:
 \begin{itemize}
   \item \emph{Nested species.} Every species after the first draws its intervals inside the
-    first species' intervals and then its own breakpoints and rearrangements, as for the nested
+    first species' intervals and then its own breakpoints and rearrangements. This replicate the instances of nested
     ecDNA described by Decoil~\cite{giurgiu_reconstructing_2024}.
-  \item \emph{Allelic siblings.} A sibling is cut from the same locus as a source species, on the
-    opposite haplotype on every shared interval (\emph{opposite}) or on some of them
-    (\emph{mixed}), with its own breakpoints. It models different subclones amplifying opposite
+  \item \emph{Allelic siblings.} ecDNA siblings share the same gene loci but have different haplotypes for some of the genes. It models different subclones amplifying opposite
     alleles of one region, as observed for chromosomal copy-number
-    aberrations~\cite{zaccaria_characterizing_2021,wu_integrative_2021}. No ecDNA of this kind
-    has been reported, so these cases test what the allele-specific model can resolve.
-  \item \emph{Inherited haplotypes.} An ecDNA's haplotype switches only between source intervals,
-    with probability 0.2, and every copy made by a rearrangement keeps the haplotype of the
-    segment it copies. Each novel adjacency therefore has a single labelling.
-  \item \emph{Per-species clone weights} $w_{s,m}$.
-  \item \emph{Integer per-clone copies.} Each $\psi_{s,m}>0$ is rounded to a positive integer
-    before the counts are drawn. The observations, the truth (per-clone copies
-    $\psi^{\ast}_{s,m}$ and cell-average copies $v^{\ast}_s$), and the per-clone copy numbers
-    given to the multi-clone route then all agree.
+    aberrations~\cite{zaccaria_characterizing_2021,wu_integrative_2021}.
+  \item \emph{Per-species clone weights} $w_{s,m}$. Each species may have its own clone weight so that two species can be concentrated in different clones.
 \end{itemize}
+In addition, all per-clone copy numbers were converted into \emph{integer per-clone copy numbers}. Each $\psi_{s,m}>0$ is rounded to a positive integer
+    before the counts are drawn. This enables them to be accurately used in the downstream RCK-ecDNA pipeline.
 
 % -----------------------------------------------------------------------------
 \subsubsection{Benchmark sets}
@@ -918,42 +908,28 @@ For this work we extended the simulator with the features the benchmark needs, o
 
 \paragraph{Shared background.}
 All cases share one germline, one clone tree, one set of clone copy-number profiles and one set
-of clone proportions:
-\begin{itemize}
-  \item $M=2$ tumor clones, with $u_0=0.2$ for the normal clone, $u_1\approx 0.50$ and
-    $u_2\approx 0.30$;
-  \item ecDNA clone weights $w_{s,m}=(1,0.5)$ unless stated otherwise, so every species has
-    about twice as many copies per cell in clone 1 as in clone 2.
-\end{itemize}
-Only the ecDNA differs between cases. This keeps differences between cases attributable to
+of clone proportions. There are $M=2$ tumor clones, with $u_0=0.2$ for the normal clone, $u_1\approx 0.50$ and
+    $u_2\approx 0.30$. ecDNA clone weights $w_{s,m}=(1,0.5)$ unless stated otherwise, so every species has
+    about twice as many copies per cell in clone 1 as in clone 2. Only the ecDNA differs between cases. This keeps differences between cases attributable to
 the ecDNA rather than to the background karyotype.
 
 \paragraph{ecDNA settings from AmpliconRepository.}
 The ecDNA settings of each case are drawn from its random seed, with distributions fitted to
 summary statistics of 2,963 human ecDNA records in AmpliconRepository~\cite{ampliconrepository},
-classified by AmpliconClassifier 2.0.1. Those records have:
-\begin{itemize}
-  \item a median size of 1.0\,Mb (interquartile range 0.35--2.2\,Mb);
-  \item a median copy number of 9.5;
-  \item a median interval length of 170\,kb;
-  \item a ratio of maximum to median segment copy number of at most 2 in 87\% of ecDNAs, and at
+classified by AmpliconClassifier 2.0.1. This enforces a ratio of maximum to median segment copy number of at most 2 in 87\% of ecDNAs, and at
     most 3 in 96\%.
-\end{itemize}
-Accordingly:
-\begin{itemize}
-  \item \emph{Size.} Each species' size is lognormal with median 1\,Mb and $\sigma=1.3$,
+Also in accordance with the summary statistics, each species' size is lognormal with median 1\,Mb and $\sigma=1.3$,
     truncated to $[0.3,3]$\,Mb. The outer species of a nested case is truncated to
     $[0.6,3]$\,Mb, and each nested species takes a uniform fraction 0.3--0.7 of the outer
     species' size.
-  \item \emph{Copies.} Each species' cell-average copy number is lognormal with median 8 and
+In addition, each species' cell-average copy number is lognormal with median 8 and
     $\sigma=1.2$, truncated to $[4,60]$. The species of one case are redrawn until the
     largest is at most 8 times the smallest.
-  \item \emph{Intervals and breakpoints.} Each species has one or two genomic intervals in
+Each species has one or two genomic intervals in
     simple cases, two or three in hard cases. It has between 2 and
     $\min(n_{\max},\lceil\text{size}/150\,\mathrm{kb}\rceil)$ breakpoints, uniformly, with
     $n_{\max}=8$ in simple and 10 in hard cases.
-  \item \emph{Footprint.} The species of one case cover at most 8\,Mb of the reference in total.
-\end{itemize}
+    \\ YUBI COME BACK HERE: WHAT DOES IT MEAN BY SIMPLE AND HARD CASES? CAN WE USE BETTER LANGUAGE?
 
 \paragraph{Set 1: species number and nesting.}
 Six scenarios cross two classes with $S\in\{1,2,4\}$ species:

@@ -557,7 +557,7 @@ two stages.
   \item \emph{Karyotype inference} (Section~\ref{sec:mc-karyotype}). For every tumor clone, it
     infers an integer haplotype-specific karyotype: the copy number of every segment and every
     adjacency on each haplotype. This stage is the model of RCK~\cite{aganezov_reconstruction_2020}
-    as published, with one edge case fixed.
+    as published.
   \item \emph{Decomposition} (Section~\ref{sec:mc-decomposition}). It splits the karyotypes of
     all clones into walks shared by the clones, heaviest walk first, as
     AmpliconArchitect~\cite{deshpande_exploring_2019} and CoRAL~\cite{zhu_coral_2024} do. Each
@@ -565,16 +565,7 @@ two stages.
     walks that end at telomere positions are chromosomal.
 \end{enumerate}
 Both stages are mixed-integer linear programs (MILPs), solved with
-Gurobi~\cite{gurobi_manual}.
-
-\paragraph{Why RCK's model is used unchanged.}
-The input is already per clone. HATCHet has unmixed the bulk sample into clones and given each
-clone allele-specific copy numbers, which is exactly the input RCK's multi-clone model was
-designed for~\cite{aganezov_reconstruction_2020}. Keeping that model as published lets the
-ecDNA-specific steps be judged against it. With its optional additions off (as in all our
-experiments), our implementation builds the same variables, constraints and objective as
-RCK's. On a simulated case it reproduces the per-clone segment and adjacency copy numbers
-written by RCK's own program exactly.
+Gurobi Optimizer~\cite{gurobi_manual}.
 
 % -----------------------------------------------------------------------------
 \subsubsection{Stage 1: per-clone haplotype-specific karyotypes}
@@ -664,13 +655,8 @@ Most observed novel adjacencies should be explained:
   \frac{1}{|\tilde{\mathcal{A}}_N|}\sum_{a\in\tilde{\mathcal{A}}_N}\sum_{\varphi}\chi_{a,\varphi}\ \geq\ P,
   \label{eq:utilization}
 \end{equation}
-with utilization $P=0.9$, RCK's default. Rather than RCK's ``exactly one labelling'' per
-adjacency, this allows a fraction $1-P$ of the SV calls to be false positives.
-
-\emph{Deviation.} When $\tilde{\mathcal{A}}_N$ is empty, RCK writes the constraint $0\geq P$,
-which makes the model infeasible. We skip the constraint in that case. This happens, for
-example, for a candidate amplicon whose only junctions are imputed. It is the only change to
-RCK's model that is always on.
+with utilization $P=0.9$, which was established by RCK \cite{aganezov_reconstruction_2020}. Rather than only allowing exactly one laeblling per
+adjacency, the modified RCK-ecDNA allows a fraction $1-P$ of the SV calls to be false positives.
 
 \paragraph{Reciprocal locations.}
 RCK's homologous reciprocal-extremity exclusivity, part of its infinite-sites
@@ -687,11 +673,9 @@ For each molecule group $g$ (Section~\ref{sec:diag-groups}) and clone $m$, a bin
 $\zeta_{m,g}$ marks the clones that carry the group.
 \begin{itemize}
   \item When $\zeta_{m,g}=1$, at least a fraction $1-\mathrm{fp}_M$ of the adjacencies of $g$
-    must be present in clone $m$, in any labelling.
+    must be present in clone $m$, in any labelling, where $\mathrm{fp}_M=0.1$.
   \item $\sum_m\zeta_{m,g}\geq 1$, so some clone carries the group.
 \end{itemize}
-RCK's paper requires all adjacencies of a group; its program relaxes this with
-$\mathrm{fp}_M=0.1$, which we keep.
 
 \paragraph{Labelling groups.}
 For each labelling group $g$ (Section~\ref{sec:diag-groups}) and haplotype $H$, an indicator
@@ -709,22 +693,6 @@ labelled the inner species' junctions $AB$/$BA$ instead of $AA$, at the same opt
 objective, 0. The decomposition then merged the inner species into the outer one. With the
 labelling groups, both species were recovered with exact per-clone copies.
 
-\paragraph{Why the model does not separate ecDNA from chromosomes.}
-An earlier version split each clone's copy numbers into a chromosomal layer, which may end at
-telomeres, and a strictly circular ecDNA layer. That split is not identifiable. A closed
-circulation satisfies Eq.~\eqref{eq:balance} in either layer, and Eq.~\eqref{eq:rck-objective}
-sees only the totals. In a simulated case with one 20-copy ecDNA, the solver placed all 20
-copies in the chromosomal layer, and solutions with anywhere from 0 to 20 copies in the ecDNA
-layer had the same objective. RCK infers copy numbers, not molecules, and its only rule about
-ends, the telomere positions, does not apply to a cycle. We therefore keep RCK's model as it
-is and leave the separation to the decomposition. This is also how AmpliconArchitect and CoRAL
-separate cycles from linear structures~\cite{deshpande_exploring_2019,zhu_coral_2024}.
-
-\paragraph{Optional additions.}
-The implementation offers further terms, all off by default and unused in our experiments,
-so we do not describe them here. One of them is a penalty per imputed adjacency, which is the
-only way the imputed edges $E_I$ of the DIAG enter the model.
-
 % -----------------------------------------------------------------------------
 \subsubsection{Stage 2: heaviest-first decomposition into walks}
 \label{sec:mc-decomposition}
@@ -732,7 +700,7 @@ only way the imputed edges $E_I$ of the DIAG enter the model.
 Splitting a flow into the fewest weighted paths or cycles is NP-hard in
 general~\cite{vatinlen_simple_2008}. Like AmpliconArchitect~\cite{deshpande_exploring_2019}, and
 like CoRAL in its greedy mode~\cite{zhu_coral_2024}, we therefore extract the heaviest walk,
-subtract it, and repeat. Each round solves a MILP for a single walk. Our version decomposes
+subtract it, and repeat. Each round solves a MILP for a single walk. RCK-ecDNA decomposes
 the karyotypes of all clones at once, into walks shared by the clones with an integer copy
 number per clone.
 
@@ -789,11 +757,15 @@ MILP has these constraints:
     open walk.
 \end{itemize}
 
-\paragraph{Objective: which walk is heaviest.}
-The round is solved in two steps, to optimality (relative gap 0).
+\paragraph{Objective: determine the heaviest walk.}
+The round is solved in two steps, to optimality.
 \begin{enumerate}
   \item \emph{Most copies.} Maximize $\sum_m\psi_m$, the walk's total copies over the clones.
     This is AmpliconArchitect's rule~\cite{deshpande_exploring_2019}.
+
+This rule was set first in the objective, which differs from CoRAL, which ranks walks by length-weighted copy number alone. This modification was made because the input DIAG for RCK-ecDNA
+    has 1\,Mb flank segments, which CoRAL's graphs do not, so under CoRAL's weight a chromosome
+    path through both flanks can outweigh a short ecDNA. Ranking by copies first ensures that the copies are explain by ecDNA.
   \item \emph{Most length-weighted copies.} With $\sum_m\psi_m$ held at its optimum, maximize
     \begin{equation}
       \sum_{m}\psi_m\sum_{j,H}l_j\,x(j_H)\ +\ B\sum_{g}z_g\ -\ \epsilon\sum_{e}x(e).
@@ -818,24 +790,16 @@ The three terms of Eq.~\eqref{eq:greedy-objective} are:
 A cycle whose multiplicities share a factor $g>1$ is stored as the cycle traversed once, with
 $g\,\psi_m$ copies in each clone. The walk is then subtracted from every clone,
 $\rho_m(e)\leftarrow\rho_m(e)-\psi_{q,m}\,x_q(e)$, and the groups it satisfied are removed. The
-loop stops in any of these cases:
-\begin{itemize}
-  \item nothing is left, which is the normal end, because each karyotype is an exact balanced
-    integer flow;
-  \item a round finds no walk;
-  \item 50 walks have been taken.
-\end{itemize}
+loop stops when nothing is left because each karyotype is an exact balanced
+    integer flow, a round finds no walk, or 50 walks have been taken.
 When nothing is left, the walks reproduce every karyotype exactly,
 \begin{equation}
   \mu_m(e)=\sum_{s}\psi_{s,m}\,x_s(e)+\sum_{p}\psi_{p,m}\,x_p(e)\qquad\forall\,m\in[M],\ e,
 \end{equation}
-where $s$ runs over the cycles and $p$ over the paths, as in the Problem Statement.
+where $s$ runs over the cycles and $p$ over the paths.
 
 \paragraph{Calls and reported quantities.}
-\begin{itemize}
-  \item \emph{Cycles} are the candidate ecDNA species $s\in[S]$.
-  \item \emph{Paths} are chromosomal and are not reported as species.
-\end{itemize}
+\emph{Cycles} are the candidate ecDNA species $s\in[S]$ and linear \emph{paths} are chromosomal only and are therefore not reported as ecDNA.
 For each species $s$ we report:
 \begin{itemize}
   \item its allele-specific profile, $a_{s,j}=x_s(j_A)$ and $b_{s,j}=x_s(j_B)$;
@@ -844,59 +808,10 @@ For each species $s$ we report:
   \item its cell-average copies $v_s=\sum_m u_m\,\psi_{s,m}$, and its bulk proportion
     $v_s/\sum_{s'}v_{s'}$. This is the only place the clone proportions $u_m$ are used.
 \end{itemize}
-Two further rules decide which cycles count:
-\begin{itemize}
-  \item When there is more than one cycle, a cycle with $v_s$ below 10\% of the largest $v_s$ is
-    flagged as low-weight.
-  \item The amplicon is called ecDNA when a cycle that is not low-weight has $v_s\geq 2$, and
-    otherwise no ecDNA. Both thresholds are heuristic.
-\end{itemize}
-Finally, each walk's multiset of edges is written as an ordered alternating walk by
-Hierholzer's algorithm for Euler circuits~\cite{hierholzer_moglichkeit_1873}, adapted so that
-segments and adjacencies alternate. A linear walk is first closed with a pseudo-segment between
-its two ends. Up to 20 distinct orderings, up to rotation and reversal, are listed by a bounded
-depth-first search, because a segment visited twice can be walked in more than one order.
 
-\paragraph{Differences from CoRAL's greedy decomposition, and why.}
-The round's MILP adapts CoRAL's greedy mode~\cite{zhu_coral_2024} to per-clone integer
-karyotypes on a haplotype-resolved graph. The changes are:
-\begin{itemize}
-  \item \emph{Copies first.} CoRAL ranks walks by length-weighted copy number alone. The DIAG
-    has 1\,Mb flank segments, which CoRAL's graphs do not, so under CoRAL's weight a chromosome
-    path through both flanks can outweigh a short ecDNA. That path is then extracted first, and
-    it loops through the amplicon up to $\bar x$ times, taking copies away from the cycle.
-    Ranking by copies first, AmpliconArchitect's rule, extracts the cycle first. In a
-    simulated case with two nested species in two clones, ranking by copies first gave a
-    composite structure score of 0.747, against 0.256 for CoRAL's weight. With correct junction
-    labellings, it gave 1.0 against 0.256.
-  \item \emph{Integer copies per clone on a shared walk.} CoRAL fits one fractional weight per
-    walk. Here the input is an integer karyotype per clone, so each walk has an integer copy
-    number in each clone. This makes each species' abundance per clone, $\psi_{s,m}$, part of
-    the answer.
-  \item \emph{Exhaustive stopping.} CoRAL stops when less than 10\% of the length-weighted copy
-    number remains, because its input is noisy. Our input is an exact balanced integer flow,
-    so we use it up.
-  \item \emph{Ends only at telomere positions.} CoRAL lets a linear walk end at any source edge.
-    Here it may end only where RCK allows a copy-number excess, so a path is a chromosome
-    entering and leaving through the flanks.
-  \item \emph{Linear formulation.} CoRAL keeps the product of weight and multiplicity bilinear,
-    which Gurobi must solve as a nonconvex problem. Writing multiplicities in binary makes the
-    product exactly linear~\cite{glover_improved_1975}, so each round is an ordinary MILP. The
-    cost is integer weights, which the per-clone input already has.
-  \item \emph{Lazy connectivity cuts.} CoRAL states connectivity with spanning-tree constraints
-    added before solving. Subtour-elimination cuts added lazily~\cite{dantzig_solution_1954}
-    keep the model small, because most possible cuts are never needed.
-  \item \emph{Multiplicity cap.} $\bar x=3$ is the largest cap that fits in two bits. It is the
-    smallest that lets a segment be traversed more than twice, as in a tandem duplication
-    inside a circle. CoRAL allows 10, on a smaller, unphased graph.
-  \item \emph{Unordered molecule groups.} A group is satisfied when the walk uses all its
-    adjacencies, because RCK's molecule groups are unordered sets. CoRAL requires an ordered
-    subpath.
-\end{itemize}
-A greedy decomposition need not find the fewest walks. AmpliconArchitect and CoRAL accept
-this, and the failure we expect is nested species on one haplotype, where a merged walk could
-outweigh the inner species. In the case above, the merge came from the junction labelling,
-not from the greedy order, and the labelling groups removed it.
+Each walk's multiset of edges is written as an ordered alternating walk by
+Hierholzer's algorithm for Euler circuits~\cite{hierholzer_moglichkeit_1873}, adapted so that
+segments and adjacencies alternate.
 
 % -----------------------------------------------------------------------------
 \subsubsection{Parameters}

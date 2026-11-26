@@ -1092,13 +1092,23 @@ Within phase blocks, A and B of the answer may be swapped once per block, keepin
 the lower allele error.
 
 \paragraph{Post-hoc phasing baselines.}
-CoRAL and CE report no haplotypes. To compare them on allele-specific scores, and to test whether
-alleles were simply assigned after a haplotype-blind decomposition using BAF. This assigns the major allele of the segment's observed allele-specific copy number,
-    estimated from read depth and phased SNP counts before any decomposition. 
-A segment the rule cannot call takes the haplotype of the nearest called step of the same cycle.
-As a control, the same rules were also applied to RCK MC's own structures with its haplotypes
+CoRAL and CE report no haplotypes. To score them on allele-specific metrics, and to test whether
+alleles could simply be assigned after a haplotype-blind decomposition, each answer was phased
+afterwards. Every reference segment gets one haplotype, shared by every cycle and traversal,
+chosen by one of two rules:
+\begin{itemize}
+  \item \emph{BAF rule}: the major allele of the segment's observed allele-specific copy number,
+    estimated from read depth and phased SNP counts before any decomposition. This is what a
+    user of a haplotype-blind method with phased SNPs could do.
+  \item \emph{Oracle rule}: the major allele of the segment's \emph{true} ecDNA copies. No method
+    has this information. It is the best that any rule giving one allele per segment can do, so it
+    is an upper bound for post-hoc phasing.
+\end{itemize}
+A segment a rule cannot call takes the haplotype of the nearest called step of the same cycle.
+As a control, both rules were also applied to RCK MC's own structures with its haplotypes
 removed. This separates what RCK MC gains from its structures from what it gains from phasing
-inside the decomposition.
+inside the decomposition: if even the oracle rule on RCK MC's structures loses accuracy, alleles
+must be assigned inside the decomposition.
 
 \paragraph{RCK-style evaluation.}
 We also evaluated RCK using the same metrics created in the original RCK publication by
@@ -1133,16 +1143,10 @@ linear walks kept and against CE in either variant). Its recall was higher than 
 kept, $p=0.054$ with walks dropped). RCK MC had one outlier, with recall 0.71 (nested, $S=4$, seed
 16003).
 
-The mass ratio (Fig.~\ref{fig:mass}) shows why the baselines' precision is low.
-\begin{itemize}
-  \item RCK MC's inferred ecDNA mass was close to the truth in every case: median ratio 1.00, and
-    none above 1.5.
-  \item CoRAL (median 3.30) and CE (3.25) reported more than 1.5 times the true ecDNA mass in 15
-    and 19 of 24 cases, and more than 10 times in 4 cases each. In those cases they returned the
-    chromosomal background as circular ecDNA.
-  \item With linear walks dropped, CoRAL's median fell to 0.77, but its recall fell to 0.69. CE was
-    nearly unchanged (median 3.22), because it returns the background as closed cycles.
-\end{itemize}
+The baselines' low precision comes from reporting non-ecDNA sequence as ecDNA (Supplementary
+Fig.~\ref{fig:mass}). RCK MC's inferred ecDNA mass matched the truth (median ratio 1.00, none above
+1.5), whereas CoRAL (median 3.30) and CE (3.25) reported more than 1.5 times the true mass in 15 and
+19 of 24 cases, returning the chromosomal background as circular ecDNA.
 
 \begin{figure}[!t]
 \centering
@@ -1155,14 +1159,6 @@ shown with linear walks kept.}
 \label{fig:cn}
 \end{figure}
 
-\begin{figure}[!t]
-\centering
-\includegraphics[width=0.8\linewidth]{figures/fig4_mass_ratio.pdf}
-\caption{Inferred ecDNA copy-number mass divided by the true ecDNA mass on Set~1, one point per
-case, on a log scale. The bar is the median, also printed under each method, and the dashed line
-marks an exact ratio of 1.}
-\label{fig:mass}
-\end{figure}
 
 \paragraph{Copies of each species.}
 Over both benchmark sets (36 cases, 80 truth species; Fig.~\ref{fig:vs}), RCK MC matched all 80
@@ -1266,6 +1262,22 @@ cases and large points with lines are means per $S$ (4 cases each).}
 \label{fig:structure}
 \end{figure}
 
+\paragraph{An example.}
+Fig.~\ref{fig:topo-nested} shows a case with two nested species. RCK MC reconstructed both exactly.
+CoRAL (0 of 2 exact, $J_{\mathrm{seg}}=0.59$, one false species) and CE (0 of 2 exact,
+$J_{\mathrm{seg}}=0.74$, two false species) did not.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\linewidth,height=0.62\textheight,keepaspectratio]{figures/topology/set1_5_hard_S2_s15001.png}
+\caption{Nested ecDNA: truth, RCK MC and CoRAL on one Set~1 case (nested, $S=2$, seed 15001), with
+two nested species on one allele. Each row is one step of a species' walk in walk order (haplotype A
+blue, B orange; CoRAL has no alleles, grey), and an arrow names the truth species each inferred
+species is paired with. RCK MC reconstructs both species exactly. CoRAL reconstructs neither exactly
+and adds a false species. CE's answer is not drawn; its scores are given in the text.}
+\label{fig:topo-nested}
+\end{figure}
+
 \paragraph{Haplotypes of the reconstructed species.}
 RCK MC's species were on the right haplotypes as well as having the right structure
 (Fig.~\ref{fig:allele-specific}).
@@ -1298,7 +1310,7 @@ allele only.
 
 \paragraph{Single-allele cases.}
 In these cases, phasing after the decomposition was as good as phasing inside it
-(Table~\ref{tab:allele}, Fig.~\ref{fig:posthoc}). The oracle rule matched RCK MC's own phasing on
+(Fig.~\ref{fig:posthoc}; Supplementary Table~\ref{tab:allele}). The oracle rule matched RCK MC's own phasing on
 every score, and the BAF rule lost only junction-level detail ($J_{\mathrm{adj}}$ 0.80 against
 0.89).
 
@@ -1317,30 +1329,6 @@ per-segment allele copy numbers lay on the diagonal, including the bases with bo
 amplified (Fig.~\ref{fig:allele-cn}). The post-hoc-phased baselines set the minor allele to 0 and
 carried their structural copy-number errors.
 
-\begin{table}[!t]
-\centering
-\caption{Allele-specific ecDNA reconstruction on Set~1, within phase blocks, mean over cases.
-Own: the method's haplotypes; BAF and oracle: post-hoc phasing rules
-(Section~\ref{sec:eval-allele}). The both-alleles group has 6 cases and is descriptive only.}
-\label{tab:allele}
-\small
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{@{}llcccccc@{}}
-\toprule
- & & \multicolumn{3}{c}{Single-allele cases (18)} & \multicolumn{3}{c}{Both alleles amplified (6)} \\
-\cmidrule(lr){3-5}\cmidrule(l){6-8}
-Method & Phasing & Allele CN recall & BAF error & Phased $J_{\mathrm{adj}}$ & Allele CN recall & BAF error & Phased $J_{\mathrm{adj}}$ \\
-\midrule
-RCK MC & own    & 1.00 & 0.000 & 0.89 & 0.95 & 0.028 & 0.80 \\
-RCK MC & BAF    & 1.00 & 0.000 & 0.80 & 0.81 & 0.132 & 0.45 \\
-RCK MC & oracle & 1.00 & 0.000 & 0.89 & 0.81 & 0.130 & 0.47 \\
-CoRAL  & BAF    & 0.89 & 0.000 & 0.79 & 0.69 & 0.129 & 0.26 \\
-CoRAL  & oracle & 0.89 & 0.000 & 0.91 & 0.69 & 0.128 & 0.26 \\
-CE     & BAF    & 0.99 & 0.000 & 0.82 & 0.76 & 0.130 & 0.30 \\
-CE     & oracle & 0.99 & 0.000 & 0.92 & 0.76 & 0.129 & 0.30 \\
-\bottomrule
-\end{tabular}}
-\end{table}
 
 \begin{figure}[!t]
 \centering
@@ -1365,65 +1353,15 @@ rule.}
 \end{figure}
 
 \paragraph{RCK's scores.}
-The RCK-style evaluation (Fig.~\ref{fig:rck-style}, Table~\ref{tab:rck-style}) leads to the same
-conclusion in RCK's own terms. In cases with both alleles amplified:
-\begin{itemize}
-  \item \emph{Labelled novel adjacencies.} RCK MC with its own haplotypes had a labelled false
-    negative rate of 0.21 and a false discovery rate of 0.05. Post-hoc phasing of the same
-    structures gave 0.43--0.44 and 0.46--0.48, and CoRAL and CE were near 0.40 for both.
-  \item \emph{Eq.~11 distance.} RCK MC's median relative Eq.~11 distance was 0.000 with its own
-    haplotypes and 0.31 when phased post hoc. CoRAL (2.65) and CE (1.59) were dominated by
-    over-counted copies, in single-allele cases as well.
-  \item \emph{Infinite-sites violations.} Post-hoc phasing produced 3--4.5 homologous-reciprocal
-    violations per case on every method's structures. Each one gives two reference-adjacent
-    segments of one walk different alleles, which would need breaks at homologous positions of
-    both chromosomes. RCK MC had no homologous-reciprocal violation in any of the 24 cases.
-    Its homologous violations (0.17 per case) were fewer than the truth's own (0.50).
-\end{itemize}
-In single-allele cases the BAF rule still produced 0.7--1.6 homologous-reciprocal violations per
-case, from wrong major-allele calls on noisy segments, and the oracle rule nearly none. The
-truth itself is not free of infinite-sites violations: an extremity is reused in 10 of the 24
-cases, by ecSimulator's duplication and translocation loop or by nested species breaking at the
-same bin, and homologously in 2.
+The RCK-style evaluation leads to the same conclusion in RCK's own terms (Supplementary
+Table~\ref{tab:rck-style} and Fig.~\ref{fig:rck-style}). In cases with both alleles amplified,
+post-hoc phasing roughly doubled the labelled novel-adjacency false negative rate of RCK MC's
+structures (0.21 to 0.43) and raised the false discovery rate from 0.05 to 0.46. It also produced
+3--4.5 homologous-reciprocal infinite-sites violations per case on every method's structures,
+each requiring breaks at homologous positions of both chromosomes, whereas RCK MC had none in any
+of the 24 cases.
 
-\begin{table}[!t]
-\centering
-\caption{RCK-style evaluation of Set~1~\cite{aganezov_reconstruction_2020}, within phase blocks:
-labelled novel-adjacency false negative and false discovery rates, the relative Eq.~11
-copy-number distance (median), and homologous-reciprocal infinite-sites violations per case
-(mean). Own: the method's haplotypes; BAF and oracle: post-hoc phasing.}
-\label{tab:rck-style}
-\small
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{@{}llcccccccc@{}}
-\toprule
- & & \multicolumn{4}{c}{Single-allele cases (18)} & \multicolumn{4}{c}{Both alleles amplified (6)} \\
-\cmidrule(lr){3-6}\cmidrule(l){7-10}
-Method & Phasing & FNR & FDR & Eq.~11 & Recip. & FNR & FDR & Eq.~11 & Recip. \\
-\midrule
-Truth  & --     & --   & --   & --    & 0.00 & --   & --   & --    & 0.00 \\
-RCK MC & own    & 0.15 & 0.04 & 0.000 & 0.00 & 0.21 & 0.05 & 0.000 & 0.00 \\
-RCK MC & BAF    & 0.15 & 0.11 & 0.000 & 0.67 & 0.43 & 0.46 & 0.306 & 4.17 \\
-RCK MC & oracle & 0.12 & 0.00 & 0.000 & 0.00 & 0.44 & 0.48 & 0.305 & 4.00 \\
-CoRAL  & BAF    & 0.08 & 0.21 & 2.383 & 1.56 & 0.40 & 0.41 & 2.651 & 4.33 \\
-CoRAL  & oracle & 0.02 & 0.01 & 2.383 & 0.11 & 0.41 & 0.39 & 2.651 & 3.33 \\
-CE     & BAF    & 0.07 & 0.22 & 2.390 & 1.56 & 0.41 & 0.40 & 1.587 & 3.50 \\
-CE     & oracle & 0.01 & 0.01 & 2.389 & 0.11 & 0.41 & 0.39 & 1.585 & 3.17 \\
-\bottomrule
-\end{tabular}}
-\end{table}
 
-\begin{figure}[!t]
-\centering
-\includegraphics[width=0.9\linewidth]{figures/fig9_rck_style.pdf}
-\caption{RCK-style evaluation of Set~1, within phase blocks, for single-allele cases (left) and
-cases with both alleles amplified (right). Rows: labelled novel-adjacency false negative rate;
-labelled false discovery rate (adjacencies matched within 100\,bp with the true haplotype pair);
-relative Eq.~11 copy-number distance (log scale, 0 drawn at 0.001); and homologous plus
-homologous-reciprocal infinite-sites violations per case (dashed line: the truth's own mean).
-Filled: own haplotypes; open: post-hoc phasing.}
-\label{fig:rck-style}
-\end{figure}
 
 % -----------------------------------------------------------------------------
 \subsection{Allelic siblings}
@@ -1451,6 +1389,22 @@ allele model is needed by construction (Table~\ref{tab:siblings}, Figs.~\ref{fig
     copies on the wrong allele in the opposite scenarios, even on RCK MC's own structures, and
     6\% in the mixed scenario.
 \end{itemize}
+
+Fig.~\ref{fig:topo-allele} shows one such case. RCK MC recovered the outer species and its sibling
+exactly, each on its own allele. CoRAL reported a single cycle over both and missed the sibling,
+and CE reconstructed neither exactly ($J_{\mathrm{seg}}=0.59$).
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\linewidth,height=0.62\textheight,keepaspectratio]{figures/topology/compare_1_sib_opp_shared_s18004.png}
+\caption{Haplotype origin: truth, RCK MC and CoRAL on one Set~2 case (opposite allele, shared clone
+weights, seed 18004): an outer species and a nested sibling on the opposite allele, with no
+clone-wise allele signal in the input. Layout as in Fig.~\ref{fig:topo-nested}; RCK MC's haplotypes
+are shown after the scorer's one A/B swap per phase block. RCK MC reconstructs both species exactly,
+each on its own allele. CoRAL reports one cycle over both and misses the sibling. CE's answer for
+this case is shown in Fig.~\ref{fig:siblings-shared}.}
+\label{fig:topo-allele}
+\end{figure}
 
 \begin{table}[!t]
 \centering
@@ -1534,8 +1488,14 @@ on some shared intervals and on the same allele on others. Layout as in Fig.~\re
 \end{itemize}
 
 % =============================================================================
+\FloatBarrier
+\clearpage
 \appendix
-\section{Supplementary figures}
+\section{Supplementary figures and tables}
+\setcounter{figure}{0}
+\setcounter{table}{0}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\thetable}{S\arabic{table}}
 \label{sec:supp}
 
 \begin{figure}[!ht]
@@ -1546,6 +1506,81 @@ species, one panel per case (36 cases of Sets~1 and~2), for RCK MC, CoRAL and CE
 kept). A missed species is drawn as $\times$ at 0.}
 \label{fig:vs-case}
 \end{figure}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.8\linewidth]{figures/fig4_mass_ratio.pdf}
+\caption{Inferred ecDNA copy-number mass divided by the true ecDNA mass on Set~1, one point per
+case, on a log scale. The bar is the median, also printed under each method, and the dashed line
+marks an exact ratio of 1.}
+\label{fig:mass}
+\end{figure}
+
+\begin{table}[!ht]
+\centering
+\caption{Allele-specific ecDNA reconstruction on Set~1, within phase blocks, mean over cases.
+Own: the method's haplotypes; BAF and oracle: post-hoc phasing rules
+(Section~\ref{sec:eval-allele}). The both-alleles group has 6 cases and is descriptive only.}
+\label{tab:allele}
+\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}llcccccc@{}}
+\toprule
+ & & \multicolumn{3}{c}{Single-allele cases (18)} & \multicolumn{3}{c}{Both alleles amplified (6)} \\
+\cmidrule(lr){3-5}\cmidrule(l){6-8}
+Method & Phasing & Allele CN recall & BAF error & Phased $J_{\mathrm{adj}}$ & Allele CN recall & BAF error & Phased $J_{\mathrm{adj}}$ \\
+\midrule
+RCK MC & own    & 1.00 & 0.000 & 0.89 & 0.95 & 0.028 & 0.80 \\
+RCK MC & BAF    & 1.00 & 0.000 & 0.80 & 0.81 & 0.132 & 0.45 \\
+RCK MC & oracle & 1.00 & 0.000 & 0.89 & 0.81 & 0.130 & 0.47 \\
+CoRAL  & BAF    & 0.89 & 0.000 & 0.79 & 0.69 & 0.129 & 0.26 \\
+CoRAL  & oracle & 0.89 & 0.000 & 0.91 & 0.69 & 0.128 & 0.26 \\
+CE     & BAF    & 0.99 & 0.000 & 0.82 & 0.76 & 0.130 & 0.30 \\
+CE     & oracle & 0.99 & 0.000 & 0.92 & 0.76 & 0.129 & 0.30 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[!ht]
+\centering
+\caption{RCK-style evaluation of Set~1~\cite{aganezov_reconstruction_2020}, within phase blocks:
+labelled novel-adjacency false negative and false discovery rates, the relative Eq.~11
+copy-number distance (median), and homologous-reciprocal infinite-sites violations per case
+(mean). Own: the method's haplotypes; BAF and oracle: post-hoc phasing.}
+\label{tab:rck-style}
+\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}llcccccccc@{}}
+\toprule
+ & & \multicolumn{4}{c}{Single-allele cases (18)} & \multicolumn{4}{c}{Both alleles amplified (6)} \\
+\cmidrule(lr){3-6}\cmidrule(l){7-10}
+Method & Phasing & FNR & FDR & Eq.~11 & Recip. & FNR & FDR & Eq.~11 & Recip. \\
+\midrule
+Truth  & --     & --   & --   & --    & 0.00 & --   & --   & --    & 0.00 \\
+RCK MC & own    & 0.15 & 0.04 & 0.000 & 0.00 & 0.21 & 0.05 & 0.000 & 0.00 \\
+RCK MC & BAF    & 0.15 & 0.11 & 0.000 & 0.67 & 0.43 & 0.46 & 0.306 & 4.17 \\
+RCK MC & oracle & 0.12 & 0.00 & 0.000 & 0.00 & 0.44 & 0.48 & 0.305 & 4.00 \\
+CoRAL  & BAF    & 0.08 & 0.21 & 2.383 & 1.56 & 0.40 & 0.41 & 2.651 & 4.33 \\
+CoRAL  & oracle & 0.02 & 0.01 & 2.383 & 0.11 & 0.41 & 0.39 & 2.651 & 3.33 \\
+CE     & BAF    & 0.07 & 0.22 & 2.390 & 1.56 & 0.41 & 0.40 & 1.587 & 3.50 \\
+CE     & oracle & 0.01 & 0.01 & 2.389 & 0.11 & 0.41 & 0.39 & 1.585 & 3.17 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.9\linewidth]{figures/fig9_rck_style.pdf}
+\caption{RCK-style evaluation of Set~1, within phase blocks, for single-allele cases (left) and
+cases with both alleles amplified (right). Rows: labelled novel-adjacency false negative rate;
+labelled false discovery rate (adjacencies matched within 100\,bp with the true haplotype pair);
+relative Eq.~11 copy-number distance (log scale, 0 drawn at 0.001); and homologous plus
+homologous-reciprocal infinite-sites violations per case (dashed line: the truth's own mean).
+Filled: own haplotypes; open: post-hoc phasing.}
+\label{fig:rck-style}
+\end{figure}
+
+\FloatBarrier
 
 Supplementary Figs.~\ref{fig:topo-first}--\ref{fig:topo-last} show the truth and the answers of
 RCK MC and CoRAL for individual cases on one genome axis. Each row is one step of a species' walk
@@ -1584,12 +1619,6 @@ species is paired with by the scorer. CoRAL's strict cycles are shown with linea
 \label{fig:topo-set1_4_simple_S4_s13001}
 \end{figure}
 
-\begin{figure}[p]
-\centering
-\includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/set1_5_hard_S2_s15001.png}
-\caption{Truth, RCK MC and CoRAL on one case. Set~1, nested, $S=2$ (seed 15001): two nested species on one allele. RCK MC reconstructs both exactly. CoRAL reconstructs neither exactly and adds a false species.}
-\label{fig:topo-set1_5_hard_S2_s15001}
-\end{figure}
 
 \begin{figure}[p]
 \centering
@@ -1598,12 +1627,6 @@ species is paired with by the scorer. CoRAL's strict cycles are shown with linea
 \label{fig:topo-set1_8_hard_S4_s16003}
 \end{figure}
 
-\begin{figure}[p]
-\centering
-\includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/compare_1_sib_opp_shared_s18004.png}
-\caption{Truth, RCK MC and CoRAL on one case. Set~2, opposite allele, shared clone weights, clean (seed 18004): an outer species and a nested sibling on the opposite allele, with no clone-wise allele signal in the input. RCK MC reconstructs both exactly. CoRAL reports one cycle over both and misses the sibling.}
-\label{fig:topo-compare_1_sib_opp_shared_s18004}
-\end{figure}
 
 \begin{figure}[p]
 \centering

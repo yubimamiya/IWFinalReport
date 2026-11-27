@@ -251,6 +251,16 @@ walks, so that closed walks are ecDNA species with a homolog on every segment an
 clone.
 
 \FloatBarrier
+\section{Approach}
+The key innovation build in this research is a two-layer decomposition of the genome graph. Rather than representing a cell's genome as a single undifferentiated graph, the framework separates each segment's copy number into a chromosomal layer and an ecDNA layer. This distinction enables different topological constraints to be applied to each layer simultaneously. In the chromosomal layer, RCK's original balance constraints apply, where copy-number excess is permitted at telomere positions, allowing linear chromosomal arms to terminate normally. In the ecDNA layer, strict Eulerian circulation constraints are imposed at every vertex with no telomere exceptions, enforcing the closed circular flow that defines a valid ecDNA molecule. The two layers share the same allele-labeled graph and the same set of structural variants, so a single phased representation accounts for all copies of a rearrangement whether those copies reside on linear chromosomes or on circular extrachromosomal elements. \\
+
+A second methodological contribution is the construction of an amplicon subgraph from which the DIAG is derived. Rather than operating on the full genome graph, the pipeline first identifies and prunes a focal amplicon subgraph centered on the detected amplification locus. This subgraph retains haplotype-annotated segments, reference and novel adjacencies, long-read path constraints, and phase-block fragment labels. Therefore, this subgraph is the provided input for the RCK deconvolution problem, and greatly minimizes the time and computational complexity of its search by decreasing the search space. Flanking segments with diploid copy numbers are added at both ends of the amplicon, anchoring the chromosomal layer and providing an identifiable boundary between the amplified region and the normal genome. This architecture means that the downstream RCK optimizer receives a compact, well-defined problem in which every segment and junction has a known allelic identity, without requiring the full chromosome to be modeled. \\
+
+The framework also introduces a multi-clone model for ecDNA abundance based on RCK clone specific cancer karyotype reconstruction. Standard ecDNA tools report a single set of reconstructed topologies for the bulk tumor. This project extends the model to infer, for each ecDNA species, integer copy numbers within each tumor clone. Therefore, the evolutionary trajectory of ecDNA within each clone is known. This is made possible because per-clone allele-specific segment copy numbers are jointly consistent with both the chromosomal background and the ecDNA abundance in each clone. The decomposition of the ecDNA layer into species topologies and per-clone abundances is performed jointly across all clones, with shared topology assignments and integer copy-number variables per clone per species. \\
+Together, these contributions define a novel computational framework termed RCK-ecDNA. In RCK-ecDNA, the allele identity, circular topology, and clonal abundance of ecDNA are inferred simultaneously from the same probabilistic model.
+
+
+\FloatBarrier
 \section{Implementation}
 
 \subsection{Problem Statement}

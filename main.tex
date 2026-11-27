@@ -236,7 +236,7 @@ designed for the extreme copy numbers of ecDNA loci.
 % -----------------------------------------------------------------------------
 \subsection{Research gap}
 
-There is a key gap in the current computational cancer genomics research. ecDNA reconstruction methods, from AmpliconArchitect
+Therefore, there is a key gap in the current computational cancer genomics research. ecDNA reconstruction methods, from AmpliconArchitect
 to Decoil, CoRAL and Cycle-Extractor, resolve the circular structure of ecDNA with increasing accuracy,
 but they collapse the two homologs into one haploid representation and so discard which homolog the
 ecDNA came from. On the other hand, allele-specific genome reconstruction methods, Weaver, ReMixT and RCK, assign SVs to
@@ -244,18 +244,16 @@ homologs and clones, but they model linear chromosomes and do not identify circu
 existing method reconstructs the circular structure of ecDNA while preserving the homolog of every
 segment and junction it contains. Without it, one cannot determine whether an amplified oncogene comes
 from the maternal or the paternal homolog, identify which homolog carries a mutation or regulatory
-variant that is being amplified, or trace ecDNA back to its homolog of origin. This work addresses that
-gap. We build a DIAG restricted to the amplified region and its flanking sequence, infer each clone's
-haplotype-specific karyotype with RCK's model, and decompose the karyotypes of all clones into shared
-walks, so that closed walks are ecDNA species with a homolog on every segment and a copy number in each
-clone.
+variant that is being amplified, or trace ecDNA back to its homolog of origin. Therefore, there exists the need for an ecDNA reconstruction method that preserves the allele identity of its composite genomic regions.
 
 \FloatBarrier
 \section{Approach}
 \label{sec:approach}
 
-We reconstruct ecDNA with three ideas, each addressing one reason why existing methods either lose
-the homolog of the ecDNA or cannot represent it.
+In this research, we construct an ecDNA reconstruction method that implements three key innovations to address the issues in existing methods. In our method, we build a DIAG restricted to the amplified region and its flanking sequence, infer each clone's
+haplotype-specific karyotype with RCK's model, and decompose the karyotypes of all clones into shared
+walks, so that closed walks are ecDNA species with a homolog on every segment and a copy number in each
+clone.
 
 \paragraph{An allele-labelled graph of the amplified region.}
 We represent the amplicon with RCK's diploid interval adjacency graph

@@ -32,7 +32,7 @@
 \subsection{Extrachromosomal DNA in cancer}
 
 The human genome is normally organized into 23 pairs of linear chromosomes. Each pair consists of
-two homologous copies (homologs), one inherited from each parent. Cancer cells
+two copies, one inherited from each parent. Cancer cells
 accumulate somatic alterations that alter both the sequence and the structure of these chromosomes. One of the most
 consequential is focal amplification, where a short genomic region is present in many more copies
 than the rest of the genome~\cite{verhaak_extrachromosomal_2019,yi_extrachromosomal_2022}.
@@ -105,7 +105,7 @@ is extracted~\cite{mahmoud_structural_2019}.
 This issue can be addressed by using long reads. Long-read technologies from Oxford Nanopore and Pacific Biosciences produce reads of tens of
 kilobases~\cite{jain_nanopore_2018,wenger_accurate_2019,logsdon_long-read_2020}.
 A single long read can span a repeated segment and several junctions, so long reads detect SVs more
-completely, can assign them to a homolog, and directly record the order of
+completely, can assign them to an allele, and directly record the order of
 segments on a
 molecule~\cite{sedlazeck_accurate_2018,smolka_detection_2024,keskus_severus_2025,elrick_savana_2025,mahmoud_structural_2019}.
 
@@ -146,29 +146,33 @@ discordant edges between them. CoRAL then estimates a copy number for every edge
 characterised cell lines. Cycle-Extractor~\cite{faizrahnemoon_cycleextractor_2026}, an open source extension of CoRAL, extracts cycles of maximum length-weighted copy number from the same kind of breakpoint graph.
 
 AA, Decoil, CoRAL and Cycle-Extractor share one important limitation: they are haploid. Each maps all reads to a
-single reference sequence without distinguishing the two homologs. The two homologs of each chromosome
+single reference sequence without distinguishing the two alleles. The two parental copies of each chromosome
 differ at millions of heterozygous positions, and either may carry a mutation or regulatory variant
 that the other lacks. Collapsing them gives each segment a single node in the breakpoint graph, so
-these methods cannot determine from which homolog a junction, and therefore the ecDNA, originates.
+these methods cannot determine from which allele a junction, and therefore the ecDNA, originates.
 
 % -----------------------------------------------------------------------------
 \subsection{Allele-specific and haplotype-aware cancer genome reconstruction}
 
 \subsubsection{Alleles, haplotypes and phasing}
 
-An allele is one version of a genomic sequence, so at a heterozygous position, the two homologs
-carry different alleles. A haplotype is the sequence of alleles along one homolog. Short reads
-reveal which alleles are present but not which homolog each belongs to, where as phasing assigns
-alleles to homologs, and reads or read pairs that span several heterozygous positions phase them
-into phase blocks, stretches within which the assignment is consistent but between which it
-is unknown~\cite{edge_hapcut2_2017,lin_longphase_2022}. Allele-specific copy number is the copy
-number of each homolog separately, estimated from read depth together with the B-allele frequency,
+Every autosomal region is present in two parental copies, one on each chromosome of the pair. We call
+each copy an \emph{allele}: at a single heterozygous position the two alleles are the two sequence
+variants, and for a longer segment an allele is the whole copy inherited from one parent. A
+\emph{haplotype} is the sequence of alleles that lie together on one parental chromosome. Following
+RCK~\cite{aganezov_reconstruction_2020}, we label the two haplotypes A and B, so the A allele of a
+segment is its copy on haplotype A; the labels A and B are arbitrary and do not say which parent is
+which. Short reads reveal which alleles are present but not which haplotype each belongs to.
+\emph{Phasing} assigns alleles to haplotypes; reads or read pairs that span several heterozygous
+positions phase them into \emph{phase blocks}, stretches within which the assignment is consistent
+but between which it is unknown~\cite{edge_hapcut2_2017,lin_longphase_2022}. Allele-specific copy
+number is the copy number of each allele separately, estimated from read depth together with the B-allele frequency,
 the fraction of reads at heterozygous sites supporting one allele. Allele-specific copy-number
 callers also separate the tumour from contaminating normal cells and, in some cases, from multiple
 tumour clones, populations of cells descended from different ancestral cancer
 cells~\cite{van_loo_allele-specific_2010,nik-zainal_life_2012,ha_titan_2014,oesper_theta_2013,oesper_quantifying_2014,fischer_high-definition_2014,zaccaria_accurate_2020,myers_hatchet2_2024,zaccaria_characterizing_2021,wu_integrative_2021}.
-Such callers report how many copies of each homolog a segment has, but not which homolog an SV joins.
-For ecDNA this distinction matters, because the amplified homolog may carry a driver mutation such
+Such callers report how many copies of each allele a segment has, but not which alleles an SV joins.
+For ecDNA this distinction matters, because the amplified allele may carry a driver mutation such
 as mutant \emph{EGFR}~\cite{nathanson_targeted_2014} or a regulatory variant in an amplified
 enhancer~\cite{morton_functional_2019}.
 
@@ -198,18 +202,18 @@ and it was validated by single-cell breakpoint sequencing of ovarian cancer samp
 cancer xenograft series. ReMixT has two limitations here. Its implementation is limited to two tumour
 clones; the authors found that extending the model was infeasible because of computational cost and
 the difficulty of initialising the inference. And while it infers which clone carries each
-breakpoint, it does not assign the breakpoint's ends to homologs.
+breakpoint, it does not assign the breakpoint's ends to alleles.
 
 \subsubsection{RCK and the diploid interval adjacency graph}
 
 RCK (Reconstruction of Cancer Karyotypes)~\cite{aganezov_reconstruction_2020} reconstructs haplotype-
 and clone-specific karyotypes, the complete arrangement of each clone's genome, from allele-specific
 copy numbers and SVs of a bulk sample, for any number of clones. It introduced the \emph{diploid
-interval adjacency graph} (DIAG), which keeps the two homologs separate throughout. Each segment $j$
-appears once per homolog $H\in\{A,B\}$ as $j_H=(j^-_H,j^+_H)$, whose vertices, called
+interval adjacency graph} (DIAG), which keeps the two alleles separate throughout. Each segment $j$
+appears once per allele, labelled by its haplotype $H\in\{A,B\}$, as $j_H=(j^-_H,j^+_H)$, whose vertices, called
 \emph{extremities}, are its tail (start) and head (end). Its edges are segment edges, reference
-adjacencies joining consecutive segments on the same homolog, and novel adjacencies, the SVs. Because
-SVs measured from bulk data carry no homolog labels, every novel adjacency is represented by all four
+adjacencies joining consecutive segments on the same haplotype, and novel adjacencies, the SVs. Because
+SVs measured from bulk data carry no haplotype labels, every novel adjacency is represented by all four
 of its labelled versions, AA, AB, BA and BB. RCK then solves a mixed-integer linear program (MILP)
 that assigns each clone an integer number of copies of every edge, an \emph{edge multiplicity}, so as
 to minimise the distance to the input allele-specific copy numbers, subject to:
@@ -220,7 +224,7 @@ to minimise the distance to the input allele-specific copy numbers, subject to:
   \item one labelling per novel adjacency, shared by all clones;
   \item a generalised \emph{infinite-sites} assumption: each genomic position takes part in at most
     one rearrangement during the tumour's evolution, and reciprocal junctions at a single break lie on
-    the same homolog.
+    the same allele.
 \end{itemize}
 A chromosome of a reconstructed genome is a walk through the DIAG that alternates between segment and
 adjacency edges. RCK was evaluated on simulated two-clone samples, with and without errors in its
@@ -229,7 +233,7 @@ describes how we build an ecDNA-specific DIAG.
 
 RCK infers copy numbers, not molecules. A closed circular molecule satisfies its balance constraints,
 but nothing in its formulation distinguishes ecDNA copies from chromosomal ones; and its default
-copy-number bounds, at most 10 copies per homolog, would cap the tens of copies typical of ecDNA.
+copy-number bounds, at most 10 copies per allele, would cap the tens of copies typical of ecDNA.
 Weaver and ReMixT likewise model only linear chromosomes. Their whole-genome formulations were not
 designed for the extreme copy numbers of ecDNA loci.
 
@@ -238,13 +242,13 @@ designed for the extreme copy numbers of ecDNA loci.
 
 Therefore, there is a key gap in the current computational cancer genomics research. ecDNA reconstruction methods, from AmpliconArchitect
 to Decoil, CoRAL and Cycle-Extractor, resolve the circular structure of ecDNA with increasing accuracy,
-but they collapse the two homologs into one haploid representation and so discard which homolog the
+but they collapse the two alleles into one haploid representation and so discard which allele the
 ecDNA came from. On the other hand, allele-specific genome reconstruction methods, Weaver, ReMixT and RCK, assign SVs to
-homologs and clones, but they model linear chromosomes and do not identify circular molecules. No
-existing method reconstructs the circular structure of ecDNA while preserving the homolog of every
+alleles and clones, but they model linear chromosomes and do not identify circular molecules. No
+existing method reconstructs the circular structure of ecDNA while preserving the allele of every
 segment and junction it contains. Without it, one cannot determine whether an amplified oncogene comes
-from the maternal or the paternal homolog, identify which homolog carries a mutation or regulatory
-variant that is being amplified, or trace ecDNA back to its homolog of origin. Therefore, there exists the need for an ecDNA reconstruction method that preserves the allele identity of its composite genomic regions.
+from the maternal or the paternal allele, identify which allele carries a mutation or regulatory
+variant that is being amplified, or trace ecDNA back to its allele of origin. Therefore, there exists the need for an ecDNA reconstruction method that preserves the allele identity of its composite genomic regions.
 
 \FloatBarrier
 \section{Approach}
@@ -252,13 +256,13 @@ variant that is being amplified, or trace ecDNA back to its homolog of origin. T
 
 In this research, we construct an ecDNA reconstruction method that implements three key innovations to address the issues in existing methods. In our method, we build a DIAG restricted to the amplified region and its flanking sequence, infer each clone's
 haplotype-specific karyotype with RCK's model, and decompose the karyotypes of all clones into shared
-walks, so that closed walks are ecDNA species with a homolog on every segment and a copy number in each
-clone.
+walks, so that closed walks are ecDNA species with an allele assigned to every segment and a copy number
+in each clone.
 
 \paragraph{An allele-labelled graph of the amplified region.}
 We represent the amplicon with RCK's diploid interval adjacency graph
 (DIAG)~\cite{aganezov_reconstruction_2020}, which keeps a separate copy of every segment for each
-homolog. Instead of building it over the whole genome, we restrict it to the amplified region,
+allele. Instead of building it over the whole genome, we restrict it to the amplified region,
 found by growing seed regions along well-supported structural variants and amplified read depth in
 the spirit of the seed-based amplicon graphs of AmpliconArchitect and
 CoRAL~\cite{deshpande_exploring_2019,zhu_coral_2024}. Background \emph{flank} segments of 1\,Mb, carrying each
@@ -268,28 +272,28 @@ ecDNA copy, which has no ends, cannot. Segments are cut at every phase-block bou
 block becomes one of RCK's fragments~\cite{edge_hapcut2_2017,lin_longphase_2022}, and each segment is
 annotated with every tumor clone's allele-specific copy numbers, inferred by
 HATCHet~\cite{zaccaria_accurate_2020,myers_hatchet2_2024}. The result is a small graph in which every
-segment and junction can be assigned to a homolog, and whose copy-number bounds can accommodate the
+segment and junction can be assigned to an allele, and whose copy-number bounds can accommodate the
 tens of copies typical of ecDNA.
 
 \paragraph{Junction haplotypes from long reads.}
-RCK assigns each structural variant to a pair of homologs using the allele-specific copy numbers
+RCK assigns each structural variant a pair of haplotype labels using the allele-specific copy numbers
 alone. For ecDNA this is often not enough. An ecDNA junction joins distant segments that lie in
 different phase blocks, each with its own unknown A/B orientation, so several assignments fit the
 copy numbers equally well. For a karyotype these answers are equivalent, but for ecDNA they describe
 different molecules, especially when species are nested or share segments. We therefore pass the
 haplotype tags of the long reads that span each junction to RCK, as constraints that the junction
-ends tagged alike within a phase block lie on the same homolog. The constraints never span phase
-blocks and never name a homolog, so they do not reveal phase that the data cannot provide.
+ends tagged alike within a phase block lie on the same allele. The constraints never span phase
+blocks and never name which haplotype that is, so they do not reveal phase that the data cannot provide.
 
 \paragraph{One karyotype per clone, decomposed into molecules.}
 Given these inputs, RCK's model infers, for every tumor clone, an integer haplotype-specific
-karyotype: the number of copies of every segment and junction on each homolog. A karyotype records
+karyotype: the number of copies of every segment and junction on each allele. A karyotype records
 copy numbers, not molecules, and a circular ecDNA satisfies the same balance constraints whether its
 copies are labelled chromosomal or extrachromosomal. Separating the two inside the karyotype
 optimization is therefore not identifiable. We instead decompose the karyotypes of all clones
 jointly into walks, extracting the heaviest walk first as AmpliconArchitect and CoRAL
 do~\cite{deshpande_exploring_2019,zhu_coral_2024}. Each walk is shared by the clones and has an integer
-number of copies in each one. A closed walk is an ecDNA species, with a homolog on every segment; a
+number of copies in each one. A closed walk is an ecDNA species, with an allele assigned to every segment; a
 walk whose ends lie at the flank ends is a chromosome. Existing ecDNA methods report one set of
 structures for the whole bulk
 sample~\cite{deshpande_exploring_2019,giurgiu_reconstructing_2024,zhu_coral_2024,faizrahnemoon_cycleextractor_2026},
@@ -297,7 +301,7 @@ although ecDNA copy number varies widely between cells and changes as tumors
 evolve~\cite{turner_extrachromosomal_2017,decarvalho_discordant_2018,lange_evolutionary_2022,bailey_origins_2024}.
 Our decomposition instead gives each species' copy number in each clone.
 
-Together, these ideas define RCK-ecDNA. It infers the structure of each ecDNA species, the homolog
+Together, these ideas define RCK-ecDNA. It infers the structure of each ecDNA species, the allele
 of every segment and junction it carries, and its copy number in every tumor clone, in two
 optimization steps: RCK's karyotype inference, followed by the joint decomposition of all clones'
 karyotypes into molecules.

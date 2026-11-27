@@ -1264,17 +1264,20 @@ cases and large points with lines are means per $S$ (4 cases each).}
 
 \paragraph{An example.}
 Fig.~\ref{fig:topo-nested} shows a case with two nested species. RCK MC reconstructed both exactly.
-CoRAL (0 of 2 exact, $J_{\mathrm{seg}}=0.59$, one false species) and CE (0 of 2 exact,
-$J_{\mathrm{seg}}=0.74$, two false species) did not.
+CoRAL split the copies between two partial cycles and added a false one (0 of 2 exact,
+$J_{\mathrm{seg}}=0.59$). CE merged both species into a single cycle carrying 11 of its 18 copies,
+leaving smaller cycles that only partly match each species (0 of 2 exact, $J_{\mathrm{seg}}=0.74$,
+two false species).
 
-\begin{figure}[!t]
+\begin{figure}[p]
 \centering
-\includegraphics[width=\linewidth,height=0.62\textheight,keepaspectratio]{figures/topology/set1_5_hard_S2_s15001.png}
-\caption{Nested ecDNA: truth, RCK MC and CoRAL on one Set~1 case (nested, $S=2$, seed 15001), with
-two nested species on one allele. Each row is one step of a species' walk in walk order (haplotype A
-blue, B orange; CoRAL has no alleles, grey), and an arrow names the truth species each inferred
-species is paired with. RCK MC reconstructs both species exactly. CoRAL reconstructs neither exactly
-and adds a false species. CE's answer is not drawn; its scores are given in the text.}
+\includegraphics[width=\linewidth,height=0.86\textheight,keepaspectratio]{figures/topology/nested_s15001_with_ce.pdf}
+\caption{Nested ecDNA: truth, RCK MC, CoRAL and CE on one Set~1 case (nested, $S=2$, seed 15001),
+with two nested species on one allele. Each row is one step of a species' walk in walk order
+(haplotype A blue, B orange; CoRAL and CE have no alleles, grey), and an arrow names the truth
+species each inferred species is paired with. RCK MC reconstructs both species exactly. CoRAL
+splits them into partial cycles and adds a linear walk; CE merges both into one cycle
+(cycle1, 11 copies) plus smaller partial cycles.}
 \label{fig:topo-nested}
 \end{figure}
 
@@ -1391,18 +1394,20 @@ allele model is needed by construction (Table~\ref{tab:siblings}, Figs.~\ref{fig
 \end{itemize}
 
 Fig.~\ref{fig:topo-allele} shows one such case. RCK MC recovered the outer species and its sibling
-exactly, each on its own allele. CoRAL reported a single cycle over both and missed the sibling,
-and CE reconstructed neither exactly ($J_{\mathrm{seg}}=0.59$).
+exactly, each on its own allele. CoRAL reported a single cycle over both species and missed the
+sibling. CE's main cycle likewise covered both species at 12 copies, and a second cycle at 2 copies
+used the sibling's junctions but covered only part of its sequence, so CE reconstructed neither
+species exactly ($J_{\mathrm{seg}}=0.59$).
 
-\begin{figure}[!t]
+\begin{figure}[p]
 \centering
-\includegraphics[width=\linewidth,height=0.62\textheight,keepaspectratio]{figures/topology/compare_1_sib_opp_shared_s18004.png}
-\caption{Haplotype origin: truth, RCK MC and CoRAL on one Set~2 case (opposite allele, shared clone
-weights, seed 18004): an outer species and a nested sibling on the opposite allele, with no
+\includegraphics[width=\linewidth,height=0.86\textheight,keepaspectratio]{figures/topology/allele_s18004_with_ce.pdf}
+\caption{Haplotype origin: truth, RCK MC, CoRAL and CE on one Set~2 case (opposite allele, shared
+clone weights, seed 18004): an outer species and a nested sibling on the opposite allele, with no
 clone-wise allele signal in the input. Layout as in Fig.~\ref{fig:topo-nested}; RCK MC's haplotypes
 are shown after the scorer's one A/B swap per phase block. RCK MC reconstructs both species exactly,
-each on its own allele. CoRAL reports one cycle over both and misses the sibling. CE's answer for
-this case is shown in Fig.~\ref{fig:siblings-shared}.}
+each on its own allele. CoRAL reports one cycle over both and misses the sibling. CE's main cycle
+also spans both species, and its second cycle covers only part of the sibling.}
 \label{fig:topo-allele}
 \end{figure}
 

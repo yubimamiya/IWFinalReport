@@ -252,13 +252,57 @@ clone.
 
 \FloatBarrier
 \section{Approach}
-The key innovation build in this research is a two-layer decomposition of the genome graph. Rather than representing a cell's genome as a single undifferentiated graph, the framework separates each segment's copy number into a chromosomal layer and an ecDNA layer. This distinction enables different topological constraints to be applied to each layer simultaneously. In the chromosomal layer, RCK's original balance constraints apply~\cite{aganezov_reconstruction_2020}, where copy-number excess is permitted at telomere positions, allowing linear chromosomal arms to terminate normally. In the ecDNA layer, strict Eulerian circulation constraints are imposed at every vertex with no telomere exceptions, enforcing the closed circular flow that defines a valid ecDNA molecule, which corresponds to a closed alternating walk in a breakpoint graph~\cite{deshpande_exploring_2019,zhu_coral_2024,hierholzer_moglichkeit_1873}. The two layers share the same allele-labeled graph~\cite{aganezov_reconstruction_2020} and the same set of structural variants, so a single phased representation accounts for all copies of a rearrangement whether those copies reside on linear chromosomes or on circular extrachromosomal elements. \\
+\label{sec:approach}
 
-A second methodological contribution is the construction of an amplicon subgraph from which the DIAG is derived. Rather than operating on the full genome graph, the pipeline first identifies and prunes a focal amplicon subgraph centered on the detected amplification locus, in the spirit of the seed-based amplicon graphs of AmpliconArchitect and CoRAL~\cite{deshpande_exploring_2019,zhu_coral_2024}. This subgraph retains haplotype-annotated segments, reference and novel adjacencies, long-read path constraints~\cite{zhu_coral_2024,aganezov_reconstruction_2020}, and phase-block fragment labels~\cite{edge_hapcut2_2017,lin_longphase_2022,aganezov_reconstruction_2020}. Therefore, this subgraph is the provided input for the RCK deconvolution problem~\cite{aganezov_reconstruction_2020}, and greatly minimizes the time and computational complexity of its search by decreasing the search space. Flanking segments with diploid copy numbers are added at both ends of the amplicon, anchoring the chromosomal layer and providing an identifiable boundary between the amplified region and the normal genome. This architecture means that the downstream RCK optimizer receives a compact, well-defined problem in which every segment and junction has a known allelic identity, without requiring the full chromosome to be modeled. \\
+We reconstruct ecDNA with three ideas, each addressing one reason why existing methods either lose
+the homolog of the ecDNA or cannot represent it.
 
-The framework also introduces a multi-clone model for ecDNA abundance based on RCK clone specific cancer karyotype reconstruction~\cite{aganezov_reconstruction_2020}. Standard ecDNA tools report a single set of reconstructed topologies for the bulk tumor~\cite{deshpande_exploring_2019,giurgiu_reconstructing_2024,zhu_coral_2024,faizrahnemoon_cycleextractor_2026}, although ecDNA copy number varies widely between cells and evolves within tumors~\cite{turner_extrachromosomal_2017,decarvalho_discordant_2018,lange_evolutionary_2022,bailey_origins_2024}. This project extends the model to infer, for each ecDNA species, integer copy numbers within each tumor clone. Therefore, the evolutionary trajectory of ecDNA within each clone is known. This is made possible because per-clone allele-specific segment copy numbers, as inferred by HATCHet~\cite{zaccaria_accurate_2020,myers_hatchet2_2024}, are jointly consistent with both the chromosomal background and the ecDNA abundance in each clone. The decomposition of the ecDNA layer into species topologies and per-clone abundances is performed jointly across all clones, with shared topology assignments and integer copy-number variables per clone per species, extending the heaviest-first decomposition of AmpliconArchitect and CoRAL~\cite{deshpande_exploring_2019,zhu_coral_2024} to several clones. \\
-Together, these contributions define a novel computational framework termed RCK-ecDNA. In RCK-ecDNA, the allele identity, circular topology, and clonal abundance of ecDNA are inferred simultaneously from the same probabilistic model.
+\paragraph{An allele-labelled graph of the amplified region.}
+We represent the amplicon with RCK's diploid interval adjacency graph
+(DIAG)~\cite{aganezov_reconstruction_2020}, which keeps a separate copy of every segment for each
+homolog. Instead of building it over the whole genome, we restrict it to the amplified region,
+found by growing seed regions along well-supported structural variants and amplified read depth in
+the spirit of the seed-based amplicon graphs of AmpliconArchitect and
+CoRAL~\cite{deshpande_exploring_2019,zhu_coral_2024}. Background \emph{flank} segments of 1\,Mb, carrying each
+clone's own copy numbers, are added on either side of the region. Their outer ends are the only places
+where a copy may end, so chromosomal copies enter and leave the graph through the flanks, while an
+ecDNA copy, which has no ends, cannot. Segments are cut at every phase-block boundary, so each phase
+block becomes one of RCK's fragments~\cite{edge_hapcut2_2017,lin_longphase_2022}, and each segment is
+annotated with every tumor clone's allele-specific copy numbers, inferred by
+HATCHet~\cite{zaccaria_accurate_2020,myers_hatchet2_2024}. The result is a small graph in which every
+segment and junction can be assigned to a homolog, and whose copy-number bounds can accommodate the
+tens of copies typical of ecDNA.
 
+\paragraph{Junction haplotypes from long reads.}
+RCK assigns each structural variant to a pair of homologs using the allele-specific copy numbers
+alone. For ecDNA this is often not enough. An ecDNA junction joins distant segments that lie in
+different phase blocks, each with its own unknown A/B orientation, so several assignments fit the
+copy numbers equally well. For a karyotype these answers are equivalent, but for ecDNA they describe
+different molecules, especially when species are nested or share segments. We therefore pass the
+haplotype tags of the long reads that span each junction to RCK, as constraints that the junction
+ends tagged alike within a phase block lie on the same homolog. The constraints never span phase
+blocks and never name a homolog, so they do not reveal phase that the data cannot provide.
+
+\paragraph{One karyotype per clone, decomposed into molecules.}
+Given these inputs, RCK's model infers, for every tumor clone, an integer haplotype-specific
+karyotype: the number of copies of every segment and junction on each homolog. A karyotype records
+copy numbers, not molecules, and a circular ecDNA satisfies the same balance constraints whether its
+copies are labelled chromosomal or extrachromosomal. Separating the two inside the karyotype
+optimization is therefore not identifiable. We instead decompose the karyotypes of all clones
+jointly into walks, extracting the heaviest walk first as AmpliconArchitect and CoRAL
+do~\cite{deshpande_exploring_2019,zhu_coral_2024}. Each walk is shared by the clones and has an integer
+number of copies in each one. A closed walk is an ecDNA species, with a homolog on every segment; a
+walk whose ends lie at the flank ends is a chromosome. Existing ecDNA methods report one set of
+structures for the whole bulk
+sample~\cite{deshpande_exploring_2019,giurgiu_reconstructing_2024,zhu_coral_2024,faizrahnemoon_cycleextractor_2026},
+although ecDNA copy number varies widely between cells and changes as tumors
+evolve~\cite{turner_extrachromosomal_2017,decarvalho_discordant_2018,lange_evolutionary_2022,bailey_origins_2024}.
+Our decomposition instead gives each species' copy number in each clone.
+
+Together, these ideas define RCK-ecDNA. It infers the structure of each ecDNA species, the homolog
+of every segment and junction it carries, and its copy number in every tumor clone, in two
+optimization steps: RCK's karyotype inference, followed by the joint decomposition of all clones'
+karyotypes into molecules.
 
 \FloatBarrier
 \section{Implementation}

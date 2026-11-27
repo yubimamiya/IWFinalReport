@@ -10,6 +10,7 @@
 \usepackage{xcolor}
 \usepackage[section]{placeins}
 \usepackage[hidelinks]{hyperref}
+\setlength{\emergencystretch}{2em} % lets long citation lists break without overfull lines
 
 
 \title{ecDNA Manuscript IW Final Paper}
@@ -20,6 +21,288 @@
 
 \maketitle
 
+% =============================================================================
+% Background and Related Work. Drafted by Yubi Mamiya; revised for accuracy. Numbers and method
+% descriptions were checked against the cited papers (CoRAL, Decoil, ReMixT and RCK full texts;
+% Weaver and Cycle-Extractor abstracts) on 2026-11-26.
+% =============================================================================
+\section{Background and Related Work}
+\label{sec:background}
+
+\subsection{Extrachromosomal DNA in cancer}
+
+The human genome is normally organized into 23 pairs of linear \emph{chromosomes}. Each pair consists of
+two \emph{homologous} copies, or \emph{homologs}, one inherited from each parent. Each chromosome has a
+\emph{centromere}, which attaches it to the spindle so that each daughter cell receives one copy at
+cell division, and two \emph{telomeres}, the protective sequences that cap its ends. Cancer cells
+accumulate \emph{somatic} alterations, changes acquired during the life of the cell rather than
+inherited, that alter both the sequence and the structure of these chromosomes. One of the most
+consequential is \emph{focal amplification}: a short genomic region, often containing an
+\emph{oncogene} (a gene whose overexpression drives cancer growth), is present in many more copies
+than the rest of the genome~\cite{verhaak_extrachromosomal_2019,yi_extrachromosomal_2022}.
+
+A major source of focal amplification is \emph{extrachromosomal DNA} (ecDNA): circular DNA molecules,
+typically hundreds of kilobases to a few megabases long, that exist outside the chromosomes. They
+were first seen under the microscope as paired ``double minute'' bodies in tumour
+cells~\cite{cox_minute_1965}. ecDNA carries oncogenes such as \emph{MYC} and \emph{EGFR}, is found in a
+substantial fraction of tumours across many cancer types, and is associated with poor patient
+outcome~\cite{turner_extrachromosomal_2017,kim_extrachromosomal_2020,bailey_origins_2024,koche_extrachromosomal_2020}.
+Its high copy number does not come from faster replication: an ecDNA molecule is replicated about
+once per cell cycle, like the chromosomes. It comes from segregation. Because ecDNA has no
+centromere, its copies are divided randomly rather than equally between the two daughter cells. Over
+successive divisions, and under selection for cells carrying more copies, this random inheritance
+lets individual cells accumulate tens to hundreds of copies and lets copy number vary widely from
+cell to cell~\cite{turner_extrachromosomal_2017,lange_evolutionary_2022,decarvalho_discordant_2018}. The
+circular form also changes how the amplified genes are regulated: ecDNA has highly accessible
+chromatin, carries enhancers (regulatory sequences that boost the expression of nearby genes)
+together with the oncogenes they activate, and clusters into hubs in the nucleus that further raise
+transcription~\cite{wu_circular_2019,morton_functional_2019,hung_ecdna_2021}. These dynamics let
+tumours adapt quickly; for example, glioblastoma cells can lose and regain ecDNA carrying mutant
+\emph{EGFR} in response to targeted therapy~\cite{nathanson_targeted_2014}. ecDNA can arise by
+excision of a chromosomal segment or from \emph{chromothripsis}, the shattering and haphazard
+re-joining of a chromosome, and the excised pieces may themselves be rearranged before the circle
+closes~\cite{stephens_massive_2011,ly_chromosome_2019,shoshani_chromothripsis_2021}. Knowing the exact
+sequence and arrangement of an ecDNA molecule, its \emph{structure} or \emph{topology}, is therefore
+central to understanding which genes and regulatory elements it amplifies.
+
+% -----------------------------------------------------------------------------
+\subsection{ecDNA topology reconstruction}
+
+\subsubsection{Sequencing signals and the breakpoint graph}
+
+Reconstructing ecDNA from sequencing data has been studied as a graph decomposition problem. It
+relies on two signals obtained by aligning sequencing reads to a reference genome.
+\begin{itemize}
+  \item \emph{Copy number.} The copy number of a genomic region is the number of copies of that region
+    per cell. It is not observed directly. It is estimated from \emph{read depth}, the number of reads
+    aligning to the region, which is proportional to copy number once it is corrected for the total
+    amount of sequencing and for technical biases. The genome is first divided into fixed-width
+    \emph{bins} to measure depth; adjacent bins with the same copy number are then merged into
+    \emph{segments}, intervals within which copy number is constant. Because an amplified region
+    is present in many copies per cell, it receives proportionally more reads, so its estimated copy
+    number is high~\cite{talevich_cnvkit_2016,van_loo_allele-specific_2010}.
+  \item \emph{Structural variants.} A structural variant (SV) is a rearrangement that joins two
+    genomic positions that are not adjacent in the reference genome, as in deletions, duplications,
+    inversions and translocations; the new connection is a \emph{breakpoint} or \emph{junction}.
+    ecDNA is assembled from segments that have been excised, sometimes inverted or duplicated, and
+    joined in a new order, so each of its junctions appears as an SV. In paired-end sequencing, both
+    ends of each DNA fragment are read. A \emph{discordant} read pair, whose two ends align farther
+    apart, in an unexpected orientation, or on different chromosomes, and a \emph{split} read, which
+    aligns partly on each side of a junction, both indicate an SV and locate its
+    breakpoints~\cite{korbel_paired-end_2007,campbell_identification_2008,rausch_delly_2012,layer_lumpy_2014,chen_manta_2016,cameron_gridss2_2021}.
+\end{itemize}
+
+The two signals are combined in a \emph{breakpoint graph}, a representation that originated in the
+study of genome rearrangements~\cite{bafna_genome_1996,alekseyev_breakpoint_2009} and was adapted to
+cancer genomes~\cite{oesper_reconstructing_2012,deshpande_exploring_2019,hadi_distinct_2020}. Its
+nodes are the endpoints of genomic segments. \emph{Sequence edges} represent the segments and carry
+their copy numbers; \emph{reference} (concordant) edges join segments that are adjacent in the
+reference genome; and \emph{discordant} edges join the segment ends connected by an SV. Copy numbers
+must balance at every node: each copy of a segment end must continue through some adjacency, a
+constraint already used in early cancer genome reconstruction~\cite{oesper_reconstructing_2012}. A
+circular ecDNA molecule then corresponds to a closed walk in the graph that alternates between
+sequence and adjacency edges, and may traverse a segment more than once.
+
+Short-read paired-end whole-genome sequencing (WGS) is the standard data source for this analysis.
+The first human genome sequenced with Illumina's reversible-terminator chemistry, and the first
+cancer genome, an acute myeloid leukaemia, were both reported in 2008, with reads of a few tens of
+base pairs~\cite{bentley_accurate_2008,ley_dna_2008}; current short reads are typically about
+150 base pairs. Large consortia then established short-read WGS as the primary means of cataloguing
+point mutations, copy-number alterations and structural rearrangements across thousands of
+tumours~\cite{weinstein_cancer_2013,icgc_international_2010,pcawg_pan-cancer_2020,li_patterns_2020}.
+
+\subsubsection{AmpliconArchitect: reconstruction from short reads}
+
+AmpliconArchitect (AA)~\cite{deshpande_exploring_2019} was the first method to reconstruct the
+structure of focal amplifications, including ecDNA, from short-read WGS. AA starts from
+\emph{seed intervals}, regions of unusually high copy number identified by a copy-number caller,
+and searches outward for other regions connected to them by discordant reads, collecting them into
+an \emph{amplicon}: the set of genomic intervals that together form one amplified structure. For
+each amplicon it estimates segment copy numbers from read depth, calls SVs from discordant read
+pairs, and builds a copy-number-weighted breakpoint graph. It then decomposes the graph into cycles
+and paths by repeatedly extracting the heaviest one, the walk with the largest copy number,
+subtracting it from the graph, and continuing until most of the copy number is explained. AA was
+used to show that ecDNA is common across cancers and drives tumour evolution, and its amplicons can be
+classified as ecDNA or other forms of focal
+amplification~\cite{turner_extrachromosomal_2017,kim_extrachromosomal_2020}. It has since been
+extended with optical mapping~\cite{luebeck_ampliconreconstructor_2020}.
+
+Short reads limit what can be resolved. A breakpoint itself can be located precisely from split
+reads, but a 150-base-pair read cannot span a segment that is repeated on the ecDNA, nor connect two
+junctions that lie farther apart than a sequenced fragment. Short reads therefore cannot determine
+the order of segments that recur, or which junctions lie on the same molecule. Several distinct
+cycle decompositions then explain the same copy numbers equally well, and a greedy decomposition has
+no information with which to choose among them. Repetitive and low-complexity sequence makes this
+worse, because reads there align ambiguously and produce false or missing SV calls before any cycle
+is extracted~\cite{mahmoud_structural_2019}.
+
+\subsubsection{Long-read sequencing}
+
+Long-read technologies from Oxford Nanopore and Pacific Biosciences produce reads of tens of
+kilobases, and ultra-long nanopore reads exceed 100 kilobases~\cite{jain_nanopore_2018,wenger_accurate_2019,logsdon_long-read_2020}.
+A single long read can span a repeated segment and several junctions, so long reads detect SVs more
+completely, can assign them to a homolog (\emph{phase} them), and directly record the order of
+segments on a
+molecule~\cite{sedlazeck_accurate_2018,smolka_detection_2024,keskus_severus_2025,elrick_savana_2025,mahmoud_structural_2019}.
+Targeted enrichment of ecDNA followed by sequencing has also been used to resolve ecDNA
+structures~\cite{hung_targeted_2022}.
+
+Long reads are not straightforward to apply to ecDNA, however. The usual way to reconstruct a
+sequence from long reads is \emph{de novo assembly}, which joins overlapping reads without a
+reference genome~\cite{koren_canu_2017,kolmogorov_assembly_2019,cheng_haplotype-resolved_2021,nurk_complete_2022}.
+Assemblers rely on two assumptions that ecDNA violates. First, they expect read coverage to be
+roughly uniform across the genome; in a diploid genome, every region is present in two copies. An
+ecDNA region present in hundreds of copies per cell instead has very high coverage, which an
+assembler interprets as a repeat and may collapse or mis-assemble. Second, an assembler can resolve a
+repeated segment only if some reads span it end to end. Amplified segments on ecDNA are often longer
+than even long reads, so the assembler cannot determine how many times each segment occurs on the
+molecule or in what order. Methods that detect small circular DNAs from short or long
+reads~\cite{prada-luengo_sensitive_2019,wanchai_cresil_2022} address circles small enough to be
+spanned, not megabase-scale ecDNA.
+
+\subsubsection{Decoil}
+
+Decoil~\cite{giurgiu_reconstructing_2024} combines long reads with the breakpoint-graph approach
+instead of assembly. From aligned long reads it takes the SVs, the coverage profile and the reads
+themselves, and it builds a graph whose nodes are non-overlapping genomic fragments and whose edges
+are SVs. A depth-first search then enumerates all simple circular paths, closed paths that do not
+revisit a fragment, across the whole genome. Overlapping simple circles are merged into larger
+candidate structures, and the candidates are used as features in a LASSO regression against the
+coverage profile. LASSO is a penalised linear regression that drives most coefficients to zero, so
+it selects a small set of ecDNA structures and estimates their relative abundances, including
+co-occurring ecDNA with overlapping genomic footprints. Because Decoil searches the whole graph at
+once, the number of candidate circles grows quickly as amplicons become complex. In CoRAL's
+simulation benchmark of 75 ecDNA structures, Decoil reconstructed the ground-truth breakpoint graph
+exactly in 51\% of cases, against 93\% for CoRAL and 4\% for AA~\cite{zhu_coral_2024}.
+
+\subsubsection{CoRAL and Cycle-Extractor}
+
+CoRAL (Complete Reconstruction of Amplifications with Long reads)~\cite{zhu_coral_2024} builds a
+separate breakpoint graph for each focally amplified region rather than one graph for the whole
+genome. Starting from seed intervals identified by copy-number analysis, it adds every amplified
+interval reachable from them through discordant edges given by chimeric long-read alignments. Each
+graph contains the segments of these intervals, their neighbouring reference sequence and the
+discordant edges between them, and CoRAL first estimates a copy number for every edge. It then
+extracts cycles and walks by mixed-integer quadratically constrained programming (MIQCP), an
+optimization over integer and continuous variables with quadratic constraints. The objective
+minimises the number of cycles and walks while maximising the length-weighted copy number they
+explain. Long reads add a constraint unavailable to short-read methods: a read that crosses several
+junctions records their order on one molecule, and CoRAL rewards solutions whose cycles contain these
+subwalks, which rules out structures that fit the copy numbers but contradict the reads. For graphs
+too large for the full program, CoRAL extracts cycles one at a time with a greedy version of the same
+optimization. CoRAL was evaluated on 75 simulated ecDNA structures arising by three mechanisms
+(episomal excision, chromothripsis and a two-fold-back process) and on 10 datasets from seven
+characterised cell lines, including COLO320-DM and GBM39, and it improved breakpoint detection and the
+inferred order of segments over Decoil and AA. Cycle-Extractor~\cite{faizrahnemoon_cycleextractor_2026}
+extracts cycles of maximum length-weighted copy number from the same kind of breakpoint graph with a
+mixed-integer \emph{linear} program and a separate traversal step, which allows open-source solvers.
+
+AA, Decoil, CoRAL and Cycle-Extractor share one limitation: they are haploid. Each maps all reads to a
+single reference sequence without distinguishing the two homologs. The two homologs of each chromosome
+differ at millions of heterozygous positions, and either may carry a mutation or regulatory variant
+that the other lacks. Collapsing them gives each segment a single node in the breakpoint graph, so
+these methods cannot determine from which homolog a junction, and therefore the ecDNA, originates.
+
+% -----------------------------------------------------------------------------
+\subsection{Allele-specific and haplotype-aware cancer genome reconstruction}
+
+\subsubsection{Alleles, haplotypes and phasing}
+
+An \emph{allele} is one version of a genomic sequence; at a heterozygous position the two homologs
+carry different alleles. A \emph{haplotype} is the sequence of alleles along one homolog. Short reads
+reveal which alleles are present but not which homolog each belongs to; \emph{phasing} assigns
+alleles to homologs, and reads or read pairs that span several heterozygous positions phase them
+into \emph{phase blocks}, stretches within which the assignment is consistent but between which it
+is unknown~\cite{edge_hapcut2_2017,lin_longphase_2022}. \emph{Allele-specific copy number} is the copy
+number of each homolog separately, estimated from read depth together with the B-allele frequency,
+the fraction of reads at heterozygous sites supporting one allele. Allele-specific copy-number
+callers also separate the tumour from contaminating normal cells and, in some cases, from multiple
+tumour \emph{clones}, populations of cells descended from different ancestral cancer
+cells~\cite{van_loo_allele-specific_2010,nik-zainal_life_2012,ha_titan_2014,oesper_theta_2013,oesper_quantifying_2014,fischer_high-definition_2014,zaccaria_accurate_2020,myers_hatchet2_2024,zaccaria_characterizing_2021,wu_integrative_2021}.
+Such callers report how many copies of each homolog a segment has, but not which homolog an SV joins.
+For ecDNA this distinction matters, because the amplified homolog may carry a driver mutation such
+as mutant \emph{EGFR}~\cite{nathanson_targeted_2014} or a regulatory variant in an amplified
+enhancer~\cite{morton_functional_2019}.
+
+\subsubsection{Weaver}
+
+Weaver~\cite{li_allele-specific_2016} was introduced as the first algorithm to analyse SVs and
+allele-specific copy numbers simultaneously rather than separately. It uses a Markov random field, a
+probabilistic graphical model over genomic regions and the SVs that connect them, to estimate the
+allele-specific copy numbers of SVs jointly with their connectivity from paired-end WGS, and it also
+predicts the timing of SVs relative to chromosome amplifications. Weaver was evaluated by simulation
+and against whole-genome optical mapping, and was applied to the MCF-7 and HeLa cell lines and to 44
+ovarian cancer genomes from The Cancer Genome Atlas. It models a sample as a single tumour clone
+mixed with normal cells~\cite{mcpherson_remixt_2017}, so it does not separate the contributions of
+several tumour clones.
+
+\subsubsection{ReMixT}
+
+ReMixT~\cite{mcpherson_remixt_2017} jointly infers, from bulk WGS, the proportions of a sample's tumour
+clones and normal cells, clone- and allele-specific segment copy numbers, and the copy number of each
+breakpoint in each clone. Its key observation is that SVs constrain copy number in ways that depth
+alone cannot: a breakpoint joins two segment ends, so its copy number is tied to theirs. ReMixT
+couples segment and breakpoint copy numbers in one probabilistic model and fits it by structured
+variational inference, with a hidden Markov model over segments, and it uses phased haplotype blocks
+to measure allele-specific read counts. It outperformed TITAN, THetA2, Battenberg and CloneHD on
+realistic simulations~\cite{ha_titan_2014,oesper_quantifying_2014,nik-zainal_life_2012,fischer_high-definition_2014},
+and it was validated by single-cell breakpoint sequencing of ovarian cancer samples and on a breast
+cancer xenograft series. ReMixT has two limitations here. Its implementation is limited to two tumour
+clones; the authors found that extending the model was infeasible because of computational cost and
+the difficulty of initialising the inference. And while it infers which clone carries each
+breakpoint, it does not assign the breakpoint's ends to homologs.
+
+\subsubsection{RCK and the diploid interval adjacency graph}
+
+RCK (Reconstruction of Cancer Karyotypes)~\cite{aganezov_reconstruction_2020} reconstructs haplotype-
+and clone-specific karyotypes, the complete arrangement of each clone's genome, from allele-specific
+copy numbers and SVs of a bulk sample, for any number of clones. It introduced the \emph{diploid
+interval adjacency graph} (DIAG), which keeps the two homologs separate throughout. Each segment $j$
+appears once per homolog $H\in\{A,B\}$ as $j_H=(j^-_H,j^+_H)$, whose vertices, called
+\emph{extremities}, are its tail (start) and head (end). Its edges are segment edges, reference
+adjacencies joining consecutive segments on the same homolog, and novel adjacencies, the SVs. Because
+SVs measured from bulk data carry no homolog labels, every novel adjacency is represented by all four
+of its labelled versions, AA, AB, BA and BB. RCK then solves a mixed-integer linear program (MILP)
+that assigns each clone an integer number of copies of every edge, an \emph{edge multiplicity}, so as
+to minimise the distance to the input allele-specific copy numbers, subject to:
+\begin{itemize}
+  \item \emph{copy-number balance} at every extremity, as in earlier breakpoint-graph
+    methods~\cite{oesper_reconstructing_2012,deshpande_exploring_2019}, with copy-number excess allowed
+    only at telomeres, where chromosomes end;
+  \item one labelling per novel adjacency, shared by all clones;
+  \item a generalised \emph{infinite-sites} assumption: each genomic position takes part in at most
+    one rearrangement during the tumour's evolution, and reciprocal junctions at a single break lie on
+    the same homolog.
+\end{itemize}
+A chromosome of a reconstructed genome is a walk through the DIAG that alternates between segment and
+adjacency edges. RCK was evaluated on simulated two-clone samples, with and without errors in its
+input, and applied to 17 metastatic prostate cancer samples. Section~\ref{sec:diag-construction}
+describes how we build an ecDNA-specific DIAG.
+
+RCK infers copy numbers, not molecules. A closed circular molecule satisfies its balance constraints,
+but nothing in its formulation distinguishes ecDNA copies from chromosomal ones; and its default
+copy-number bounds, at most 10 copies per homolog, would cap the tens of copies typical of ecDNA.
+Weaver and ReMixT likewise model only linear chromosomes. Their whole-genome formulations were not
+designed for the extreme copy numbers of ecDNA loci.
+
+% -----------------------------------------------------------------------------
+\subsection{The gap this work addresses}
+
+Computational cancer genomics is thus split in two. ecDNA reconstruction methods, from AmpliconArchitect
+to Decoil, CoRAL and Cycle-Extractor, resolve the circular structure of ecDNA with increasing accuracy,
+but they collapse the two homologs into one haploid representation and so discard which homolog the
+ecDNA came from. Allele-specific genome reconstruction methods, Weaver, ReMixT and RCK, assign SVs to
+homologs and clones, but they model linear chromosomes and do not identify circular molecules. No
+existing method reconstructs the circular structure of ecDNA while preserving the homolog of every
+segment and junction it contains. Without it, one cannot determine whether an amplified oncogene comes
+from the maternal or the paternal homolog, identify which homolog carries a mutation or regulatory
+variant that is being amplified, or trace ecDNA back to its homolog of origin. This work addresses that
+gap. We build a DIAG restricted to the amplified region and its flanking sequence, infer each clone's
+haplotype-specific karyotype with RCK's model, and decompose the karyotypes of all clones into shared
+walks, so that closed walks are ecDNA species with a homolog on every segment and a copy number in each
+clone.
+
+\FloatBarrier
 \section{Problem Statement}
 
 \noindent \textbf{Given} 

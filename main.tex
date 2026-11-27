@@ -8,7 +8,7 @@
 \usepackage[T1]{fontenc}
 \usepackage{booktabs}
 \usepackage{xcolor}
-\usepackage{placeins}
+\usepackage[section]{placeins}
 \usepackage[hidelinks]{hyperref}
 
 
@@ -1130,6 +1130,7 @@ for the case with zero-read adjacencies after the input change described in
 Section~\ref{sec:eval-methods}.
 
 % -----------------------------------------------------------------------------
+\FloatBarrier
 \subsection{ecDNA copy numbers and species abundance}
 
 \paragraph{Copy number.}
@@ -1148,7 +1149,7 @@ Fig.~\ref{fig:mass}). RCK MC's inferred ecDNA mass matched the truth (median rat
 1.5), whereas CoRAL (median 3.30) and CE (3.25) reported more than 1.5 times the true mass in 15 and
 19 of 24 cases, returning the chromosomal background as circular ecDNA.
 
-\begin{figure}[!t]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/fig2_cn_recall_precision.pdf}
 \caption{ecDNA copy-number recall against precision on Set~1, one panel per method and one point
@@ -1167,7 +1168,7 @@ matched 64 and CE 73 of the 80, with median relative errors of 0.29 and 0.23. Th
 mostly under-estimated a species' copies, because they split its copies among several cycles or
 merged it with another species. Per-case panels are in Supplementary Fig.~\ref{fig:vs-case}.
 
-\begin{figure}[!t]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/vs_summary.pdf}
 \caption{Cell-average copies $v_s$ of each truth species against those of its matched inferred
@@ -1187,7 +1188,7 @@ baseline variant's (Holm-corrected $p<0.025$). Its false species were mostly a t
 split into two walks, which the one-to-one matching charges as a false species even when the
 copy numbers are right.
 
-\begin{figure}[!t]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/fig5_proportions.pdf}
 \caption{Species proportions on Set~1. Top: each truth species' share of the case's ecDNA copies
@@ -1198,7 +1199,7 @@ bar is the mean.}
 \label{fig:prop}
 \end{figure}
 
-\begin{table}[!t]
+\begin{table}[!htbp]
 \centering
 \caption{Set~1, mean $\pm$ standard deviation over cases. CN: ecDNA copy number; TV:
 total-variation distance of the species proportions (lower is better); $F_1$: species
@@ -1234,6 +1235,7 @@ Nested (12) & RCK MC & 0.97 $\pm$ 0.08 & 1.00 $\pm$ 0.00 & 0.01 $\pm$ 0.03 & 0.7
 \end{table}
 
 % -----------------------------------------------------------------------------
+\FloatBarrier
 \subsection{Structure as the number of species grows}
 
 The methods separated most on nested ecDNA (Fig.~\ref{fig:structure}).
@@ -1252,7 +1254,7 @@ cases, RCK MC's $J_{\mathrm{adj}}$ did not differ significantly from either base
 kept ($p=0.18$--$0.53$). Its advantages in $J_{\mathrm{seg}}$ ($p=0.03$--$0.054$), exact cycles and
 $F_1$ ($p=0.008$--$0.07$) lie around the 0.05 threshold and are best read as a trend.
 
-\begin{figure}[!t]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/fig3_structure_vs_S.pdf}
 \caption{Structure accuracy on Set~1 against the number of species $S$, for discrete (left) and
@@ -1269,13 +1271,14 @@ $J_{\mathrm{seg}}=0.59$). CE merged both species into a single cycle carrying 11
 leaving smaller cycles that only partly match each species (0 of 2 exact, $J_{\mathrm{seg}}=0.74$,
 two false species).
 
-\begin{figure}[p]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=\linewidth,height=0.86\textheight,keepaspectratio]{figures/topology/nested_s15001_with_ce.pdf}
-\caption{Nested ecDNA: truth, RCK MC, CoRAL and CE on one Set~1 case (nested, $S=2$, seed 15001),
-with two nested species on one allele. Each row is one step of a species' walk in walk order
-(haplotype A blue, B orange; CoRAL and CE have no alleles, grey), and an arrow names the truth
-species each inferred species is paired with. RCK MC reconstructs both species exactly. CoRAL
+\includegraphics[width=\linewidth,height=0.84\textheight,keepaspectratio]{figures/topology/nested_s15001_with_ce.pdf}
+\caption{Nested ecDNA: one Set~1 case (nested, $S=2$, seed 15001), with two nested species on one
+allele. Left column: truth and RCK MC; right column: CoRAL and CE, all on the same genome axis
+(chr17). Each row is one step of a species' walk in walk order (haplotype A blue, B orange; CoRAL
+and CE have no alleles, grey), and an arrow names the truth species each inferred species is paired
+with. RCK MC reconstructs both species exactly. CoRAL
 splits them into partial cycles and adds a linear walk; CE merges both into one cycle
 (cycle1, 11 copies) plus smaller partial cycles.}
 \label{fig:topo-nested}
@@ -1294,7 +1297,7 @@ RCK MC's species were on the right haplotypes as well as having the right struct
     nested cases.
 \end{itemize}
 
-\begin{figure}[!t]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/fig6_allele_specific.pdf}
 \caption{Allele-specific results of RCK MC on Set~1. (a)~Phased against haplotype-blind
@@ -1305,6 +1308,7 @@ labels (open) and within phase blocks (filled). (c)~Exact-cycle rate by class, h
 \end{figure}
 
 % -----------------------------------------------------------------------------
+\FloatBarrier
 \subsection{Alleles must be assigned inside the decomposition}
 
 Only 6 of the 24 Set~1 cases, all nested, have ecDNA bases on which both alleles are amplified,
@@ -1333,7 +1337,7 @@ amplified (Fig.~\ref{fig:allele-cn}). The post-hoc-phased baselines set the mino
 carried their structural copy-number errors.
 
 
-\begin{figure}[!t]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/fig7_posthoc_phasing.pdf}
 \caption{Phasing inside the decomposition against phasing after it, on Set~1, within phase
@@ -1345,7 +1349,7 @@ means.}
 \label{fig:posthoc}
 \end{figure}
 
-\begin{figure}[!t]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/fig8_allele_cn.pdf}
 \caption{True against inferred ecDNA copies per allele, one point per ecDNA segment ($\geq$1\,kb)
@@ -1367,6 +1371,7 @@ of the 24 cases.
 
 
 % -----------------------------------------------------------------------------
+\FloatBarrier
 \subsection{Allelic siblings}
 
 Set~2 places a second species on the opposite allele of the outer species' locus, so that the
@@ -1399,19 +1404,19 @@ sibling. CE's main cycle likewise covered both species at 12 copies, and a secon
 used the sibling's junctions but covered only part of its sequence, so CE reconstructed neither
 species exactly ($J_{\mathrm{seg}}=0.59$).
 
-\begin{figure}[p]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=\linewidth,height=0.86\textheight,keepaspectratio]{figures/topology/allele_s18004_with_ce.pdf}
-\caption{Haplotype origin: truth, RCK MC, CoRAL and CE on one Set~2 case (opposite allele, shared
-clone weights, seed 18004): an outer species and a nested sibling on the opposite allele, with no
-clone-wise allele signal in the input. Layout as in Fig.~\ref{fig:topo-nested}; RCK MC's haplotypes
+\includegraphics[width=\linewidth,height=0.84\textheight,keepaspectratio]{figures/topology/allele_s18004_with_ce.pdf}
+\caption{Haplotype origin: one Set~2 case (opposite allele, shared clone weights, seed 18004): an
+outer species and a nested sibling on the opposite allele, with no clone-wise allele signal in the
+input. Layout as in Fig.~\ref{fig:topo-nested} (chr6); RCK MC's haplotypes
 are shown after the scorer's one A/B swap per phase block. RCK MC reconstructs both species exactly,
 each on its own allele. CoRAL reports one cycle over both and misses the sibling. CE's main cycle
 also spans both species, and its second cycle covers only part of the sibling.}
 \label{fig:topo-allele}
 \end{figure}
 
-\begin{table}[!t]
+\begin{table}[!htbp]
 \centering
 \caption{Set~2 (allelic siblings), mean over 4 cases per scenario. Exact: exactly reconstructed
 species of 2; $J_{\mathrm{seg}}$ and $J_{\mathrm{adj}}$: best-match Jaccard per truth species
@@ -1440,7 +1445,7 @@ Mixed, mirrored    & RCK MC & 1.75 & 1.00 & 0.96 & 0    & 0    & 0.99 / 1.00 & 0
 \end{tabular}}
 \end{table}
 
-\begin{figure}[!t]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/item1_species_sib_opp_mirror.pdf}
 \caption{Set~2, opposite allele with mirrored clone weights: each truth species (outer and
@@ -1452,7 +1457,7 @@ $J_{\mathrm{seg}}$ / $J_{\mathrm{adj}}$ of the pair, or ``missed''.}
 \label{fig:siblings}
 \end{figure}
 
-\begin{figure}[!t]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/item1_species_sib_opp_shared.pdf}
 \caption{Set~2, opposite allele with shared clone weights (the control without a clone-wise
@@ -1460,7 +1465,7 @@ allele signal). Layout as in Fig.~\ref{fig:siblings}.}
 \label{fig:siblings-shared}
 \end{figure}
 
-\begin{figure}[!t]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/item1_species_sib_mixed_mirror.pdf}
 \caption{Set~2, mixed alleles with mirrored clone weights: the sibling is on the opposite allele
@@ -1469,6 +1474,7 @@ on some shared intervals and on the same allele on others. Layout as in Fig.~\re
 \end{figure}
 
 % -----------------------------------------------------------------------------
+\FloatBarrier
 \subsection{Limitations}
 
 \begin{itemize}

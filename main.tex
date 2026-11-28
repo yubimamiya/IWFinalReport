@@ -1574,17 +1574,11 @@ splits them into two partial cycles; CE merges both into one cycle
 \end{figure}
 
 \paragraph{Haplotypes of the reconstructed species.}
-RCK MC's species were on the right haplotypes as well as having the right structure
-(Fig.~\ref{fig:allele-specific}).
-\begin{itemize}
-  \item In 31 of 36 cases its phased and haplotype-blind $J_{\mathrm{seg}}$ were both 1. Only two
-    cases, both nested, lost any $J_{\mathrm{seg}}$ to phasing (0.82 to 0.80, and 0.76 to 0.74).
-  \item Scored with absolute A/B labels, RCK MC had 33 missed and false species in all. Within
-    phase blocks it had 11. Most of the absolute errors are therefore the arbitrary orientation
-    of phase blocks, which no method can resolve from these data.
-  \item Its exact-cycle rate was the same with and without haplotypes: 0.75 on discrete, 0.68 on
-    nested and 0.88 on sibling cases.
-\end{itemize}
+RCK MC inferred ecDNA solutions were each on the correct haplotypes, in addition to having the right structure
+(Fig.~\ref{fig:allele-specific}). In 31 of 36 cases, its phased and haplotype-blind $J_{\mathrm{seg}}$ were both 1. This shows that the assignment of haplotypes to segments did not decrease structural reconstruction. Only two
+    cases, both nested, had a lower $J_{\mathrm{seg}}$ in the phased solution compared to the haplotype-blind solution. Scored with absolute A/B labels, RCK MC had 33 missed and false species total. On the other hand, within
+    phase blocks, it only had 11 total. Therefore, most of the absolute errors are from the arbitrary orientation
+    of phase blocks, which no method can resolve from these data. Its exact-cycle rate was the exact same with and without haplotypes in the solution, demonstrating that haplotype assignment does not effect RCK MC's ability to find the share of true ecDNA species.
 
 \begin{figure}[!htbp]
 \centering
@@ -1600,31 +1594,21 @@ labels (open) and within phase blocks (filled). (c)~Exact-cycle rate by class, h
 \FloatBarrier
 \subsection{Alleles must be assigned inside the decomposition}
 
-Half of the cases, 18 of 36, have ecDNA bases on which both alleles are amplified: all 12
-sibling cases (18--63\% of their ecDNA bases) and 6 nested cases (5--70\%). In the other 18,
-every ecDNA base carries copies of one allele only.
-
 \paragraph{Single-allele cases.}
-In these cases, phasing after the decomposition was as good as phasing inside it
+Half of the 36 cases had ecDNA bases where only one allele was amplified. In these cases, phasing after the decomposition was as good as phasing inside it
 (Fig.~\ref{fig:posthoc}; Supplementary Table~\ref{tab:allele}). The oracle rule matched RCK MC's own phasing on
 every score, and the BAF rule lost only junction-level detail ($J_{\mathrm{adj}}$ 0.80 against
 0.89).
 
 \paragraph{Both alleles amplified.}
-Here post-hoc phasing failed, even with the oracle rule and even on RCK MC's own structures:
-\begin{itemize}
-  \item RCK MC's allele CN recall fell from 0.98 with its own haplotypes to 0.82 when its
-    structures were phased afterwards.
-  \item The ecDNA BAF error grew from 0.01 to 0.13.
-  \item The phased $J_{\mathrm{adj}}$ fell from 0.89 to 0.46--0.52, and the phased exact-cycle
+The other half of the cases have ecDNA bases on which both alleles are amplified. Here post-hoc phasing failed, for RCK MC's structures, CoRAL and CE. RCK MC's allele CN recall fell from 0.98 with its own haplotypes to 0.82 when its
+    structures were phased afterwards. The ecDNA BAF error grew from 0.01 to 0.13 The phased $J_{\mathrm{adj}}$ fell from 0.89 to 0.46--0.52, and the phased exact-cycle
     rate from 0.77 to 0.23--0.30.
-\end{itemize}
-A single allele per segment cannot describe two species on opposite alleles of one locus.
-CoRAL and CE, phased with the BAF rule, reached allele CN recall 0.63 and 0.77, below RCK MC's
-structures phased the same way, so their structural errors add to the phasing loss. RCK MC's
-per-segment allele copy numbers lay on the diagonal, including the bases with both alleles
-amplified (Fig.~\ref{fig:allele-cn}). The post-hoc-phased baselines set the minor allele to 0 and
-carried their structural copy-number errors.
+Therefore, a single allele per segment cannot describe two species on opposite alleles of one locus.
+CoRAL and CE, phased with the BAF rule, reached allele CN recall 0.63 and 0.77, respectively, which are below RCK MC's
+structures phased the same way. This is because the post-hoc-phased baselines set the minor allele to 0, which underestimates the prevalence of the minor allele. On the other hand, RCK MC
+per-segment allele copy numbers lie on the diagonal, including the bases with both alleles
+amplified (Fig.~\ref{fig:allele-cn}). Therefore, for more complex cases where there are multiple ecDNA species in a tumor carrying different alleles of the same gene, RCK MC is a more accurate approach for phasing in ecDNA reconstruction.
 
 
 \begin{figure}[!htbp]
@@ -1649,8 +1633,8 @@ rule. CoRAL and CE are scored on their cycles only (linear walks dropped).}
 \label{fig:allele-cn}
 \end{figure}
 
-\paragraph{RCK's scores.}
-The RCK-style evaluation leads to the same conclusion in RCK's own terms (Supplementary
+\paragraph{RCK original publication scores.}
+The evaluation metrics from the original publication of RCK also show that post-hoc phasing leads to worse phasing accuracy (Supplementary
 Table~\ref{tab:rck-style} and Fig.~\ref{fig:rck-style}). In cases with both alleles amplified,
 post-hoc phasing nearly tripled the labelled novel-adjacency false negative rate of RCK MC's
 structures (0.14 to 0.38) and raised the false discovery rate from 0.03 to 0.47. It also produced
@@ -1664,33 +1648,16 @@ of the 36 cases.
 \FloatBarrier
 \subsection{Allelic siblings}
 
-The sibling class places a second species on the opposite allele of the outer species' locus, so
-that the allele model is needed by construction. Over the class, RCK MC's exact-cycle rate (0.88)
-and Jaccard indices were its highest of the three classes (Table~\ref{tab:main}). The results by
-scenario follow (Table~\ref{tab:siblings}, Figs.~\ref{fig:siblings}--\ref{fig:siblings-mixed}).
-\begin{itemize}
-  \item \emph{Relative haplotype.} RCK MC kept the sibling on the correct haplotype relative to
-    the outer species on every shared base of all 12 cases (0 bases disagreeing). It matched both
-    species in every case and never missed one.
-  \item \emph{Exact reconstruction.} RCK MC reconstructed on average 1.75 of the 2 species exactly in each
-    scenario. Its imperfect cases are outer species split into two cycles, four of them around a
-    balanced rearrangement, which receives fewer copies than its junction reads support.
-  \item \emph{Per-clone copies.} 44 of RCK MC's 48 per-clone copy numbers $\psi_{s,m}$ were exact.
-    The four others are the outer species in clone~2 of the split cases, where the remaining
-    copies sit on the split-off cycle. Counting both parts of a split, all 48 are exact, and
-    every sibling's $\psi_{s,m}$ is exact in both clones.
-  \item \emph{Baselines.} CoRAL missed the sibling in all 4 opposite-shared cases, 2 of the 4
-    mixed cases and 1 of the 4 opposite-mirrored cases, with one cycle covering both species. CE
-    reported more species than exist, up to 5 for 2 truth species.
-  \item \emph{Clone-wise allele signal.} RCK MC performed the same with mirrored and with shared
+In the 12 cases of sibling ecDNA species, the second species is on the opposite allele of the first, outer species' locus. Therefore, all of the alleles on the second species are amplified in different proportions between the first and second species. Over the 12 cases, RCK MC had a mean exact-cycle rate of 0.88)
+and Jaccard indices $\ge 0.95$ (Table~\ref{tab:siblings}, Figs.~\ref{fig:siblings}--\ref{fig:siblings-mixed}). RCK MC kept the sibling on the correct haplotype relative to
+    the outer species on every shared base of all 12 cases. It matched both
+    species in every case. In addition, RCK MC reconstructed on average 1.75 out of the 2 species exactly. The cases where it failed to reconstruct 2 out of 2 species was when it split the outer species into two cycles. Furthermore, 44 of RCK MC's 48 per-clone copy numbers $\psi_{s,m}$ were exact.  On the other hand, CoRAL missed the sibling in 7 out of the 12 cases. CE
+    reported more species than exist, up to 5 for 2 truth species. \\
+RCK MC performed the same with mirrored and with shared
     clone weights, so its allele separation does not rely on each clone being dominated by one
-    allele.
-  \item \emph{Post-hoc phasing.} Phasing after the decomposition placed 21--27\% of the ecDNA
+    allele. Phasing after the decomposition placed 21--27\% of the ecDNA
     copies on the wrong allele in the opposite scenarios, even on RCK MC's own structures, and
-    6\% in the mixed scenario.
-\end{itemize}
-
-Fig.~\ref{fig:topo-allele} shows one such case. RCK MC recovered the outer species and its sibling
+    6\% in the mixed scenario. Fig.~\ref{fig:topo-allele} shows one such case. RCK MC recovered the outer species and its sibling
 exactly, each on its own allele. CoRAL reported a single cycle over both species and missed the
 sibling. CE's main cycle likewise covered both species at 12 copies, and a second cycle at 2 copies
 used the sibling's junctions but covered only part of its sequence, so CE reconstructed neither

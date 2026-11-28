@@ -1458,8 +1458,8 @@ have no precision and are not drawn.}
 
 
 \paragraph{Average ecDNA copies per cell for each species.}
-Over the whole benchmark (Fig.~\ref{fig:vs}), RCK MC correctly computed the average ecDNA copies per cell for all 80
-truth species. The median relative error of their cell-average copies was below 0.001. CoRAL
+Over the whole benchmark (Fig.~\ref{fig:vs}), RCK MC matched all 80
+truth species, and the median relative error of their cell-average copies was below 0.001. CoRAL
 matched 52 and CE matched 72 of the 80 species, with median relative errors of 0.16 and 0.19, respectively. CoRAL and CE
 mostly under-estimated a species' copies because they split its copies among several cycles or
 merged it with another species. Per-case panels are shown in Supplementary Fig.~\ref{fig:vs-case}.
@@ -1560,8 +1560,6 @@ CoRAL split the copies between two partial cycles (0 of 2 exact, $J_{\mathrm{seg
 leaving smaller cycles that only partly match each species (0 of 2 exact, $J_{\mathrm{seg}}=0.74$,
 two false species). This case is a representative example; CoRAL's and CE's $J_{\mathrm{seg}}$ are (0.59 and 0.74) in this example, which are close to their means over the nested cases with $S=2$ (0.57 and 0.75). Additionally, RCK MC's exact reconstruction matches its typical result (mean = 0.95). This example illustrates the two ways that CoRAL and CE fail on nested ecDNA. CoRAL splits the copies of real species across partial cycles, and CE merges two species into one cycle that describes no molecule in the sample. Both errors leave the species' copy numbers misassigned even where the sequence is covered (Fig.~\ref{fig:structure}).
 
-% TODO(walks dropped): this figure still shows CoRAL/CE with linear walks KEPT; regenerate on ionic
-% (IW/prompts/regen_walks_dropped.md), then update the caption to "linear walks dropped".
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth,height=0.84\textheight,keepaspectratio]{figures/topology/nested_s15001_with_ce.pdf}
@@ -1569,8 +1567,8 @@ two false species). This case is a representative example; CoRAL's and CE's $J_{
 allele. Left column: truth and RCK MC; right column: CoRAL and CE, all on the same genome axis
 (chr17). Each row is one step of a species' walk in walk order (haplotype A blue, B orange; CoRAL
 and CE have no alleles, grey), and an arrow names the truth species each inferred species is paired
-with. RCK MC reconstructs both species exactly. CoRAL
-splits them into partial cycles and adds a linear walk; CE merges both into one cycle
+with. CoRAL and CE are shown with their cycles only (linear walks dropped). RCK MC reconstructs both species exactly. CoRAL
+splits them into two partial cycles; CE merges both into one cycle
 (cycle1, 11 copies) plus smaller partial cycles.}
 \label{fig:topo-nested}
 \end{figure}
@@ -1674,7 +1672,7 @@ scenario follow (Table~\ref{tab:siblings}, Figs.~\ref{fig:siblings}--\ref{fig:si
   \item \emph{Relative haplotype.} RCK MC kept the sibling on the correct haplotype relative to
     the outer species on every shared base of all 12 cases (0 bases disagreeing). It matched both
     species in every case and never missed one.
-  \item \emph{Exact reconstruction.} RCK MC reconstructed 1.75 of the 2 species exactly in every
+  \item \emph{Exact reconstruction.} RCK MC reconstructed on average 1.75 of the 2 species exactly in each
     scenario. Its imperfect cases are outer species split into two cycles, four of them around a
     balanced rearrangement, which receives fewer copies than its junction reads support.
   \item \emph{Per-clone copies.} 44 of RCK MC's 48 per-clone copy numbers $\psi_{s,m}$ were exact.
@@ -1698,15 +1696,14 @@ sibling. CE's main cycle likewise covered both species at 12 copies, and a secon
 used the sibling's junctions but covered only part of its sequence, so CE reconstructed neither
 species exactly ($J_{\mathrm{seg}}=0.59$).
 
-% TODO(walks dropped): this figure still shows CoRAL/CE with linear walks KEPT; regenerate on ionic
-% (IW/prompts/regen_walks_dropped.md), then update the caption to "linear walks dropped".
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth,height=0.84\textheight,keepaspectratio]{figures/topology/allele_s18004_with_ce.pdf}
 \caption{Haplotype origin: one sibling case (opposite allele, shared clone weights, seed 18004): an
 outer species and a nested sibling on the opposite allele, with no clone-wise allele signal in the
 input. Layout as in Fig.~\ref{fig:topo-nested} (chr6); RCK MC's haplotypes
-are shown after the scorer's one A/B swap per phase block. RCK MC reconstructs both species exactly,
+are shown after the scorer's one A/B swap per phase block; CoRAL and CE are shown with their cycles only (linear walks
+dropped). RCK MC reconstructs both species exactly,
 each on its own allele. CoRAL reports one cycle over both and misses the sibling. CE's main cycle
 also spans both species, and its second cycle covers only part of the sibling.}
 \label{fig:topo-allele}
@@ -1741,22 +1738,18 @@ Mixed, mirrored    & RCK MC & 1.75 & 1.00 & 0.96 & 0    & 0    & 0.99 / 1.00 & 0
 \end{tabular}}
 \end{table}
 
-% TODO(walks dropped): this figure still shows CoRAL/CE with linear walks KEPT; regenerate on ionic
-% (IW/prompts/regen_walks_dropped.md), then update the caption to "linear walks dropped".
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/item1_species_sib_opp_mirror.pdf}
 \caption{Sibling class, opposite allele with mirrored clone weights: each truth species (outer and
 sibling, two rows per case) drawn as a bar along its walk, coloured by the inferred species that
 covers each base. For RCK MC a base counts as covered only by a species on the same allele,
-within phase blocks. CoRAL and CE report no alleles, so their coverage is haplotype-blind, with
-linear walks kept. Beside each bar: the paired species' share of the bar and
+within phase blocks. CoRAL and CE report no alleles, so their coverage is haplotype-blind, from
+their cycles only (linear walks dropped). Beside each bar: the paired species' share of the bar and
 $J_{\mathrm{seg}}$ / $J_{\mathrm{adj}}$ of the pair, or ``missed''.}
 \label{fig:siblings}
 \end{figure}
 
-% TODO(walks dropped): this figure still shows CoRAL/CE with linear walks KEPT; regenerate on ionic
-% (IW/prompts/regen_walks_dropped.md), then update the caption to "linear walks dropped".
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/item1_species_sib_opp_shared.pdf}
@@ -1765,8 +1758,6 @@ allele signal). Layout as in Fig.~\ref{fig:siblings}.}
 \label{fig:siblings-shared}
 \end{figure}
 
-% TODO(walks dropped): this figure still shows CoRAL/CE with linear walks KEPT; regenerate on ionic
-% (IW/prompts/regen_walks_dropped.md), then update the caption to "linear walks dropped".
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/item1_species_sib_mixed_mirror.pdf}
@@ -1899,28 +1890,27 @@ Filled: own haplotypes; open: post-hoc phasing. CoRAL and CE are scored on their
 
 \FloatBarrier
 
-% TODO(walks dropped): the supplementary topology figures below still show CoRAL/CE with linear walks KEPT; regenerate on ionic
-% (IW/prompts/regen_walks_dropped.md), then update the caption to "linear walks dropped".
 Supplementary Figs.~\ref{fig:topo-first}--\ref{fig:topo-last} show the truth and the answers of
 RCK MC and CoRAL for individual cases on one genome axis. Each row is one step of a species' walk
 in walk order, with reference-contiguous steps merged. Haplotype A is drawn in blue, haplotype B
 in orange, and CoRAL's steps, which carry no allele, in grey. RCK MC's haplotypes are shown after
 the scorer's one A/B swap per phase block. An arrow names the truth species that each inferred
-species is paired with by the scorer. CoRAL's strict cycles are shown with linear walks kept.
+species is paired with by the scorer. CoRAL's strict cycles are shown with linear walks dropped, as CoRAL is scored
+(Section~\ref{sec:eval-methods}); where CoRAL returned no cycle, its panel is empty.
 
 \FloatBarrier
 
 \begin{figure}[p]
 \centering
 \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/set1_1_simple_S1_s11001.png}
-\caption{Truth, RCK MC and CoRAL on one case. Discrete, $S=1$ (seed 11001): one species on one allele. RCK MC reconstructs it exactly. CoRAL also reconstructs it exactly but adds a false species.}
+\caption{Truth, RCK MC and CoRAL on one case. Discrete, $S=1$ (seed 11001): one species on one allele. RCK MC reconstructs it exactly. CoRAL also reconstructs it exactly.}
 \label{fig:topo-first}
 \end{figure}
 
 \begin{figure}[p]
 \centering
 \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/set1_2_hard_S1_s14003.png}
-\caption{Truth, RCK MC and CoRAL on one case. Nested, $S=1$ (seed 14003): one species with internal duplications or a fold-back, on one allele. RCK MC reconstructs it exactly. CoRAL covers its sequence but not in the right order, and adds a false species.}
+\caption{Truth, RCK MC and CoRAL on one case. Nested, $S=1$ (seed 14003): one species with internal duplications or a fold-back, on one allele. RCK MC reconstructs it exactly. CoRAL covers its sequence but not in the right order.}
 \label{fig:topo-set1_2_hard_S1_s14003}
 \end{figure}
 
@@ -1942,7 +1932,7 @@ species is paired with by the scorer. CoRAL's strict cycles are shown with linea
 \begin{figure}[p]
 \centering
 \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/set1_8_hard_S4_s16003.png}
-\caption{Truth, RCK MC and CoRAL on one case. Nested, $S=4$ (seed 16003): four nested species, with both alleles amplified on 70\% of the ecDNA bases; the hardest case and RCK MC's weakest. RCK MC reconstructs 2 of 4 exactly, with one false species. CoRAL reconstructs none exactly and misses 3.}
+\caption{Truth, RCK MC and CoRAL on one case. Nested, $S=4$ (seed 16003): four nested species, with both alleles amplified on 70\% of the ecDNA bases; the hardest case and RCK MC's weakest. RCK MC reconstructs 2 of 4 exactly, with one false species. CoRAL returns no cycle, so it misses all 4.}
 \label{fig:topo-set1_8_hard_S4_s16003}
 \end{figure}
 
@@ -1950,7 +1940,7 @@ species is paired with by the scorer. CoRAL's strict cycles are shown with linea
 \begin{figure}[p]
 \centering
 \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/compare_2_sib_opp_mirror_s17004.png}
-\caption{Truth, RCK MC and CoRAL on one case. Sibling class, opposite allele, mirrored clone weights, clean (seed 17004). RCK MC reconstructs both species exactly, with exact per-clone copies. CoRAL reconstructs 1 of 2 exactly and adds a false species.}
+\caption{Truth, RCK MC and CoRAL on one case. Sibling class, opposite allele, mirrored clone weights, clean (seed 17004). RCK MC reconstructs both species exactly, with exact per-clone copies. CoRAL reconstructs 1 of 2 exactly.}
 \label{fig:topo-compare_2_sib_opp_mirror_s17004}
 \end{figure}
 
@@ -1964,7 +1954,7 @@ species is paired with by the scorer. CoRAL's strict cycles are shown with linea
 \begin{figure}[p]
 \centering
 \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/compare_4_sib_opp_shared_s18006.png}
-\caption{Truth, RCK MC and CoRAL on one case. Sibling class, opposite allele, shared clone weights, reuse stratum (seed 18006): the outer walk reuses an extremity. RCK MC reconstructs both species exactly. CoRAL reconstructs neither exactly.}
+\caption{Truth, RCK MC and CoRAL on one case. Sibling class, opposite allele, shared clone weights, reuse stratum (seed 18006): the outer walk reuses an extremity. RCK MC reconstructs both species exactly. CoRAL reports one cycle, reconstructs neither species exactly and misses the sibling.}
 \label{fig:topo-compare_4_sib_opp_shared_s18006}
 \end{figure}
 
@@ -1978,7 +1968,7 @@ species is paired with by the scorer. CoRAL's strict cycles are shown with linea
 \begin{figure}[p]
 \centering
 \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/compare_6_hard_S4_s16002.png}
-\caption{Truth, RCK MC and CoRAL on one case. Nested, $S=4$ (seed 16002): four nested species, with both alleles amplified on 39\% of the ecDNA bases. RCK MC reconstructs 3 of 4 exactly, with no false species. CoRAL misses one species and reconstructs none exactly.}
+\caption{Truth, RCK MC and CoRAL on one case. Nested, $S=4$ (seed 16002): four nested species, with both alleles amplified on 39\% of the ecDNA bases. RCK MC reconstructs 3 of 4 exactly, with no false species. CoRAL misses two species and reconstructs none exactly.}
 \label{fig:topo-compare_6_hard_S4_s16002}
 \end{figure}
 
@@ -1992,7 +1982,7 @@ species is paired with by the scorer. CoRAL's strict cycles are shown with linea
 \begin{figure}[p]
 \centering
 \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/compare_8_hard_S2_s15003.png}
-\caption{Truth, RCK MC and CoRAL on one case. Nested, $S=2$ (seed 15003): two nested species, with both alleles amplified on 62\% of the ecDNA bases. RCK MC reconstructs 1 of 2 exactly ($J_{\mathrm{seg}}=0.82$). CoRAL reconstructs neither exactly ($J_{\mathrm{seg}}=0.21$).}
+\caption{Truth, RCK MC and CoRAL on one case. Nested, $S=2$ (seed 15003): two nested species, with both alleles amplified on 62\% of the ecDNA bases. RCK MC reconstructs 1 of 2 exactly ($J_{\mathrm{seg}}=0.82$). CoRAL reports one cycle, reconstructs neither species exactly and misses one ($J_{\mathrm{seg}}=0.21$).}
 \label{fig:topo-last}
 \end{figure}
 

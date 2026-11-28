@@ -1537,7 +1537,7 @@ RCK MC has much higher accuracy in reconstructing ecDNA compared to CoRAL and CE
     and 25\%, and on sibling cases 88\%, 33\% and 38\%. \\
 CE did better than RCK MC on one measure. On discrete cases, its $J_{\mathrm{adj}}$ (0.96) was
 higher than RCK MC's (0.87), because RCK MC sometimes splits a species into two cycles. These extra
-cycles also limit RCK MC's species-detection $F_1$ (0.72) for the discrete cases. Nonetheless, over the whole benchmark, RCK MC's
+cycles also limit RCK MC's species-detection $F_1$ on the discrete cases (0.70). Nonetheless, over the whole benchmark, RCK MC's
 $J_{\mathrm{adj}}$ was higher than CoRAL's ($p=0.001$) and did not differ significantly from CE's
 ($p=0.057$). Its $J_{\mathrm{seg}}$, exact cycles and $F_1$ were higher than both baselines'
 (Holm-corrected $p<0.006$).
@@ -1558,7 +1558,7 @@ averaged within a case. Small points are cases and large points (with lines) are
 Fig.~\ref{fig:topo-nested} shows an example case with two nested species. RCK MC reconstructed both exactly.
 CoRAL split the copies between two partial cycles (0 of 2 exact, $J_{\mathrm{seg}}=0.59$). CE merged both species into a single cycle carrying 11 of its 18 copies,
 leaving smaller cycles that only partly match each species (0 of 2 exact, $J_{\mathrm{seg}}=0.74$,
-two false species). This case is a representative example; CoRAL's and CE's $J_{\mathrm{seg}}$ are (0.59 and 0.74) in this example, which are close to their means over the nested cases with $S=2$ (0.57 and 0.75). Additionally, RCK MC's exact reconstruction matches its typical result (mean = 0.95). This example illustrates the two ways that CoRAL and CE fail on nested ecDNA. CoRAL splits the copies of real species across partial cycles, and CE merges two species into one cycle that describes no molecule in the sample. Both errors leave the species' copy numbers misassigned even where the sequence is covered (Fig.~\ref{fig:structure}).
+two false species). This case is a representative example; CoRAL's and CE's $J_{\mathrm{seg}}$ are (0.59 and 0.74) in this example, which are close to their means over the nested cases with $S=2$ (0.57 and 0.75). Additionally, RCK MC's $J_{\mathrm{seg}}$ of 1.00 in this example is close to its mean over the same cases (0.95). This example illustrates the two ways that CoRAL and CE fail on nested ecDNA. CoRAL splits the copies of real species across partial cycles, and CE merges two species into one cycle that describes no molecule in the sample. Both errors leave the species' copy numbers misassigned even where the sequence is covered (Fig.~\ref{fig:structure}).
 
 \begin{figure}[!htbp]
 \centering

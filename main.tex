@@ -1144,8 +1144,8 @@ $\alpha$ & Long-read bonus factor, Eq.~\eqref{eq:greedy-objective} & 0.01 \\
 
 We evaluated the multi-clone route of RCK-ecDNA on simulated tumors, for which the true ecDNA
 species, their copies in every clone and their haplotypes are known. This section describes how
-the tumors were simulated (Section~\ref{sec:eval-sim}), the two benchmark sets
-(Section~\ref{sec:eval-bench}), the inputs given to each method and the methods compared
+the tumors were simulated (Section~\ref{sec:eval-sim}), the benchmark and its three classes of
+cases (Section~\ref{sec:eval-bench}), the inputs given to each method and the methods compared
 (Section~\ref{sec:eval-methods}), and the metrics (Section~\ref{sec:eval-metrics}).
 
 % -----------------------------------------------------------------------------
@@ -1192,8 +1192,11 @@ In addition, all per-clone copy numbers were converted into \emph{integer per-cl
     before the counts are drawn. This enables them to be accurately used in the downstream RCK-ecDNA pipeline.
 
 % -----------------------------------------------------------------------------
-\subsubsection{Benchmark sets}
+\subsubsection{Benchmark}
 \label{sec:eval-bench}
+
+The benchmark has 36 cases in three classes of 12: \emph{discrete}, \emph{nested} and
+\emph{sibling}. All results are reported over the whole benchmark and per class.
 
 \paragraph{Shared background.}
 All cases share one germline, one clone tree, one set of clone copy-number profiles and one set
@@ -1219,19 +1222,21 @@ Each species has one or two genomic intervals in
     $\min(n_{\max},\lceil\text{size}/150\,\mathrm{kb}\rceil)$ breakpoints, uniformly, with
     $n_{\max}=8$ in discrete and 10 in nested cases.
 
-\paragraph{Set 1: species number and nesting.}
-Six scenarios cross two classes with $S\in\{1,2,4\}$ species.
+\paragraph{Discrete and nested classes: species number and nesting.}
+These two classes vary the number of species, $S\in\{1,2,4\}$, and whether the species nest.
 \begin{itemize}
   \item \emph{Discrete.} The species share no reference base, so each is a separate amplicon, and
     no segment is traversed more than twice. There are no fold-backs.
   \item \emph{Nested.} With $S\in\{2,4\}$, every species after the first is nested in the first,
     with at most three traversals per segment.
 \end{itemize}
-Four cases were accepted per scenario, 24 cases in all.
+Four cases were accepted for each class and $S$, so each class has 12 cases.
 
-\paragraph{Set 2: allelic siblings.}
+\paragraph{Sibling class: allelic siblings.}
 Each case has two species, an outer species and a nested allelic sibling of it. Everything
-else is as in the nested $S=2$ scenario. Three scenarios vary the sibling's haplotype relative to
+else is as in the nested class with $S=2$. These cases are nested by construction, but they form
+their own class so that the three classes stay balanced and the allele-specific design can be
+reported separately. Three scenarios vary the sibling's haplotype relative to
 the outer species and its distribution over the clones:
 \begin{itemize}
   \item \emph{Opposite, mirrored.} The sibling is on the opposite haplotype on every shared
@@ -1245,7 +1250,7 @@ the outer species and its distribution over the clones:
 \end{itemize}
 Each scenario has two \emph{clean} cases, with no breakpoint reused at all, and two
 \emph{reuse} cases, in which a breakpoint is reused within one species by its rearrangements.
-There are 12 cases total.
+With four cases per scenario, the class has 12 cases.
 
 % -----------------------------------------------------------------------------
 \subsubsection{Compared methods}
@@ -1404,9 +1409,10 @@ We also evaluated RCK using the same metrics created in the original RCK publica
 Aganezov and Raphael~\cite{aganezov_reconstruction_2020}. These include quantifying \emph{haplotype-specific novel adjacencies}, \emph{allele-specific copy-number distance}, \emph{generalized infinite-sites violations}, \emph{extremity reuse}, \emph{homologous}, and \emph{homologous-reciprocals}.
 
 % =============================================================================
-% Results. Numbers from RCK@yubi_CNP_ionic results/bench_IW/RESULTS.md, RESULTS_intpsi.md,
-% figures_intpsi/table1*.{md,tsv}; results/bench_IW_allele/PLAN.md (items 1-3, Part A),
-% figures/table2.md, table3.md, item1/*.tsv, sibling_relation.tsv. Part B (RCK's degraded
+% Results. Numbers from RCK@yubi_CNP_ionic results/bench_IW_combined/ (make_combined_figures.py:
+% figures/table1*.tsv, table2.tsv, table3.tsv, figure_data/*.tsv; the 36-case benchmark with classes
+% discrete / nested / sibling), results/bench_IW/figures_vs, and for the sibling class
+% results/bench_IW_allele/item1/*.tsv and sibling_relation.tsv. Part B (RCK's degraded
 % inputs) was run but not yet scored, so it is not reported.
 % =============================================================================
 \section{Results}
@@ -1417,25 +1423,26 @@ Aganezov and Raphael~\cite{aganezov_reconstruction_2020}. These include quantify
 
 \paragraph{Copy number.}
 RCK MC recovered the ecDNA copy number almost completely and reported almost nothing that is not
-ecDNA (Fig.~\ref{fig:cn}, Table~\ref{tab:set1}): mean CN recall 0.99 and precision 1.00. CoRAL
-(0.85 / 0.48) and CE (0.96 / 0.40) recovered most of the true ecDNA but also reported a large
-amount of other sequence as ecDNA, with precision ranging from about 0 to 1 across cases. RCK
-MC's precision was higher than both baselines' (Holm-corrected $p<0.001$ against CoRAL with
-linear walks kept and against CE in either variant). Its recall was higher than CoRAL's
-($p<0.004$ in either variant) but not significantly different from CE's ($p=0.53$ with walks
-kept, $p=0.054$ with walks dropped). RCK MC had one outlier, with recall 0.71 (nested, $S=4$, seed
-16003).
+ecDNA (Fig.~\ref{fig:cn}, Table~\ref{tab:main}): mean CN recall 0.99 and precision 1.00 over the
+36 cases. CoRAL (0.85 / 0.58) and CE (0.95 / 0.52) recovered most of the true ecDNA but also
+reported a large amount of other sequence as ecDNA, with precision ranging from about 0 to 1
+across cases. RCK MC's precision was higher than both baselines' (Holm-corrected $p<0.001$
+against CoRAL with linear walks kept and against CE in either variant; $p=0.012$ against CoRAL
+with walks dropped, whose precision is 0.95 at the cost of recall 0.69). Its recall was higher
+than CoRAL's ($p<0.001$ in either variant) and than CE's with walks dropped ($p<0.001$), but not
+significantly different from CE's with walks kept ($p=0.11$). RCK MC had one outlier, with recall
+0.71 (nested, $S=4$, seed 16003).
 
 The baselines' low precision comes from reporting non-ecDNA sequence as ecDNA (Supplementary
 Fig.~\ref{fig:mass}). RCK MC's inferred ecDNA mass matched the truth (median ratio 1.00, none above
-1.5), whereas CoRAL (median 3.30) and CE (3.25) reported more than 1.5 times the true mass in 15 and
-19 of 24 cases, returning the chromosomal background as circular ecDNA.
+1.5), whereas CoRAL (median 1.95) and CE (2.54) reported more than 1.5 times the true mass in 19 and
+24 of the 36 cases, returning the chromosomal background as circular ecDNA.
 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/fig2_cn_recall_precision.pdf}
-\caption{ecDNA copy-number recall against precision on Set~1, one panel per method and one point
-per case (circle: discrete; triangle: nested); + marks the mean. Recall is the share of the true
+\caption{ecDNA copy-number recall against precision over the 36 cases, one panel per method and
+one point per case (circle: discrete; triangle: nested; diamond: sibling); + marks the mean. Recall is the share of the true
 ecDNA copy-number mass (base pairs $\times$ copies, haplotype-blind) recovered by the method's
 strict species, and precision the share of the method's ecDNA mass that is true. CoRAL and CE are
 shown with linear walks kept.}
@@ -1444,7 +1451,7 @@ shown with linear walks kept.}
 
 
 \paragraph{Copies of each species.}
-Over both benchmark sets (36 cases, 80 truth species; Fig.~\ref{fig:vs}), RCK MC matched all 80
+Over the whole benchmark (36 cases, 80 truth species; Fig.~\ref{fig:vs}), RCK MC matched all 80
 truth species. The median relative error of their cell-average copies was below 0.001. CoRAL
 matched 64 and CE 73 of the 80, with median relative errors of 0.29 and 0.23. The baselines
 mostly under-estimated a species' copies, because they split its copies among several cycles or
@@ -1454,7 +1461,7 @@ merged it with another species. Per-case panels are in Supplementary Fig.~\ref{f
 \centering
 \includegraphics[width=\linewidth]{figures/vs_summary.pdf}
 \caption{Cell-average copies $v_s$ of each truth species against those of its matched inferred
-species, over all 36 cases of Sets~1 and~2. Top: one panel per method, log scale, with the
+species, over all 36 cases. Top: one panel per method, log scale, with the
 number of truth species matched; the dashed line is $y=x$. Bottom: per-species relative error
 $|v_q-v^{\ast}_s|/v^{\ast}_s$ of the matched pairs (symmetric log scale, linear below 0.01), with
 boxes and medians. Missed species are counted in the top panels but not plotted. CoRAL and CE are
@@ -1463,17 +1470,17 @@ shown with linear walks kept.}
 \end{figure}
 
 \paragraph{Proportions.}
-RCK MC's species proportions were close to the truth (Fig.~\ref{fig:prop}): mean TV 0.06, with
-no missed species and 8 false species over the 24 cases. CoRAL (TV 0.23; 11 missed, 7 false) and
-CE (TV 0.33; 6 missed, 48 false) were further from the truth. RCK MC's TV was lower than every
-baseline variant's (Holm-corrected $p<0.025$). Its false species were mostly a truth species
+RCK MC's species proportions were close to the truth (Fig.~\ref{fig:prop}): mean TV 0.05, with
+no missed species and 11 false species over the 36 cases. CoRAL (TV 0.28; 16 missed, 11 false) and
+CE (TV 0.36; 7 missed, 68 false) were further from the truth. RCK MC's TV was lower than every
+baseline variant's (Holm-corrected $p<0.001$). Its false species were mostly a truth species
 split into two walks, which the one-to-one matching charges as a false species even when the
 copy numbers are right.
 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/fig5_proportions.pdf}
-\caption{Species proportions on Set~1. Top: each truth species' share of the case's ecDNA copies
+\caption{Species proportions over the 36 cases. Top: each truth species' share of the case's ecDNA copies
 against the share of its matched inferred species, pooled over cases (strict species).
 $\times$ on the $y$ axis marks a false species, and on the $x$ axis a missed species. Bottom:
 total-variation distance between the true and inferred proportions per case (0 is exact); the
@@ -1483,23 +1490,23 @@ bar is the mean.}
 
 \begin{table}[!htbp]
 \centering
-\caption{Set~1, mean $\pm$ standard deviation over cases. CN: ecDNA copy number; TV:
+\caption{The benchmark, overall and per class, mean $\pm$ standard deviation over cases. CN: ecDNA copy number; TV:
 total-variation distance of the species proportions (lower is better); $F_1$: species
 detection; $J_{\mathrm{seg}}$, $J_{\mathrm{adj}}$: best-match Jaccard indices per truth species;
 all haplotype-blind. Exact: exact-cycle rate, pooled over cases. CoRAL and CE are listed with
 linear walks kept / dropped.}
-\label{tab:set1}
+\label{tab:main}
 \small
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{@{}llccccccc@{}}
 \toprule
 Cases & Method & CN recall & CN precision & TV & $F_1$ & $J_{\mathrm{seg}}$ & $J_{\mathrm{adj}}$ & Exact \\
 \midrule
-All (24) & RCK MC & 0.99 $\pm$ 0.06 & 1.00 $\pm$ 0.00 & 0.06 $\pm$ 0.13 & 0.70 $\pm$ 0.28 & 0.97 $\pm$ 0.07 & 0.87 $\pm$ 0.13 & 0.71 \\
- & CoRAL, kept & 0.85 $\pm$ 0.19 & 0.48 $\pm$ 0.40 & 0.23 $\pm$ 0.22 & 0.43 $\pm$ 0.43 & 0.66 $\pm$ 0.38 & 0.80 $\pm$ 0.30 & 0.43 \\
- & CoRAL, dropped & 0.69 $\pm$ 0.31 & 0.91 $\pm$ 0.26 & 0.26 $\pm$ 0.27 & 0.47 $\pm$ 0.47 & 0.65 $\pm$ 0.38 & 0.64 $\pm$ 0.38 & 0.43 \\
- & CE, kept & 0.96 $\pm$ 0.10 & 0.40 $\pm$ 0.32 & 0.33 $\pm$ 0.24 & 0.38 $\pm$ 0.30 & 0.79 $\pm$ 0.24 & 0.80 $\pm$ 0.29 & 0.45 \\
- & CE, dropped & 0.95 $\pm$ 0.09 & 0.42 $\pm$ 0.33 & 0.26 $\pm$ 0.22 & 0.46 $\pm$ 0.35 & 0.79 $\pm$ 0.24 & 0.80 $\pm$ 0.29 & 0.45 \\
+All (36) & RCK MC & 0.99 $\pm$ 0.05 & 1.00 $\pm$ 0.00 & 0.05 $\pm$ 0.11 & 0.72 $\pm$ 0.28 & 0.98 $\pm$ 0.06 & 0.89 $\pm$ 0.13 & 0.76 \\
+ & CoRAL, kept & 0.85 $\pm$ 0.17 & 0.58 $\pm$ 0.40 & 0.28 $\pm$ 0.24 & 0.39 $\pm$ 0.41 & 0.66 $\pm$ 0.34 & 0.74 $\pm$ 0.29 & 0.40 \\
+ & CoRAL, dropped & 0.69 $\pm$ 0.27 & 0.95 $\pm$ 0.21 & 0.30 $\pm$ 0.28 & 0.43 $\pm$ 0.44 & 0.66 $\pm$ 0.34 & 0.63 $\pm$ 0.33 & 0.40 \\
+ & CE, kept & 0.95 $\pm$ 0.10 & 0.52 $\pm$ 0.35 & 0.36 $\pm$ 0.25 & 0.36 $\pm$ 0.34 & 0.79 $\pm$ 0.23 & 0.80 $\pm$ 0.26 & 0.42 \\
+ & CE, dropped & 0.93 $\pm$ 0.11 & 0.53 $\pm$ 0.36 & 0.30 $\pm$ 0.24 & 0.42 $\pm$ 0.37 & 0.78 $\pm$ 0.23 & 0.79 $\pm$ 0.27 & 0.42 \\
 \midrule
 Discrete (12) & RCK MC & 1.00 $\pm$ 0.01 & 1.00 $\pm$ 0.00 & 0.10 $\pm$ 0.17 & 0.70 $\pm$ 0.25 & 0.98 $\pm$ 0.05 & 0.87 $\pm$ 0.14 & 0.75 \\
  & CoRAL, kept & 0.88 $\pm$ 0.15 & 0.55 $\pm$ 0.47 & 0.15 $\pm$ 0.15 & 0.62 $\pm$ 0.42 & 0.77 $\pm$ 0.35 & 0.96 $\pm$ 0.14 & 0.68 \\
@@ -1512,6 +1519,12 @@ Nested (12) & RCK MC & 0.97 $\pm$ 0.08 & 1.00 $\pm$ 0.00 & 0.01 $\pm$ 0.03 & 0.7
  & CoRAL, dropped & 0.62 $\pm$ 0.32 & 0.92 $\pm$ 0.24 & 0.31 $\pm$ 0.28 & 0.28 $\pm$ 0.45 & 0.54 $\pm$ 0.38 & 0.52 $\pm$ 0.39 & 0.18 \\
  & CE, kept & 0.93 $\pm$ 0.13 & 0.48 $\pm$ 0.34 & 0.43 $\pm$ 0.21 & 0.29 $\pm$ 0.34 & 0.74 $\pm$ 0.27 & 0.65 $\pm$ 0.33 & 0.25 \\
  & CE, dropped & 0.92 $\pm$ 0.13 & 0.50 $\pm$ 0.36 & 0.36 $\pm$ 0.20 & 0.35 $\pm$ 0.41 & 0.73 $\pm$ 0.27 & 0.64 $\pm$ 0.33 & 0.25 \\
+\midrule
+Sibling (12) & RCK MC & 0.99 $\pm$ 0.02 & 1.00 $\pm$ 0.00 & 0.04 $\pm$ 0.09 & 0.77 $\pm$ 0.29 & 0.99 $\pm$ 0.02 & 0.94 $\pm$ 0.12 & 0.88 \\
+ & CoRAL, kept & 0.84 $\pm$ 0.13 & 0.79 $\pm$ 0.32 & 0.37 $\pm$ 0.26 & 0.33 $\pm$ 0.38 & 0.67 $\pm$ 0.26 & 0.63 $\pm$ 0.22 & 0.33 \\
+ & CoRAL, dropped & 0.70 $\pm$ 0.19 & 1.00 $\pm$ 0.00 & 0.40 $\pm$ 0.29 & 0.34 $\pm$ 0.38 & 0.67 $\pm$ 0.26 & 0.63 $\pm$ 0.23 & 0.33 \\
+ & CE, kept & 0.93 $\pm$ 0.10 & 0.75 $\pm$ 0.32 & 0.42 $\pm$ 0.28 & 0.33 $\pm$ 0.40 & 0.79 $\pm$ 0.21 & 0.79 $\pm$ 0.21 & 0.38 \\
+ & CE, dropped & 0.91 $\pm$ 0.12 & 0.76 $\pm$ 0.31 & 0.39 $\pm$ 0.28 & 0.34 $\pm$ 0.41 & 0.77 $\pm$ 0.23 & 0.78 $\pm$ 0.22 & 0.38 \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -1526,23 +1539,27 @@ The methods separated most on nested ecDNA (Fig.~\ref{fig:structure}).
     declined with $S$, from 0.97 to 0.74, and CoRAL's was 0.73 already at $S=1$.
   \item \emph{Nested cases.} At $S=4$, RCK MC kept $J_{\mathrm{seg}}=0.94$ and
     $J_{\mathrm{adj}}=0.81$, against 0.45 and 0.29 for CE and 0.31 and 0.28 for CoRAL.
-  \item \emph{Exact cycles.} Over all cases, RCK MC reconstructed 71\% of the truth species exactly,
-    against 43\% for CoRAL and 45\% for CE. On nested cases the rates were 68\%, 18\% and 25\%.
+  \item \emph{Sibling cases} ($S=2$). RCK MC had $J_{\mathrm{seg}}=0.99$ and
+    $J_{\mathrm{adj}}=0.94$, against 0.79 and 0.79 for CE and 0.67 and 0.63 for CoRAL.
+  \item \emph{Exact cycles.} Over all 36 cases, RCK MC reconstructed 76\% of the truth species
+    exactly, against 40\% for CoRAL and 42\% for CE. On nested cases the rates were 68\%, 18\%
+    and 25\%, and on sibling cases 88\%, 33\% and 38\%.
 \end{itemize}
 The baselines did better than RCK MC on one measure. On discrete cases their $J_{\mathrm{adj}}$
 (0.96 with walks kept) was higher than RCK MC's (0.87), because RCK MC sometimes splits a species
-into two cycles. These extra cycles also limit RCK MC's species-detection $F_1$ (0.70). Over all
-cases, RCK MC's $J_{\mathrm{adj}}$ did not differ significantly from either baseline with walks
-kept ($p=0.18$--$0.53$). Its advantages in $J_{\mathrm{seg}}$ ($p=0.03$--$0.054$), exact cycles and
-$F_1$ ($p=0.008$--$0.07$) lie around the 0.05 threshold and are best read as a trend.
+into two cycles. These extra cycles also limit RCK MC's species-detection $F_1$ (0.72). Over the
+whole benchmark, RCK MC's $J_{\mathrm{adj}}$ was higher than CoRAL's with walks kept ($p=0.006$)
+and did not differ significantly from CE's ($p=0.11$). Its $J_{\mathrm{seg}}$, exact cycles and
+$F_1$ were higher than every baseline variant's (Holm-corrected $p<0.006$).
 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/fig3_structure_vs_S.pdf}
-\caption{Structure accuracy on Set~1 against the number of species $S$, for discrete (left) and
-nested (right) cases. Rows: best-match segment Jaccard $J_{\mathrm{seg}}$ and adjacency Jaccard
-$J_{\mathrm{adj}}$ per truth species, haplotype-blind, averaged within a case. Small points are
-cases and large points with lines are means per $S$ (4 cases each).}
+\caption{Structure accuracy against the number of species $S$, one column per class: discrete,
+nested and sibling (all sibling cases have $S=2$). Rows: best-match segment Jaccard
+$J_{\mathrm{seg}}$ and adjacency Jaccard $J_{\mathrm{adj}}$ per truth species, haplotype-blind,
+averaged within a case. Small points are cases and large points (with lines) are means per $S$:
+4 cases each for discrete and nested, 12 for sibling.}
 \label{fig:structure}
 \end{figure}
 
@@ -1556,7 +1573,7 @@ two false species).
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth,height=0.84\textheight,keepaspectratio]{figures/topology/nested_s15001_with_ce.pdf}
-\caption{Nested ecDNA: one Set~1 case (nested, $S=2$, seed 15001), with two nested species on one
+\caption{Nested ecDNA: one nested case ($S=2$, seed 15001), with two nested species on one
 allele. Left column: truth and RCK MC; right column: CoRAL and CE, all on the same genome axis
 (chr17). Each row is one step of a species' walk in walk order (haplotype A blue, B orange; CoRAL
 and CE have no alleles, grey), and an arrow names the truth species each inferred species is paired
@@ -1570,19 +1587,19 @@ splits them into partial cycles and adds a linear walk; CE merges both into one 
 RCK MC's species were on the right haplotypes as well as having the right structure
 (Fig.~\ref{fig:allele-specific}).
 \begin{itemize}
-  \item In 20 of 24 cases its phased and haplotype-blind $J_{\mathrm{seg}}$ were both 1. Only two
-    cases lost any $J_{\mathrm{seg}}$ to phasing (0.82 to 0.80, and 0.76 to 0.74).
-  \item Scored with absolute A/B labels, RCK MC had 30 missed and false species in all. Within
-    phase blocks it had 8. Most of the absolute errors are therefore the arbitrary orientation
+  \item In 31 of 36 cases its phased and haplotype-blind $J_{\mathrm{seg}}$ were both 1. Only two
+    cases, both nested, lost any $J_{\mathrm{seg}}$ to phasing (0.82 to 0.80, and 0.76 to 0.74).
+  \item Scored with absolute A/B labels, RCK MC had 33 missed and false species in all. Within
+    phase blocks it had 11. Most of the absolute errors are therefore the arbitrary orientation
     of phase blocks, which no method can resolve from these data.
-  \item Its exact-cycle rate was the same with and without haplotypes: 0.75 on discrete and 0.68 on
-    nested cases.
+  \item Its exact-cycle rate was the same with and without haplotypes: 0.75 on discrete, 0.68 on
+    nested and 0.88 on sibling cases.
 \end{itemize}
 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/fig6_allele_specific.pdf}
-\caption{Allele-specific results of RCK MC on Set~1. (a)~Phased against haplotype-blind
+\caption{Allele-specific results of RCK MC over the 36 cases. (a)~Phased against haplotype-blind
 $J_{\mathrm{seg}}$ per case. (b)~Missed plus false species per case, scored with absolute A/B
 labels (open) and within phase blocks (filled). (c)~Exact-cycle rate by class, haplotype-blind
 (bars) and phased (ticks). CoRAL and CE report no haplotypes and have no phased scores.}
@@ -1593,9 +1610,9 @@ labels (open) and within phase blocks (filled). (c)~Exact-cycle rate by class, h
 \FloatBarrier
 \subsection{Alleles must be assigned inside the decomposition}
 
-Only 6 of the 24 Set~1 cases, all nested, have ecDNA bases on which both alleles are amplified,
-covering 5--70\% of their ecDNA bases. In the other 18, every ecDNA base carries copies of one
-allele only.
+Half of the cases, 18 of 36, have ecDNA bases on which both alleles are amplified: all 12
+sibling cases (18--63\% of their ecDNA bases) and 6 nested cases (5--70\%). In the other 18,
+every ecDNA base carries copies of one allele only.
 
 \paragraph{Single-allele cases.}
 In these cases, phasing after the decomposition was as good as phasing inside it
@@ -1606,13 +1623,14 @@ every score, and the BAF rule lost only junction-level detail ($J_{\mathrm{adj}}
 \paragraph{Both alleles amplified.}
 Here post-hoc phasing failed, even with the oracle rule and even on RCK MC's own structures:
 \begin{itemize}
-  \item RCK MC's allele CN recall fell from 0.95 with its own haplotypes to 0.81 when its
+  \item RCK MC's allele CN recall fell from 0.98 with its own haplotypes to 0.82 when its
     structures were phased afterwards.
-  \item The ecDNA BAF error grew from 0.03 to 0.13.
-  \item The phased $J_{\mathrm{adj}}$ fell from 0.80 to 0.45--0.47.
+  \item The ecDNA BAF error grew from 0.01 to 0.13.
+  \item The phased $J_{\mathrm{adj}}$ fell from 0.89 to 0.46--0.52, and the phased exact-cycle
+    rate from 0.77 to 0.23--0.30.
 \end{itemize}
 A single allele per segment cannot describe two species on opposite alleles of one locus.
-CoRAL and CE, phased with the BAF rule, reached allele CN recall 0.69 and 0.76, below RCK MC's
+CoRAL and CE, phased with the BAF rule, reached allele CN recall 0.72 and 0.78, below RCK MC's
 structures phased the same way, so their structural errors add to the phasing loss. RCK MC's
 per-segment allele copy numbers lay on the diagonal, including the bases with both alleles
 amplified (Fig.~\ref{fig:allele-cn}). The post-hoc-phased baselines set the minor allele to 0 and
@@ -1622,12 +1640,12 @@ carried their structural copy-number errors.
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/fig7_posthoc_phasing.pdf}
-\caption{Phasing inside the decomposition against phasing after it, on Set~1, within phase
-blocks. Left: single-allele cases; right: cases with both alleles amplified. Top: allele-specific
+\caption{Phasing inside the decomposition against phasing after it, over the 36 cases, within
+phase blocks. Left: single-allele cases (18); right: cases with both alleles amplified (18). Top: allele-specific
 ecDNA copy-number recall; bottom: phased adjacency Jaccard $J_{\mathrm{adj}}$. Filled markers:
 RCK MC's own haplotypes. Open markers: post-hoc phasing, giving each segment the major allele of
-the observed allele-specific copy numbers (BAF) or of the true ecDNA copies (oracle). Bars are
-means.}
+the observed allele-specific copy numbers (BAF) or of the true ecDNA copies (oracle). Marker
+shape gives the class (circle: discrete; triangle: nested; diamond: sibling). Bars are means.}
 \label{fig:posthoc}
 \end{figure}
 
@@ -1635,7 +1653,7 @@ means.}
 \centering
 \includegraphics[width=\linewidth]{figures/fig8_allele_cn.pdf}
 \caption{True against inferred ecDNA copies per allele, one point per ecDNA segment ($\geq$1\,kb)
-and allele, pooled over the 24 Set~1 cases, within phase blocks. Open markers: segments with both
+and allele, pooled over the 36 cases, within phase blocks. Open markers: segments with both
 alleles amplified. RCK MC uses its own haplotypes; CoRAL and CE are phased post hoc with the BAF
 rule.}
 \label{fig:allele-cn}
@@ -1644,11 +1662,11 @@ rule.}
 \paragraph{RCK's scores.}
 The RCK-style evaluation leads to the same conclusion in RCK's own terms (Supplementary
 Table~\ref{tab:rck-style} and Fig.~\ref{fig:rck-style}). In cases with both alleles amplified,
-post-hoc phasing roughly doubled the labelled novel-adjacency false negative rate of RCK MC's
-structures (0.21 to 0.43) and raised the false discovery rate from 0.05 to 0.46. It also produced
-3--4.5 homologous-reciprocal infinite-sites violations per case on every method's structures,
+post-hoc phasing nearly tripled the labelled novel-adjacency false negative rate of RCK MC's
+structures (0.14 to 0.38) and raised the false discovery rate from 0.03 to 0.47. It also produced
+2.7--3.7 homologous-reciprocal infinite-sites violations per case on every method's structures,
 each requiring breaks at homologous positions of both chromosomes, whereas RCK MC had none in any
-of the 24 cases.
+of the 36 cases.
 
 
 
@@ -1656,8 +1674,10 @@ of the 24 cases.
 \FloatBarrier
 \subsection{Allelic siblings}
 
-Set~2 places a second species on the opposite allele of the outer species' locus, so that the
-allele model is needed by construction (Table~\ref{tab:siblings}, Figs.~\ref{fig:siblings}--\ref{fig:siblings-mixed}).
+The sibling class places a second species on the opposite allele of the outer species' locus, so
+that the allele model is needed by construction. Over the class, RCK MC's exact-cycle rate (0.88)
+and Jaccard indices were its highest of the three classes (Table~\ref{tab:main}). The results by
+scenario follow (Table~\ref{tab:siblings}, Figs.~\ref{fig:siblings}--\ref{fig:siblings-mixed}).
 \begin{itemize}
   \item \emph{Relative haplotype.} RCK MC kept the sibling on the correct haplotype relative to
     the outer species on every shared base of all 12 cases (0 bases disagreeing). It matched both
@@ -1689,7 +1709,7 @@ species exactly ($J_{\mathrm{seg}}=0.59$).
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth,height=0.84\textheight,keepaspectratio]{figures/topology/allele_s18004_with_ce.pdf}
-\caption{Haplotype origin: one Set~2 case (opposite allele, shared clone weights, seed 18004): an
+\caption{Haplotype origin: one sibling case (opposite allele, shared clone weights, seed 18004): an
 outer species and a nested sibling on the opposite allele, with no clone-wise allele signal in the
 input. Layout as in Fig.~\ref{fig:topo-nested} (chr6); RCK MC's haplotypes
 are shown after the scorer's one A/B swap per phase block. RCK MC reconstructs both species exactly,
@@ -1700,7 +1720,7 @@ also spans both species, and its second cycle covers only part of the sibling.}
 
 \begin{table}[!htbp]
 \centering
-\caption{Set~2 (allelic siblings), mean over 4 cases per scenario. Exact: exactly reconstructed
+\caption{Sibling class, mean over 4 cases per scenario. Exact: exactly reconstructed
 species of 2; $J_{\mathrm{seg}}$ and $J_{\mathrm{adj}}$: best-match Jaccard per truth species
 (within phase blocks for RCK MC, haplotype-blind for CoRAL and CE); missed and false species per
 case; ecDNA CN recall / precision; TV: total-variation distance of the proportions. CoRAL and CE
@@ -1730,7 +1750,7 @@ Mixed, mirrored    & RCK MC & 1.75 & 1.00 & 0.96 & 0    & 0    & 0.99 / 1.00 & 0
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/item1_species_sib_opp_mirror.pdf}
-\caption{Set~2, opposite allele with mirrored clone weights: each truth species (outer and
+\caption{Sibling class, opposite allele with mirrored clone weights: each truth species (outer and
 sibling, two rows per case) drawn as a bar along its walk, coloured by the inferred species that
 covers each base. For RCK MC a base counts as covered only by a species on the same allele,
 within phase blocks. CoRAL and CE report no alleles, so their coverage is haplotype-blind, with
@@ -1742,7 +1762,7 @@ $J_{\mathrm{seg}}$ / $J_{\mathrm{adj}}$ of the pair, or ``missed''.}
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/item1_species_sib_opp_shared.pdf}
-\caption{Set~2, opposite allele with shared clone weights (the control without a clone-wise
+\caption{Sibling class, opposite allele with shared clone weights (the control without a clone-wise
 allele signal). Layout as in Fig.~\ref{fig:siblings}.}
 \label{fig:siblings-shared}
 \end{figure}
@@ -1750,7 +1770,7 @@ allele signal). Layout as in Fig.~\ref{fig:siblings}.}
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/item1_species_sib_mixed_mirror.pdf}
-\caption{Set~2, mixed alleles with mirrored clone weights: the sibling is on the opposite allele
+\caption{Sibling class, mixed alleles with mirrored clone weights: the sibling is on the opposite allele
 on some shared intervals and on the same allele on others. Layout as in Fig.~\ref{fig:siblings}.}
 \label{fig:siblings-mixed}
 \end{figure}
@@ -1766,18 +1786,22 @@ on some shared intervals and on the same allele on others. Layout as in Fig.~\re
     the multi-clone route on real data.
   \item \emph{Simulated data only.} The data come from one simulator, with one read model and
     no sweep over depth, purity, read length or breakpoint noise.
-  \item \emph{Small benchmark.} Set~1 has 24 cases with 4 per class and $S$, $S\leq 4$, and one
-    shared set of clones. The both-alleles group (6 cases) and Set~2 (12 cases) are descriptive.
+  \item \emph{Small benchmark.} The benchmark has 36 cases, 12 per class, with 4 cases per
+    $S$ in the discrete and nested classes and per scenario in the sibling class, $S\leq 4$, and
+    one shared set of clones. Results per class, per scenario and for the both-alleles group
+    (18 cases) are descriptive; only the comparisons over all 36 cases are tested.
   \item \emph{Different strict rules.} RCK MC's species are its non-low-weight cycles, while the
     baselines' are cycles above 10\% of the largest copy number. The rule-free metrics (CN
     recall and precision, the Jaccard indices) are the fairest comparison.
   \item \emph{Scoring within phase blocks.} The block swap is chosen to agree with the truth, so
     absolute counts are reported alongside.
-  \item \emph{An imperfect baseline input.} For one Set~1 case (nested, $S=4$, seed 16003), the
+  \item \emph{An imperfect baseline input.} For one case (nested, $S=4$, seed 16003), the
     copy-number fit of the graph given to CoRAL and CE stopped at its time limit, so they
     decomposed that incumbent graph.
   \item \emph{An imperfect truth.} The simulated truth is not free of infinite-sites violations
-    in 10 of the 24 Set~1 cases. Set~2's acceptance checks exclude cross-species violations.
+    in 16 of the 36 cases: 10 discrete or nested cases, and the 6 sibling cases that reuse a
+    breakpoint within one species by design. The sibling class's acceptance checks exclude
+    violations between species.
 \end{itemize}
 
 % =============================================================================
@@ -1795,7 +1819,7 @@ on some shared intervals and on the same allele on others. Layout as in Fig.~\re
 \centering
 \includegraphics[width=\linewidth]{figures/vs_per_case.pdf}
 \caption{Cell-average copies $v_s$ of each truth species against those of its matched inferred
-species, one panel per case (36 cases of Sets~1 and~2), for RCK MC, CoRAL and CE (linear walks
+species, one panel per case (all 36 cases), for RCK MC, CoRAL and CE (linear walks
 kept). A missed species is drawn as $\times$ at 0.}
 \label{fig:vs-case}
 \end{figure}
@@ -1803,40 +1827,40 @@ kept). A missed species is drawn as $\times$ at 0.}
 \begin{figure}[!ht]
 \centering
 \includegraphics[width=0.8\linewidth]{figures/fig4_mass_ratio.pdf}
-\caption{Inferred ecDNA copy-number mass divided by the true ecDNA mass on Set~1, one point per
-case, on a log scale. The bar is the median, also printed under each method, and the dashed line
+\caption{Inferred ecDNA copy-number mass divided by the true ecDNA mass over the 36 cases, one
+point per case, on a log scale. The bar is the median, also printed under each method, and the dashed line
 marks an exact ratio of 1.}
 \label{fig:mass}
 \end{figure}
 
 \begin{table}[!ht]
 \centering
-\caption{Allele-specific ecDNA reconstruction on Set~1, within phase blocks, mean over cases.
-Own: the method's haplotypes; BAF and oracle: post-hoc phasing rules
-(Section~\ref{sec:eval-allele}). The both-alleles group has 6 cases and is descriptive only.}
+\caption{Allele-specific ecDNA reconstruction over the 36 cases, within phase blocks, mean over
+cases. Own: the method's haplotypes; BAF and oracle: post-hoc phasing rules
+(Section~\ref{sec:eval-allele}). The both-alleles group has 18 cases (12 sibling, 6 nested).}
 \label{tab:allele}
 \small
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{@{}llcccccc@{}}
 \toprule
- & & \multicolumn{3}{c}{Single-allele cases (18)} & \multicolumn{3}{c}{Both alleles amplified (6)} \\
+ & & \multicolumn{3}{c}{Single-allele cases (18)} & \multicolumn{3}{c}{Both alleles amplified (18)} \\
 \cmidrule(lr){3-5}\cmidrule(l){6-8}
 Method & Phasing & Allele CN recall & BAF error & Phased $J_{\mathrm{adj}}$ & Allele CN recall & BAF error & Phased $J_{\mathrm{adj}}$ \\
 \midrule
-RCK MC & own    & 1.00 & 0.000 & 0.89 & 0.95 & 0.028 & 0.80 \\
-RCK MC & BAF    & 1.00 & 0.000 & 0.80 & 0.81 & 0.132 & 0.45 \\
-RCK MC & oracle & 1.00 & 0.000 & 0.89 & 0.81 & 0.130 & 0.47 \\
-CoRAL  & BAF    & 0.89 & 0.000 & 0.79 & 0.69 & 0.129 & 0.26 \\
-CoRAL  & oracle & 0.89 & 0.000 & 0.91 & 0.69 & 0.128 & 0.26 \\
-CE     & BAF    & 0.99 & 0.000 & 0.82 & 0.76 & 0.130 & 0.30 \\
-CE     & oracle & 0.99 & 0.000 & 0.92 & 0.76 & 0.129 & 0.30 \\
+RCK MC & own    & 1.00 & 0.000 & 0.89 & 0.98 & 0.010 & 0.89 \\
+RCK MC & BAF    & 1.00 & 0.000 & 0.80 & 0.82 & 0.134 & 0.46 \\
+RCK MC & oracle & 1.00 & 0.000 & 0.89 & 0.82 & 0.131 & 0.52 \\
+CoRAL  & BAF    & 0.89 & 0.000 & 0.79 & 0.72 & 0.133 & 0.31 \\
+CoRAL  & oracle & 0.89 & 0.000 & 0.91 & 0.72 & 0.131 & 0.33 \\
+CE     & BAF    & 0.99 & 0.000 & 0.82 & 0.78 & 0.133 & 0.37 \\
+CE     & oracle & 0.99 & 0.000 & 0.92 & 0.78 & 0.131 & 0.42 \\
 \bottomrule
 \end{tabular}}
 \end{table}
 
 \begin{table}[!ht]
 \centering
-\caption{RCK-style evaluation of Set~1~\cite{aganezov_reconstruction_2020}, within phase blocks:
+\caption{RCK-style evaluation of the benchmark~\cite{aganezov_reconstruction_2020}, within phase blocks:
 labelled novel-adjacency false negative and false discovery rates, the relative Eq.~11
 copy-number distance (median), and homologous-reciprocal infinite-sites violations per case
 (mean). Own: the method's haplotypes; BAF and oracle: post-hoc phasing.}
@@ -1845,18 +1869,18 @@ copy-number distance (median), and homologous-reciprocal infinite-sites violatio
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{@{}llcccccccc@{}}
 \toprule
- & & \multicolumn{4}{c}{Single-allele cases (18)} & \multicolumn{4}{c}{Both alleles amplified (6)} \\
+ & & \multicolumn{4}{c}{Single-allele cases (18)} & \multicolumn{4}{c}{Both alleles amplified (18)} \\
 \cmidrule(lr){3-6}\cmidrule(l){7-10}
 Method & Phasing & FNR & FDR & Eq.~11 & Recip. & FNR & FDR & Eq.~11 & Recip. \\
 \midrule
 Truth  & --     & --   & --   & --    & 0.00 & --   & --   & --    & 0.00 \\
-RCK MC & own    & 0.15 & 0.04 & 0.000 & 0.00 & 0.21 & 0.05 & 0.000 & 0.00 \\
-RCK MC & BAF    & 0.15 & 0.11 & 0.000 & 0.67 & 0.43 & 0.46 & 0.306 & 4.17 \\
-RCK MC & oracle & 0.12 & 0.00 & 0.000 & 0.00 & 0.44 & 0.48 & 0.305 & 4.00 \\
-CoRAL  & BAF    & 0.08 & 0.21 & 2.383 & 1.56 & 0.40 & 0.41 & 2.651 & 4.33 \\
-CoRAL  & oracle & 0.02 & 0.01 & 2.383 & 0.11 & 0.41 & 0.39 & 2.651 & 3.33 \\
-CE     & BAF    & 0.07 & 0.22 & 2.390 & 1.56 & 0.41 & 0.40 & 1.587 & 3.50 \\
-CE     & oracle & 0.01 & 0.01 & 2.389 & 0.11 & 0.41 & 0.39 & 1.585 & 3.17 \\
+RCK MC & own    & 0.15 & 0.04 & 0.000 & 0.00 & 0.14 & 0.03 & 0.000 & 0.00 \\
+RCK MC & BAF    & 0.15 & 0.11 & 0.000 & 0.67 & 0.38 & 0.47 & 0.347 & 3.33 \\
+RCK MC & oracle & 0.12 & 0.00 & 0.000 & 0.00 & 0.34 & 0.43 & 0.342 & 3.00 \\
+CoRAL  & BAF    & 0.08 & 0.21 & 2.383 & 1.56 & 0.36 & 0.44 & 0.500 & 3.72 \\
+CoRAL  & oracle & 0.02 & 0.01 & 2.383 & 0.11 & 0.32 & 0.37 & 0.498 & 2.78 \\
+CE     & BAF    & 0.07 & 0.22 & 2.390 & 1.56 & 0.37 & 0.48 & 0.553 & 3.56 \\
+CE     & oracle & 0.01 & 0.01 & 2.389 & 0.11 & 0.32 & 0.41 & 0.550 & 2.72 \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -1864,7 +1888,7 @@ CE     & oracle & 0.01 & 0.01 & 2.389 & 0.11 & 0.41 & 0.39 & 1.585 & 3.17 \\
 \begin{figure}[!ht]
 \centering
 \includegraphics[width=0.9\linewidth]{figures/fig9_rck_style.pdf}
-\caption{RCK-style evaluation of Set~1, within phase blocks, for single-allele cases (left) and
+\caption{RCK-style evaluation of the 36 cases, within phase blocks, for single-allele cases (left) and
 cases with both alleles amplified (right). Rows: labelled novel-adjacency false negative rate;
 labelled false discovery rate (adjacencies matched within 100\,bp with the true haplotype pair);
 relative Eq.~11 copy-number distance (log scale, 0 drawn at 0.001); and homologous plus
@@ -1887,28 +1911,28 @@ species is paired with by the scorer. CoRAL's strict cycles are shown with linea
 \begin{figure}[p]
 \centering
 \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/set1_1_simple_S1_s11001.png}
-\caption{Truth, RCK MC and CoRAL on one case. Set~1, discrete, $S=1$ (seed 11001): one species on one allele. RCK MC reconstructs it exactly. CoRAL also reconstructs it exactly but adds a false species.}
+\caption{Truth, RCK MC and CoRAL on one case. Discrete, $S=1$ (seed 11001): one species on one allele. RCK MC reconstructs it exactly. CoRAL also reconstructs it exactly but adds a false species.}
 \label{fig:topo-first}
 \end{figure}
 
 \begin{figure}[p]
 \centering
 \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/set1_2_hard_S1_s14003.png}
-\caption{Truth, RCK MC and CoRAL on one case. Set~1, nested, $S=1$ (seed 14003): one species with internal duplications or a fold-back, on one allele. RCK MC reconstructs it exactly. CoRAL covers its sequence but not in the right order, and adds a false species.}
+\caption{Truth, RCK MC and CoRAL on one case. Nested, $S=1$ (seed 14003): one species with internal duplications or a fold-back, on one allele. RCK MC reconstructs it exactly. CoRAL covers its sequence but not in the right order, and adds a false species.}
 \label{fig:topo-set1_2_hard_S1_s14003}
 \end{figure}
 
 \begin{figure}[p]
 \centering
 \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/set1_3_simple_S2_s12003.png}
-\caption{Truth, RCK MC and CoRAL on one case. Set~1, discrete, $S=2$ (seed 12003): two species sharing no sequence, each on one allele. Both methods reconstruct both species exactly.}
+\caption{Truth, RCK MC and CoRAL on one case. Discrete, $S=2$ (seed 12003): two species sharing no sequence, each on one allele. Both methods reconstruct both species exactly.}
 \label{fig:topo-set1_3_simple_S2_s12003}
 \end{figure}
 
 \begin{figure}[p]
 \centering
 \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/set1_4_simple_S4_s13001.png}
-\caption{Truth, RCK MC and CoRAL on one case. Set~1, discrete, $S=4$ (seed 13001): four species sharing no sequence. RCK MC reconstructs 3 of 4 exactly. CoRAL reconstructs 2 of 4 exactly and misses 2.}
+\caption{Truth, RCK MC and CoRAL on one case. Discrete, $S=4$ (seed 13001): four species sharing no sequence. RCK MC reconstructs 3 of 4 exactly. CoRAL reconstructs 2 of 4 exactly and misses 2.}
 \label{fig:topo-set1_4_simple_S4_s13001}
 \end{figure}
 
@@ -1916,7 +1940,7 @@ species is paired with by the scorer. CoRAL's strict cycles are shown with linea
 \begin{figure}[p]
 \centering
 \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/set1_8_hard_S4_s16003.png}
-\caption{Truth, RCK MC and CoRAL on one case. Set~1, nested, $S=4$ (seed 16003): four nested species, with both alleles amplified on 70\% of the ecDNA bases; the hardest case and RCK MC's weakest. RCK MC reconstructs 2 of 4 exactly, with one false species. CoRAL reconstructs none exactly and misses 3.}
+\caption{Truth, RCK MC and CoRAL on one case. Nested, $S=4$ (seed 16003): four nested species, with both alleles amplified on 70\% of the ecDNA bases; the hardest case and RCK MC's weakest. RCK MC reconstructs 2 of 4 exactly, with one false species. CoRAL reconstructs none exactly and misses 3.}
 \label{fig:topo-set1_8_hard_S4_s16003}
 \end{figure}
 
@@ -1924,49 +1948,49 @@ species is paired with by the scorer. CoRAL's strict cycles are shown with linea
 \begin{figure}[p]
 \centering
 \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/compare_2_sib_opp_mirror_s17004.png}
-\caption{Truth, RCK MC and CoRAL on one case. Set~2, opposite allele, mirrored clone weights, clean (seed 17004). RCK MC reconstructs both species exactly, with exact per-clone copies. CoRAL reconstructs 1 of 2 exactly and adds a false species.}
+\caption{Truth, RCK MC and CoRAL on one case. Sibling class, opposite allele, mirrored clone weights, clean (seed 17004). RCK MC reconstructs both species exactly, with exact per-clone copies. CoRAL reconstructs 1 of 2 exactly and adds a false species.}
 \label{fig:topo-compare_2_sib_opp_mirror_s17004}
 \end{figure}
 
 \begin{figure}[p]
 \centering
 \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/compare_3_sib_mixed_mirror_s19012.png}
-\caption{Truth, RCK MC and CoRAL on one case. Set~2, mixed alleles, mirrored clone weights, clean (seed 19012): the sibling is on the opposite allele on some shared intervals and on the same allele on others. RCK MC reconstructs both species exactly. CoRAL misses the sibling.}
+\caption{Truth, RCK MC and CoRAL on one case. Sibling class, mixed alleles, mirrored clone weights, clean (seed 19012): the sibling is on the opposite allele on some shared intervals and on the same allele on others. RCK MC reconstructs both species exactly. CoRAL misses the sibling.}
 \label{fig:topo-compare_3_sib_mixed_mirror_s19012}
 \end{figure}
 
 \begin{figure}[p]
 \centering
 \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/compare_4_sib_opp_shared_s18006.png}
-\caption{Truth, RCK MC and CoRAL on one case. Set~2, opposite allele, shared clone weights, reuse stratum (seed 18006): the outer walk reuses an extremity. RCK MC reconstructs both species exactly. CoRAL reconstructs neither exactly.}
+\caption{Truth, RCK MC and CoRAL on one case. Sibling class, opposite allele, shared clone weights, reuse stratum (seed 18006): the outer walk reuses an extremity. RCK MC reconstructs both species exactly. CoRAL reconstructs neither exactly.}
 \label{fig:topo-compare_4_sib_opp_shared_s18006}
 \end{figure}
 
 \begin{figure}[p]
 \centering
 \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/compare_5_hard_S4_s16005.png}
-\caption{Truth, RCK MC and CoRAL on one case. Set~1, nested, $S=4$ (seed 16005): four nested species, with both alleles amplified on 56\% of the ecDNA bases. RCK MC reconstructs 3 of 4 exactly. CoRAL reports one cycle and misses 3 species.}
+\caption{Truth, RCK MC and CoRAL on one case. Nested, $S=4$ (seed 16005): four nested species, with both alleles amplified on 56\% of the ecDNA bases. RCK MC reconstructs 3 of 4 exactly. CoRAL reports one cycle and misses 3 species.}
 \label{fig:topo-compare_5_hard_S4_s16005}
 \end{figure}
 
 \begin{figure}[p]
 \centering
 \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/compare_6_hard_S4_s16002.png}
-\caption{Truth, RCK MC and CoRAL on one case. Set~1, nested, $S=4$ (seed 16002): four nested species, with both alleles amplified on 39\% of the ecDNA bases. RCK MC reconstructs 3 of 4 exactly, with no false species. CoRAL misses one species and reconstructs none exactly.}
+\caption{Truth, RCK MC and CoRAL on one case. Nested, $S=4$ (seed 16002): four nested species, with both alleles amplified on 39\% of the ecDNA bases. RCK MC reconstructs 3 of 4 exactly, with no false species. CoRAL misses one species and reconstructs none exactly.}
 \label{fig:topo-compare_6_hard_S4_s16002}
 \end{figure}
 
 \begin{figure}[p]
 \centering
 \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/compare_7_hard_S4_s16006.png}
-\caption{Truth, RCK MC and CoRAL on one case. Set~1, nested, $S=4$ (seed 16006): four nested species, with both alleles amplified on 39\% of the ecDNA bases. RCK MC reconstructs 2 of 4 exactly. CoRAL misses 2 species and reconstructs none exactly.}
+\caption{Truth, RCK MC and CoRAL on one case. Nested, $S=4$ (seed 16006): four nested species, with both alleles amplified on 39\% of the ecDNA bases. RCK MC reconstructs 2 of 4 exactly. CoRAL misses 2 species and reconstructs none exactly.}
 \label{fig:topo-compare_7_hard_S4_s16006}
 \end{figure}
 
 \begin{figure}[p]
 \centering
 \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/compare_8_hard_S2_s15003.png}
-\caption{Truth, RCK MC and CoRAL on one case. Set~1, nested, $S=2$ (seed 15003): two nested species, with both alleles amplified on 62\% of the ecDNA bases. RCK MC reconstructs 1 of 2 exactly ($J_{\mathrm{seg}}=0.82$). CoRAL reconstructs neither exactly ($J_{\mathrm{seg}}=0.21$).}
+\caption{Truth, RCK MC and CoRAL on one case. Nested, $S=2$ (seed 15003): two nested species, with both alleles amplified on 62\% of the ecDNA bases. RCK MC reconstructs 1 of 2 exactly ($J_{\mathrm{seg}}=0.82$). CoRAL reconstructs neither exactly ($J_{\mathrm{seg}}=0.21$).}
 \label{fig:topo-last}
 \end{figure}
 

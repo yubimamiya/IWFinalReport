@@ -1529,21 +1529,15 @@ Sibling (12) & RCK MC & 0.99 $\pm$ 0.02 & 1.00 $\pm$ 0.00 & 0.04 $\pm$ 0.09 & 0.
 \FloatBarrier
 \subsection{Structure as the number of species grows}
 
-The methods separated most on nested ecDNA (Fig.~\ref{fig:structure}).
-\begin{itemize}
-  \item \emph{Discrete cases.} RCK MC's $J_{\mathrm{seg}}$ stayed at 0.96--1.00 for every $S$. CE's
-    declined with $S$, from 0.97 to 0.74, and CoRAL's was 0.72 already at $S=1$.
-  \item \emph{Nested cases.} At $S=4$, RCK MC kept $J_{\mathrm{seg}}=0.94$ and
-    $J_{\mathrm{adj}}=0.81$, against 0.44 and 0.28 for CE and 0.31 and 0.22 for CoRAL.
-  \item \emph{Sibling cases} ($S=2$). RCK MC had $J_{\mathrm{seg}}=0.99$ and
-    $J_{\mathrm{adj}}=0.94$, against 0.77 and 0.78 for CE and 0.67 and 0.63 for CoRAL.
-  \item \emph{Exact cycles.} Over all 36 cases, RCK MC reconstructed 76\% of the truth species
+RCK MC has much higher accuracy in reconstructing ecDNA compared to CoRAL and CE on cases where the ecDNA are nested (Fig.~\ref{fig:structure}). For discrete cases, RCK MC's $J_{\mathrm{seg}}$ stayed at 0.96--1.00 for every $S$. CE's
+    declined with $S$, from 0.97 to 0.74, and CoRAL's was 0.72 already at $S=1$. On the other hand, for nested cases with 4 species, RCK MC kept $J_{\mathrm{seg}}=0.94$ and
+    $J_{\mathrm{adj}}=0.81$, against 0.44 and 0.28 for CE and 0.31 and 0.22 for CoRAL. For sibling nested cases with 2 species, RCK MC had $J_{\mathrm{seg}}=0.99$ and
+    $J_{\mathrm{adj}}=0.94$, against 0.77 and 0.78 for CE and 0.67 and 0.63 for CoRAL. Over all 36 cases, RCK MC reconstructed 76\% of the truth species
     exactly, against 40\% for CoRAL and 42\% for CE. On nested cases the rates were 68\%, 18\%
-    and 25\%, and on sibling cases 88\%, 33\% and 38\%.
-\end{itemize}
-CE did better than RCK MC on one measure. On discrete cases its $J_{\mathrm{adj}}$ (0.96) was
+    and 25\%, and on sibling cases 88\%, 33\% and 38\%. \\
+CE did better than RCK MC on one measure. On discrete cases, its $J_{\mathrm{adj}}$ (0.96) was
 higher than RCK MC's (0.87), because RCK MC sometimes splits a species into two cycles. These extra
-cycles also limit RCK MC's species-detection $F_1$ (0.72). Over the whole benchmark, RCK MC's
+cycles also limit RCK MC's species-detection $F_1$ (0.72) for the discrete cases. Nonetheless, over the whole benchmark, RCK MC's
 $J_{\mathrm{adj}}$ was higher than CoRAL's ($p=0.001$) and did not differ significantly from CE's
 ($p=0.057$). Its $J_{\mathrm{seg}}$, exact cycles and $F_1$ were higher than both baselines'
 (Holm-corrected $p<0.006$).
@@ -1560,11 +1554,11 @@ averaged within a case. Small points are cases and large points (with lines) are
 \label{fig:structure}
 \end{figure}
 
-\paragraph{An example.}
-Fig.~\ref{fig:topo-nested} shows a case with two nested species. RCK MC reconstructed both exactly.
+\paragraph{Example case.}
+Fig.~\ref{fig:topo-nested} shows an example case with two nested species. RCK MC reconstructed both exactly.
 CoRAL split the copies between two partial cycles (0 of 2 exact, $J_{\mathrm{seg}}=0.59$). CE merged both species into a single cycle carrying 11 of its 18 copies,
 leaving smaller cycles that only partly match each species (0 of 2 exact, $J_{\mathrm{seg}}=0.74$,
-two false species).
+two false species). This case is a representative example; CoRAL's and CE's $J_{\mathrm{seg}}$ are (0.59 and 0.74) in this example, which are close to their means over the nested cases with $S=2$ (0.57 and 0.75). Additionally, RCK MC's exact reconstruction matches its typical result (mean = 0.95). This example illustrates the two ways that CoRAL and CE fail on nested ecDNA. CoRAL splits the copies of real species across partial cycles, and CE merges two species into one cycle that describes no molecule in the sample. Both errors leave the species' copy numbers misassigned even where the sequence is covered (Fig.~\ref{fig:structure}).
 
 % TODO(walks dropped): this figure still shows CoRAL/CE with linear walks KEPT; regenerate on ionic
 % (IW/prompts/regen_walks_dropped.md), then update the caption to "linear walks dropped".

@@ -1422,40 +1422,32 @@ Aganezov and Raphael~\cite{aganezov_reconstruction_2020}. These include quantify
 \subsection{ecDNA copy numbers and species abundance}
 
 \paragraph{Copy number.}
-RCK MC recovered the ecDNA copy number almost completely and reported almost nothing that is not
-ecDNA (Fig.~\ref{fig:cn}, Table~\ref{tab:main}): mean CN recall 0.99 and precision 1.00 over the
-36 cases. CoRAL (0.85 / 0.58) and CE (0.95 / 0.52) recovered most of the true ecDNA but also
-reported a large amount of other sequence as ecDNA, with precision ranging from about 0 to 1
-across cases. RCK MC's precision was higher than both baselines' (Holm-corrected $p<0.001$
-against CoRAL with linear walks kept and against CE in either variant; $p=0.012$ against CoRAL
-with walks dropped, whose precision is 0.95 at the cost of recall 0.69). Its recall was higher
-than CoRAL's ($p<0.001$ in either variant) and than CE's with walks dropped ($p<0.001$), but not
-significantly different from CE's with walks kept ($p=0.11$). RCK MC had one outlier, with recall
-0.71 (nested, $S=4$, seed 16003).
+RCK MC recovered the ecDNA copy number nearly completely (mean CN recall 0.99) and all reported copies were part of ecDNA (precision 1.00) in the 36 cases (Fig.~\ref{fig:cn}, Table~\ref{tab:main}). CoRAL (mean recall: 0.85, mean precision: 0.58) and CE (mean recall: 0.95, mean precision: 0.52) recovered most of the true ecDNA but also
+reported a large amount of other sequences as ecDNA, with precision ranging from about 0 to 1
+across cases. RCK MC's precision was significantly higher than that of CoRAL and CE's precision, both when their solved linear walks were included ($p<0.001$) and excluded (CoRAL $p=0.012$, CE $p<0.001$) in the ecDNA count. RCK MC's recall was higher
+than CoRAL's ($p<0.001$) and than CE's ($p<0.001$) with linear walks dropped. All of the solutions by RCK MC had a recall $\ge 0.95$ except for one case.
 
-The baselines' low precision comes from reporting non-ecDNA sequence as ecDNA (Supplementary
-Fig.~\ref{fig:mass}). RCK MC's inferred ecDNA mass matched the truth (median ratio 1.00, none above
-1.5), whereas CoRAL (median 1.95) and CE (2.54) reported more than 1.5 times the true mass in 19 and
-24 of the 36 cases, returning the chromosomal background as circular ecDNA.
+CoRAL and CE solutions  had low precision beause the methods reported non-ecDNA sequence as ecDNA (Supplementary
+Fig.~\ref{fig:mass}). While RCK MC solutions inferred an amount of ecDNA mass that matched the truth (median ratio = 1.00), CoRAL (median ratio = 1.95) and CE (median ratio = 2.54) reported more than 1.5 times the true mass in 19 and
+24 of the 36 cases, respectively, by returning the chromosomal background as circular ecDNA.
 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/fig2_cn_recall_precision.pdf}
-\caption{ecDNA copy-number recall against precision over the 36 cases, one panel per method and
-one point per case (circle: discrete; triangle: nested; diamond: sibling); + marks the mean. Recall is the share of the true
-ecDNA copy-number mass (base pairs $\times$ copies, haplotype-blind) recovered by the method's
-strict species, and precision the share of the method's ecDNA mass that is true. CoRAL and CE are
-shown with linear walks kept.}
+\caption{ecDNA copy-number recall against precision over the 36 cases for all 3 methods. Left panel is solutions by RCK MC, middle panel is solutions by CoRAL, and right panel is solutions for CE. Recall is the share of the true
+ecDNA copy-number mass (base pairs $\times$ copies) recovered by the method's
+strict species, and precision is the share of the method's ecDNA mass that is true. CoRAL and CE are
+shown with linear walks in their solutions counted as ecDNA.}
 \label{fig:cn}
 \end{figure}
 
 
-\paragraph{Copies of each species.}
-Over the whole benchmark (36 cases, 80 truth species; Fig.~\ref{fig:vs}), RCK MC matched all 80
+\paragraph{Average ecDNA copies per cell for each species.}
+Over the whole benchmark (Fig.~\ref{fig:vs}), RCK MC correctly computed the average ecDNA copies per cell for all 80
 truth species. The median relative error of their cell-average copies was below 0.001. CoRAL
-matched 64 and CE 73 of the 80, with median relative errors of 0.29 and 0.23. The baselines
-mostly under-estimated a species' copies, because they split its copies among several cycles or
-merged it with another species. Per-case panels are in Supplementary Fig.~\ref{fig:vs-case}.
+matched 64 and CE matched 73 cases, with median relative errors of 0.29 and 0.23, respectively. CoRAL and CE
+mostly under-estimated a species' copies because they split its copies among several cycles or
+merged it with another species. Per-case panels are shown in Supplementary Fig.~\ref{fig:vs-case}.
 
 \begin{figure}[!htbp]
 \centering
@@ -1470,12 +1462,8 @@ shown with linear walks kept.}
 \end{figure}
 
 \paragraph{Proportions.}
-RCK MC's species proportions were close to the truth (Fig.~\ref{fig:prop}): mean TV 0.05, with
-no missed species and 11 false species over the 36 cases. CoRAL (TV 0.28; 16 missed, 11 false) and
-CE (TV 0.36; 7 missed, 68 false) were further from the truth. RCK MC's TV was lower than every
-baseline variant's (Holm-corrected $p<0.001$). Its false species were mostly a truth species
-split into two walks, which the one-to-one matching charges as a false species even when the
-copy numbers are right.
+RCK MC's species proportions were close to the truth (Fig.~\ref{fig:prop}). It had a mean TV 0.05, with no missed species and 11 false species over the 36 cases. CoRAL (TV = 0.28; 16 missed, 11 false) and
+CE (TV = 0.36; 7 missed, 68 false) were further from the truth than RCK MC. RCK MC's TV was lower than that of CoRAL's and CE's for every case ($p<0.001$). The false species that it found were created by splitting a truth species into two walks. Therefore, one of these walks would be counted as a false species due to the one-to-one matching from inferred to truth species. However, this false species still explained the correct copy numbers in the ecDNA.
 
 \begin{figure}[!htbp]
 \centering

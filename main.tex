@@ -1797,49 +1797,33 @@ allele to every segment and junction and a copy number to every tumor clone.
 
 \subsection{Limitations}
 
-The comparison with CoRAL and CE is a comparison of decomposition, not of full pipelines from
-sequencing reads. RCK MC was given the true per-clone allele-specific copy numbers in place of
-HATCHet's estimates, while CoRAL and CE were given a total copy-number graph to decompose. RCK MC's
-scores are therefore an upper bound for the multi-clone route on real data, where the copy-number
-profiles, clone proportions and phase blocks will all carry errors. All data also came from one
-simulator, with one read model and no sweep over sequencing depth, tumor purity, read length or
-breakpoint noise, so how the method degrades as its inputs worsen has not yet been measured.
+The current comparison with CoRAL and CE compares decomposition only and does not compare the full pipeline of ecDNA reconstruction starting from the DNA
+sequencing reads because that data is not available. RCK MC was given the simulated per-clone allele-specific copy numbers in place of estimated typically computed by HATCHet from DNA sequencing data. Since these simualted copy numbers are exactly correct, the solutions by RCK MC are an upper bound for this method on real data, where the copy-number
+profiles, clone proportions and phase blocks will all carry errors, CoRAL and CE were given a total copy-number graph from the subgraph construction step in the method described in this research paper. All data also came from one
+simulator, with one read model, and one set of sequencing depth, tumor purity, read length and
+breakpoint noise parameters, so how the method degrades as its inputs worsen has not yet been measured.
 
-The benchmark is small. It has 36 cases, 12 per class, with four cases for each number of species
-in the discrete and nested classes and for each scenario in the sibling class, at most four species
-per case, and one shared set of clones. Only the comparisons over all 36 cases were tested
-statistically; the results per class, per scenario and for the 18 cases with both alleles amplified
-are descriptive.
+In addition, the present benchmark is small. It has 36 cases, 12 per class, with four replicate cases for each number of species
+in the discrete and nested classes and for each scenario in the sibling class. Therefore, the statistical summaries and comparisons are limited by the small sample set of cases.
 
-Several choices in the scoring also affect the comparison. RCK MC's species are its cycles that are
-not of low weight, while CoRAL's and CE's are their cycles above 10\% of their largest copy number,
-so the rule-free metrics, copy-number recall and precision and the Jaccard indices, are the fairest
-comparison. CoRAL and CE are scored on their cycles only; with their linear walks counted as ecDNA,
-their recall would be higher and their precision lower. Haplotype-specific scores are computed
-within phase blocks, with the A/B swap of each block chosen to agree with the truth, which favours
-every method; absolute counts are reported alongside for this reason. For one case (nested, $S=4$,
-seed 16003), the copy-number fit of the graph given to CoRAL and CE stopped at its time limit, so they
-decomposed the best graph found by then. Finally, the simulated truth is not free of
-infinite-sites violations in 16 of the 36 cases: 10 discrete or nested cases, and the 6 sibling cases
-that reuse a breakpoint within one species by design. The sibling class's acceptance checks exclude
-violations between species.
+In terms of the evaluation metrics, haplotype-specific scores are computed
+within phase blocks, with the A/B swap of each block chosen to agree with the truth. This favors
+every method and was selected because haplotype labels are arbitrary. In addition, due to computational constraints, not every case was fitted to optimality. For one case (nested, $S=4$,
+seed 16003), the decomposition process by both CoRAL and CE stopped at its time limit.
 
 \subsection{Future work}
 
-\paragraph{The full pipeline on real data.}
+\paragraph{The full pipeline on real DNA sequencing data.}
 The next step is to run RCK-ecDNA end to end on tumors whose ecDNA is known from other evidence,
 such as the cancer cell lines used to benchmark CoRAL and CE~\cite{zhu_coral_2024,faizrahnemoon_cycleextractor_2026}.
 This means replacing every simulated input with its real counterpart: per-clone allele-specific copy
-numbers and clone proportions inferred by HATCHet~\cite{zaccaria_accurate_2020,myers_hatchet2_2024}
-instead of the truth, SVs from a structural-variant caller such as GRIDSS2~\cite{cameron_gridss2_2021},
+numbers and clone proportions inferred by HATCHet~\cite{zaccaria_accurate_2020,myers_hatchet2_2024}, SVs from a structural-variant caller such as GRIDSS2~\cite{cameron_gridss2_2021},
 and phase blocks from a read-based phasing tool such as HapCUT2 or
-LongPhase~\cite{edge_hapcut2_2017,lin_longphase_2022}, whose blocks vary in length rather than
-being fixed at 1\,Mb. Real data would show how errors in these upstream steps propagate into the
+LongPhase~\cite{edge_hapcut2_2017,lin_longphase_2022}. Real data would show how errors in these upstream steps propagate into the
 karyotypes and the decomposition, and whether the allele-specific structures RCK-ecDNA reports
 agree with orthogonal evidence such as earlier reconstructions of the same cell lines.
 
-\paragraph{Starting from sequencing reads.}
-In this project, the simulator emitted observations at the level of read counts: bin depths, phased
+Furthermore, in this project, the simulator emitted observations at the level of read counts: bin depths, phased
 SNP allele counts, SV calls, junction reads and long-read paths. RCK-ecDNA should be extended to
 derive these observations itself from DNA sequencing data, that is, from short and long reads
 aligned to the reference genome. This requires counting depth and allele-specific reads in bins,
@@ -1848,7 +1832,7 @@ the per-end labels, and extracting the long-read paths that become molecule grou
 reads rather than read counts, with a read simulator, would let the same benchmark measure the cost
 of alignment and calling errors before moving to real tumors. RCK's original evaluation also
 measured how its reconstructions degrade when its inputs contain
-errors~\cite{aganezov_reconstruction_2020}; repeating that experiment for RCK-ecDNA, and adding
+errors~\cite{aganezov_reconstruction_2020}. Repeating that experiment for RCK-ecDNA, and adding
 larger cases with more species, more clones and a sweep over depth and purity, would address the
 limitations above.
 

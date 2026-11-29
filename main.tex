@@ -27,24 +27,26 @@
 % =============================================================================
 \section{Introduction}
 \label{sec:intro}
+The human genome is normally organized into 23 pairs of linear chromosomes. Each pair consists of
+two copies, one inherited from each parent. Cancer cells
+accumulate somatic alterations that alter both the sequence and the structure of these chromosomes. One of the most
+consequential is focal amplification, where a short genomic region is present in many more copies
+than the rest of the genome~\cite{verhaak_extrachromosomal_2019,yi_extrachromosomal_2022}.
 
-Every human cell carries two copies of its genome, one inherited from each parent, arranged on
-linear chromosomes. Cancer cells can also carry extrachromosomal DNA (ecDNA), which are circular DNA
-molecules, from hundreds of kilobases to a few megabases long, that exist outside the
-chromosomes~\cite{cox_minute_1965,verhaak_extrachromosomal_2019,yi_extrachromosomal_2022}. ecDNA is
-one of the main ways tumors amplify oncogenes such as \emph{MYC} and
-\emph{EGFR}~\cite{turner_extrachromosomal_2017,kim_extrachromosomal_2020}. It is common: in a study of
-14,778 patients across 39 tumor types, 17.1\% of tumor samples contained
-ecDNA~\cite{bailey_origins_2024}. It is also dangerous, because patients whose tumors carry ecDNA
-have shorter survival~\cite{kim_extrachromosomal_2020,bailey_origins_2024}. Because ecDNA has no
-centromere, its copies are split randomly between daughter cells at each division. Under selection,
-this lets cells accumulate tens to hundreds of copies, lets copy number vary widely from cell to cell,
-and lets tumors evolve and adapt to treatment
-quickly~\cite{turner_extrachromosomal_2017,decarvalho_discordant_2018,lange_evolutionary_2022,nathanson_targeted_2014}.
-The circular molecules also carry highly accessible chromatin and enhancers that drive the expression
-of the genes on them~\cite{wu_circular_2019,morton_functional_2019,hung_ecdna_2021,koche_extrachromosomal_2020}.
-Knowing the exact sequence and arrangement of each ecDNA molecule, its structure, is therefore
-central to understanding which genes and regulatory elements a tumor amplifies.
+A major source of focal amplification is extrachromosomal DNA (ecDNA). ecDNA are circular DNA molecules,
+typically hundreds of kilobases to a few megabases long, that exist outside the chromosomes ~\cite{cox_minute_1965}. ecDNA carries oncogenes such as \emph{MYC} and \emph{EGFR}, are found in a
+substantial fraction of tumours across many cancer types, and is associated with poor patient
+outcome~\cite{turner_extrachromosomal_2017,kim_extrachromosomal_2020,bailey_origins_2024,koche_extrachromosomal_2020}.
+Its high copy number does not come from the random segregation of ecDNA molecule during cell divison. Over
+successive divisions, and under selection for cells carrying more copies, the random inheritance of ecDNA molecules
+lets individual cells accumulate tens to hundreds of copies and lets copy number vary widely from
+cell to cell~\cite{turner_extrachromosomal_2017,lange_evolutionary_2022,decarvalho_discordant_2018}. The
+circular form of ecDNA also makes its DNA highly accessible, which can further raise
+gene expression~\cite{wu_circular_2019,morton_functional_2019,hung_ecdna_2021}. These dynamics let
+tumours adapt quickly to treatment. For example, glioblastoma cells can lose and regain ecDNA carrying mutant
+EGFR in response to targeted therapy~\cite{nathanson_targeted_2014}. Knowing the exact
+sequence and arrangement of an ecDNA molecule, referred to as its topology, is therefore
+central to understanding which genes and regulatory elements it amplifies to design better treatments.
 
 The two parental copies of a gene, its two alleles, are rarely identical. One may carry a
 cancer-causing mutation or a regulatory variant that the other lacks, and in tumors the two
@@ -105,30 +107,6 @@ benchmark showed that alleles must be assigned inside the reconstruction rather 
 \section{Background and Related Work}
 \label{sec:background}
 
-\subsection{Extrachromosomal DNA in cancer}
-
-The human genome is normally organized into 23 pairs of linear chromosomes. Each pair consists of
-two copies, one inherited from each parent. Cancer cells
-accumulate somatic alterations that alter both the sequence and the structure of these chromosomes. One of the most
-consequential is focal amplification, where a short genomic region is present in many more copies
-than the rest of the genome~\cite{verhaak_extrachromosomal_2019,yi_extrachromosomal_2022}.
-
-A major source of focal amplification is extrachromosomal DNA (ecDNA). ecDNA are circular DNA molecules,
-typically hundreds of kilobases to a few megabases long, that exist outside the chromosomes ~\cite{cox_minute_1965}. ecDNA carries oncogenes such as \emph{MYC} and \emph{EGFR}, are found in a
-substantial fraction of tumours across many cancer types, and is associated with poor patient
-outcome~\cite{turner_extrachromosomal_2017,kim_extrachromosomal_2020,bailey_origins_2024,koche_extrachromosomal_2020}.
-Its high copy number does not come from the random segregation of ecDNA molecule during cell divison. Over
-successive divisions, and under selection for cells carrying more copies, the random inheritance of ecDNA molecules
-lets individual cells accumulate tens to hundreds of copies and lets copy number vary widely from
-cell to cell~\cite{turner_extrachromosomal_2017,lange_evolutionary_2022,decarvalho_discordant_2018}. The
-circular form of ecDNA also makes its DNA highly accessible, which can further raise
-gene expression~\cite{wu_circular_2019,morton_functional_2019,hung_ecdna_2021}. These dynamics let
-tumours adapt quickly to treatment. For example, glioblastoma cells can lose and regain ecDNA carrying mutant
-EGFR in response to targeted therapy~\cite{nathanson_targeted_2014}. Knowing the exact
-sequence and arrangement of an ecDNA molecule, referred to as its topology, is therefore
-central to understanding which genes and regulatory elements it amplifies to design better treatments.
-
-% -----------------------------------------------------------------------------
 \subsection{ecDNA topology reconstruction}
 
 \subsubsection{Sequencing signals and the breakpoint graph}

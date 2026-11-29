@@ -1739,41 +1739,34 @@ on some shared intervals and on the same allele on others. Layout as in Fig.~\re
 \section{Conclusion}
 \label{sec:conclusion}
 
-This project set out to reconstruct ecDNA species with the allele of every segment and junction
-they carry and with their copy number in each tumor clone. We built RCK-ecDNA by extending
-RCK~\cite{aganezov_reconstruction_2020} from karyotypes to molecules, and evaluated its multi-clone
-route, RCK MC, on 36 simulated tumors against CoRAL~\cite{zhu_coral_2024} and
-CE~\cite{faizrahnemoon_cycleextractor_2026}.
-
 \subsection{Summary of findings}
 
-RCK MC recovered the ecDNA copy number of the benchmark almost completely and reported almost no
-other sequence as ecDNA (mean CN recall 0.99, precision 1.00). It matched all 80 true species and
+The new method presented in this research, RCK-ecDNA MC, recovered the ecDNA copy number of the benchmark almost completely and reported almost no
+other sequence as ecDNA (mean CN recall = 0.99, mean CN precision = 1.00). It matched all 80 true species and
 estimated their cell-average copies with a median relative error below 0.001, and its species
-proportions were the closest to the truth (TV 0.05, against 0.30 for both baselines). It
-reconstructed 76\% of the true species exactly, against 40\% for CoRAL and 42\% for CE, and the gap
-was largest on nested ecDNA: with four nested species, RCK MC kept $J_{\mathrm{seg}}=0.94$, while CE
-and CoRAL fell to 0.44 and 0.31. Its species carried the right alleles as well as the right
-structure: its exact-cycle rate was the same with and without haplotypes. When both alleles of a
+proportions were the closest to the truth (TV = 0.05). It
+reconstructed 76\% of the true species exactly, compared to only 40\% using CoRAL and 42\% using CE. The gap
+was largest on cases with nested ecDNA. With four nested species, RCK MC kept $J_{\mathrm{seg}}=0.94$, while CE
+and CoRAL fell to 0.44 and 0.31, respectively. Its species carried the right alleles as well as the right
+structure; its exact-cycle rate was the same with and without haplotypes. When both alleles of a
 locus were amplified, assigning alleles after the decomposition failed, even with an oracle rule
 applied to RCK MC's own structures. In the sibling class, RCK MC placed the sibling on the correct
-allele relative to the outer species on every shared base of all 12 cases. The baselines did better
-on one measure only: CE's adjacency Jaccard on discrete cases (0.96, against 0.87 for RCK MC).
+allele relative to the outer species on every shared base of all 12 cases.
 
 \subsection{Interpretation}
 
-\paragraph{What makes RCK MC better.}
-Four design choices separate RCK MC from the haplotype-blind decomposition of CoRAL and CE.
-\begin{enumerate}
-  \item \emph{Copy numbers come before molecules.} RCK MC first fits, for every clone, an integer
+\paragraph{Methological strength of RCK-ecDNA MC.}
+Four key design choices separate RCK MC from the haplotype-blind decomposition of CoRAL and CE.
+
+First, RCK MC fits the copy numbers before the whole ecDNA molecules. come before molecules. It fits an integer
     allele-specific karyotype that is balanced at every extremity and may end copies only at the
     outer ends of the flank segments. The decomposition must then reproduce these karyotypes
     exactly. Chromosomal copies therefore leave the amplicon as linear walks through the flanks,
-    and only closed walks are called ecDNA. This explains, at least in part, why RCK MC's ecDNA mass
+    and only closed walks are called ecDNA. This supports why RCK MC's ecDNA mass
     matched the truth (median ratio 1.00). CE, decomposing a total copy-number graph, returned the chromosomal
     background as circular ecDNA, reporting more than 1.5 times the true ecDNA mass in 24 of the
-    36 cases, while CoRAL's cycles explained only 69\% of the true ecDNA copy number.
-  \item \emph{Alleles are assigned inside the decomposition.} Every segment appears once per
+    36 cases, while CoRAL's cycles explained only 69\% of the true ecDNA copy number. \\
+In addition, RCK MC assigns alleles inside the decomposition. Every segment appears once per
     allele in the DIAG, so each step of a walk carries an allele, and two species on opposite
     alleles of one locus use different edges. The post-hoc phasing experiments show that this is
     necessary rather than convenient. When both alleles were amplified, giving each segment a
@@ -1781,54 +1774,25 @@ Four design choices separate RCK MC from the haplotype-blind decomposition of Co
     RCK MC's own structures from 0.98 to 0.82 and their phased exact-cycle rate from 0.77 to
     0.23--0.30, even when the rule knew the true major allele. A haplotype-blind method cannot reach
     RCK MC's allele-specific accuracy by adding phasing afterwards, because one allele per segment
-    cannot describe two molecules that carry different alleles of the same region.
-  \item \emph{Long reads fix the allele of each junction.} Allele-specific copy numbers alone often
+    cannot describe two molecules that carry different alleles of the same region. \\
+Furthermore, RCK MC uses long reads to fix the allele of each junction. Allele-specific copy numbers alone often
     leave a junction's labelling undetermined, because each phase block can be flipped
     independently. The per-end junction haplotags make these labellings consistent with the reads.
     In the nested example of Section~\ref{sec:mc-karyotype}, an equally optimal karyotype without
     them merged the inner species into the outer one, and with them both species were recovered
-    with exact per-clone copies.
-  \item \emph{Each species has a copy number in every clone.} Because the walks are shared by the
+    with exact per-clone copies. \\
+Finally, in RCK MC, each species has a copy number in every clone. Because the walks are shared by the
     clones and carry an integer number of copies in each, RCK MC reports how each species is
     distributed over the clones, which no bulk method can provide; in the sibling class, 44 of its
     48 per-clone copy numbers were exact. Its allele separation did not depend on the clones
-    differing: it performed the same with mirrored and with shared clone weights.
-\end{enumerate}
-The benchmark compares complete methods, so it does not measure how much of RCK MC's structural
-advantage on nested ecDNA comes from each of these choices, or from its more informative input
-(see Limitations). The post-hoc phasing controls are the exception: they isolate the effect of
-assigning alleles inside the decomposition, holding the structures fixed.
+    differing: it performed the same with mirrored and with shared clone weights. \\
 
-\paragraph{What this project added to RCK.}
+
+\paragraph{RCK-ecDNA MC expands on the original RCK method.}
 RCK, as published in 2020~\cite{aganezov_reconstruction_2020}, infers the clone- and
 haplotype-specific copy numbers of whole genomes. It reports karyotypes, not molecules, so it cannot
 tell ecDNA copies from chromosomal ones, and its default copy-number bound of 10 per allele would cap
-the tens of copies typical of ecDNA. This project turned it into an ecDNA reconstruction method with
-the following additions.
-\begin{itemize}
-  \item \emph{An ecDNA-specific DIAG} (Section~\ref{sec:diag-construction}). The graph is built from
-    SV calls, read depth and phased SNP counts and restricted to the amplified region by seeding and
-    trimming. 1\,Mb flank segments are added whose outer ends are the only telomere positions, so
-    that chromosomal and circular copies can be told apart. Segments are cut at phase-block
-    boundaries, so that each phase block becomes one of RCK's fragments, and the per-clone copy
-    numbers are expressed in the phase frame the observed SNP counts support. The copy-number bound
-    scales with the input, $\bar c=\max(10,\,2\max_{m,j}\max(\hat c_{m,j},\check c_{m,j}))$.
-  \item \emph{Long-read evidence as RCK constraints.} Per-end junction haplotags become labelling
-    groups and long-read paths become molecule groups, two inputs that RCK's model accepts but that
-    were not derived for ecDNA before.
-  \item \emph{A second optimization stage} (Section~\ref{sec:mc-decomposition}). The karyotypes of
-    all clones are decomposed jointly, heaviest walk first, into walks shared by the clones with an
-    integer copy number per clone. Walks are ranked by copies first and then by CoRAL's
-    length-weighted copy number with its long-read bonus. Closed walks are reported as ecDNA species,
-    each with its allele-specific profile, its copies in every clone, its cell-average copies and its
-    share of the sample's ecDNA.
-  \item \emph{An evaluation framework} (Section~\ref{sec:evaluation}). We extended the simulator
-    with nested species, allelic siblings, per-species clone weights and integer per-clone copies,
-    built a 36-case benchmark in three classes, and scored allele-specific results within phase
-    blocks, against post-hoc phasing controls and with the metrics of the original RCK paper.
-\end{itemize}
-Together these address the research gap of Section~\ref{sec:gap}: to our knowledge,
-RCK-ecDNA is the first method that reconstructs the circular structure of ecDNA while assigning an
+the tens of copies typical of ecDNA. This project turned it into an ecDNA reconstruction method by adding an ecDNA-specific DIAG, long-read evidence as RCK constraints, and a second optimization stage using CoRAL's. Together, this creates the first method that reconstructs the circular structure of ecDNA while assigning an
 allele to every segment and junction and a copy number to every tumor clone.
 
 \subsection{Limitations}

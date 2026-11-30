@@ -357,17 +357,24 @@ karyotypes into molecules.
 \section{Implementation}
 \label{sec:implementation}
 
-\subsection{Problem Statement}
+This section defines the problem RCK-ecDNA solves (Section~\ref{sec:problem}), how its input graph
+is built (Section~\ref{sec:diag-construction}), its two optimization stages
+(Section~\ref{sec:rck-ecdna}), and how it was evaluated (Section~\ref{sec:evaluation}). Full
+algorithmic details, parameter values and additional metrics are given in the Supplementary
+Methods (Appendix~\ref{sec:supp-methods}).
 
-\noindent \textbf{Given} 
+\subsection{Problem Statement}
+\label{sec:problem}
+
+\noindent \textbf{Given}
 
 \noindent (i) a diploid interval adjacency graph (DIAG) $D=(V,E)$ of an amplified region, with segments
 $j\in[J]$ and haplotype-specific segment edges $j^{A},j^{B}$, reference adjacencies, candidate
-novel adjacencies $\tilde{A}_N$ with haplotype labellings $\varphi\in\{AA,AB,BA,BB\}$, and
+novel adjacencies $\tilde{\mathcal A}_N$ with haplotype labellings $\varphi\in\{AA,AB,BA,BB\}$, and
 telomere positions $T\subseteq V$; \\
 (ii) for each tumor clone $m\in[M]$, an allele-specific copy-number profile
 $(\hat{\mathbf c}_m,\check{\mathbf c}_m)\in\mathbb{Z}_{\ge 0}^{J\times 2}$, phased only within
-phase blocks $f\in\mathcal{F}$, and clone proportions $\mathbf u=(u_1,\dots,u_M)$;  \\
+phase blocks $f\in\mathcal{F}$, and clone proportions $\mathbf u=(u_1,\dots,u_M)$;
 
 \noindent \textbf{Find}
 
@@ -381,424 +388,95 @@ such that, together with linear walks $p$ ending in $T$ (chromosomal),
 \[
   \mu_m(e)=\sum_{s}\psi_{s,m}\,x_s(e)+\sum_{p}\psi_{p,m}\,x_p(e)\qquad\forall\,m,\ e\in E.
 \]
-Report each species' allele-specific profile $a_{s,j}=x_s(j^{A})$, $b_{s,j}=x_s(j^{B})$ and its
-cell-average copies \\
-$v_s=\sum_{m}u_m\,\psi_{s,m}$. \\
+Each species is reported with its allele-specific profile $a_{s,j}=x_s(j^{A})$,
+$b_{s,j}=x_s(j^{B})$ and its cell-average copies $v_s=\sum_{m}u_m\,\psi_{s,m}$.
 
+% -----------------------------------------------------------------------------
 \subsection{Allele-specific ecDNA graph construction}
 \label{sec:diag-construction}
 
-The multi-clone route of RCK-ecDNA runs the model of RCK~\cite{aganezov_reconstruction_2020} using
-two inputs. The first is a diploid interval adjacency graph (DIAG) of the amplified region,
-with its telomere positions. The second is, for every tumor clone, an allele-specific
-copy-number profile on the segments of the DIAG, phased within phase blocks, together
-with the clone proportions. Both are built from the bulk sequencing data of one tumor sample
-and its matched normal in five steps:
-\begin{enumerate}
-  \item \emph{Discovery} groups well-supported breakpoints into candidate amplicons
-    (Section~\ref{sec:diag-discovery}).
-  \item \emph{Breakpoint graph construction} builds a breakpoint graph on the chromosomes of
-    the candidate amplicons from structural-variant (SV) calls and read depth
-    (Section~\ref{sec:diag-graph}).
-  \item \emph{Seeding and trimming} restricts the breakpoint graph to the amplified region
-    (Section~\ref{sec:diag-trim}).
-  \item \emph{DIAG assembly} turns the trimmed graph into the segments and edges of the DIAG
-    (Sections~\ref{sec:diag-segments} and~\ref{sec:diag-def}).
-  \item \emph{Annotation} adds the per-clone copy numbers in the observed phase frame, the
-    fragments and the adjacency groups (Sections~\ref{sec:diag-cn} and~\ref{sec:diag-groups}).
-\end{enumerate}
-Steps 1--4 use only the sequencing data. Step 5 also uses per-clone allele-specific copy
-numbers from HATCHet~\cite{zaccaria_accurate_2020}. The DIAG is a representation of the observations and no inferences are made.
-RCK-ecDNA is the optimization algorithm that infers the integer copy numbers, the haplotype labelling of each novel adjacency
-and the A/B orientation of each phase block. The parameters and their values are listed in
-Table~\ref{tab:diag-params}.
+The DIAG and the per-clone copy numbers are built from the bulk sequencing data of one tumor
+sample and its matched normal, together with per-clone allele-specific copy numbers from
+HATCHet~\cite{zaccaria_accurate_2020,myers_hatchet2_2024}. Construction has five steps: discovery
+of candidate amplicons, construction of a breakpoint graph, restriction of that graph to the
+amplified region, assembly of the DIAG, and annotation with copy numbers, fragments and adjacency
+groups. The graph only represents the observations; the copy numbers, the haplotype labelling of
+each junction and the A/B orientation of each phase block are inferred later by RCK-ecDNA. The
+parameters are listed in Supplementary Table~\ref{tab:diag-params}.
 
-% -----------------------------------------------------------------------------
-\subsubsection{Observations}
-\label{sec:diag-obs}
+\paragraph{Observations.}
+For the tumor and its matched normal, we use read depth in 1\,kb bins, and the numbers of tumor
+reads supporting each allele of the heterozygous SNPs in an interval, $a^{(1)}(I)$ and
+$b^{(1)}(I)$. The A/B labels of these counts follow the observed phasing, which is consistent only
+within phase blocks $f\in\mathcal F$; between blocks the orientation relative to the true
+haplotypes is unknown. Structural variants are given as breakends $\mathcal X$ and novel
+adjacencies $\tilde{\mathcal A}_N$ in the format of GRIDSS2~\cite{cameron_gridss2_2021}, each
+adjacency $a$ with $r_a$ supporting reads. For each end $i$ of each adjacency, $r^{A}_{a,i}$ and
+$r^{B}_{a,i}$ count the junction-spanning reads tagged with the A or the B allele at that end, in
+the observed frame of its phase block. When long reads are available, each read also gives a path
+$w$, the sequence of breakpoints it traverses, with support $r_w$.
 
-We index samples by $p$, with $p=0$ for the matched normal and $p=1$ for the tumor sample. We use
-the following observations.
+\paragraph{Finding the amplified region.}
+Following the seed-based amplicon graphs of AmpliconArchitect and
+CoRAL~\cite{deshpande_exploring_2019,zhu_coral_2024}, we first group well-supported breakpoints
+into candidate amplicons and build a breakpoint graph on their chromosomes from the SV calls and
+read depth. Its edges are segments between consecutive breakpoints, weighted by mean depth,
+reference adjacencies and novel adjacencies, weighted by read support. Changes in depth that no SV
+call explains are added as imputed breakpoints, so that segments can end there. Seeds are placed
+at the ends of novel adjacencies with at least $\kappa_{\mathrm{str}}$ supporting reads and at
+nodes of outlying depth. Each seed interval then grows along runs of amplified segments, and
+overlapping or nearby intervals are merged into candidate regions. The graph is trimmed to these
+regions, keeping strongly supported junctions that leave them, and small disconnected components
+are removed. Every adjacency end inside the trimmed graph cuts the genome into segments. Finally,
+each run of contiguous segments receives a background flank segment of 1\,Mb on either side. The
+flanks carry the clones' background copy numbers, and their outer ends are the only places where a
+copy may end, so chromosomal copies can enter and leave the amplified region while ecDNA copies
+cannot. The details are in Supplementary Section~\ref{sec:supp-diag}.
 
-\paragraph{Read depth.}
-$y^{(p)}_i$ is the read depth of sample $p$ in bin $i$, for fixed bins of 1\,kb along every
-chromosome. This provides a sufficiently high resolution of the genome to map short and long reads onto.
-
-\paragraph{Phased SNP counts.}
-For a genomic interval $I$, $a^{(1)}(I)$ and $b^{(1)}(I)$ are the numbers of tumor reads
-supporting the A and the B allele, summed over the heterozygous SNPs in $I$. The labels A and
-B follow the \emph{observed} phasing.
-\begin{itemize}
-  \item The genome is partitioned into \emph{phase blocks} $f\in\mathcal F$ of length
-    $L_{\mathrm{pb}}$: block $f$ of chromosome $c$ covers positions
-    $(kL_{\mathrm{pb}},(k+1)L_{\mathrm{pb}}]$ for some integer $k$.
-  \item Within a block the observed A/B labels are mutually consistent. Between blocks their
-    orientation relative to the true haplotypes is unknown.
-  \item In this project, each phase block is called a \emph{fragment}.
-\end{itemize}
-
-\paragraph{SV calls}
-(in the format of GRIDSS2~\cite{cameron_gridss2_2021}):
-\begin{itemize}
-  \item \emph{Extremities.} $\mathcal{X}$ is the set of breakends. Breakends are one side of a place in the DNA where it has been cut. This indicates that it could be a part of ecDNA because cut DNA can be rearranged and reconnected into the circular structures found in ecDNA. Each $x\in\mathcal X$ has a
-    chromosome $c_x$, a position $\pi_x$, and $r^{\mathrm{ref}}_x$ reads that continue along
-    the reference across it.
-  \item \emph{Novel adjacencies.} $\tilde{\mathcal{A}}_N$ is the set of unlabeled novel
-    adjacencies. A novel adjacency is a join between two extremities that sit next to each other in the tumor genome but not in the reference genome. This connecting bridge enables rearrangements of the DNA into circular structures like ecDNA. Each $a\in\tilde{\mathcal{A}}_N$ joins two ends $(c,\pi,\sigma)$ and
-    $(c',\pi',\sigma')$ and is supported by $r_a$ spanning reads. The side
-    $\sigma\in\{-,+\}$ is $+$ for the head (right end) of the sequence to the left of a
-    breakpoint and $-$ for the tail (left end) of the sequence to its right.
-\end{itemize}
-
-\paragraph{Per-end junction haplotags.}
-For each end $i\in\{1,2\}$ of each $a\in\tilde{\mathcal{A}}_N$, $r^{A}_{a,i}$ and
-$r^{B}_{a,i}$ are the numbers of junction reads that carry a heterozygous SNP at that end and
-are tagged A or B. They are in the observed frame of the end's phase block, which is the only area where the allele assignments can be consistent within.
-
-\paragraph{Long-read paths}
-(optional). $\mathcal W$ is the set of paths. Each $w\in\mathcal W$ is the sequence of
-extremities that a single read traverses, alternating segment traversals and joins, and has
-read support $r_w$. This is an optional input because long read data is not always available in real tumor sequencing samples.
-
-% -----------------------------------------------------------------------------
-\subsubsection{Discovery of candidate amplicons}
-\label{sec:diag-discovery}
-
-Discovery finds groups of breakpoints that belong together and the chromosomes they lie on.
-\begin{enumerate}
-  \item \emph{Links.} We keep the novel adjacencies with $r_a\geq\kappa_{\mathrm{sv}}$, where
-    $\kappa_{\mathrm{sv}}$ is a minimum read support. This is because we only want to include the adjacencies that are significantly supported by the data to ensure that they exist. Each adjacency links the positions of two
-    breakends. Each long-read path with $r_w\geq\kappa_{\mathrm{sv}}$ adds a link between every
-    pair of consecutive, distinct extremities on it. This can group longer stretches of DNA together for more accurate reconstruction.
-  \item \emph{Clusters.} On each chromosome, the linked positions are sorted and clustered
-    greedily. A position starts a new cluster when it lies more than $\Delta_{\mathrm{snap}}$\,bp
-    after the first position of the current cluster, so the two breakends of one junction
-    fall into one cluster.
-  \item \emph{Candidate amplicons.} In the undirected graph with one vertex per cluster and an
-    edge between every two clusters joined by a link, each connected component with at least
-    $n_{\mathrm{comp}}$ clusters is a candidate amplicon. Its chromosomes are the
-    \emph{target chromosomes}.
-\end{enumerate}
-We build one breakpoint graph on the union of the target chromosomes of all candidate
-amplicons.
-
-% -----------------------------------------------------------------------------
-\subsubsection{Breakpoint graph construction}
-\label{sec:diag-graph}
-
-\paragraph{Depth signal and amplification threshold.}
-On each target chromosome $c$, every $n_{\mathrm{agg}}$ consecutive 1\,kb bins of tumor depth
-$y^{(1)}_i$ are merged into one bin by a length-weighted mean, with missing bins counted as
-depth 0. This is a safe way to reduce the resolution of the graph to reduce the search complexity while still retaining read depth information. This gives the depths $y_{c,1},\dots,y_{c,\nu_c}$ of the $\nu_c$ merged bins of $c$.
-A bin is considered \textit{amplified} when its depth exceeds
-\begin{equation}
-  \tau_c=\min\!\Big(\tilde y_c+k_{\mathrm{mad}}\cdot 1.4826\,\mathrm{MAD}_c,\;k_{\mathrm{cn}}\,\tilde y_c\Big),
-  \label{eq:amp-threshold}
-\end{equation}
-where:
-\begin{itemize}
-  \item $\tilde y_c$ and $\mathrm{MAD}_c$ are the median and the median absolute deviation of
-    $y_{c,1},\dots,y_{c,\nu_c}$;
-  \item $1.4826\,\mathrm{MAD}_c$ is a robust estimate of the standard
-    deviation~\cite{rousseeuw_alternatives_1993};
-  \item $k_{\mathrm{mad}}$ and $k_{\mathrm{cn}}$ are multipliers.
-\end{itemize}
-
-\paragraph{Depth segmentation.}
-Each chromosome's depth vector is cut into a set $\Omega_c$ of contiguous depth intervals
-$\omega$ by greedy binary segmentation with an $\ell_2$
-cost~\cite{scott_cluster_1974,truong_selective_2020}. At each step the split with the largest
-decrease in cost is made, and splitting stops when that decrease falls below $\Lambda_c$. This
-approximately minimizes
-\begin{equation}
-  \sum_{\omega\in\Omega_c}\sum_{i\in\omega}\big(y_{c,i}-\bar y_\omega\big)^2+\Lambda_c\big(|\Omega_c|-1\big),
-  \qquad
-  \Lambda_c=\widehat{\mathrm{Var}}(y_c)\,\ln\nu_c\cdot\lambda_{\mathrm{pen}},
-  \label{eq:binseg}
-\end{equation}
-where:
-\begin{itemize}
-  \item $\bar y_\omega$ is the mean depth of interval $\omega$;
-  \item $\widehat{\mathrm{Var}}(y_c)$ is the variance of the chromosome's bins;
-  \item $\lambda_{\mathrm{pen}}$ scales a penalty of BIC type~\cite{yao_estimating_1988}.
-\end{itemize}
-A depth interval is considered \emph{amplified} when $\bar y_\omega>\tau_c$. Depth intervals are used
-only to propose breakpoints that the SV caller did not report. They are not the segments of
-the DIAG.
-
-\paragraph{Imputed extremities.}
-Each end of an amplified depth interval $\omega$ (the start of its first bin and the end of
-its last bin) is snapped, in this order:
-\begin{enumerate}
-  \item to the observed extremity on $c$ nearest to it, if within $\Delta_{\mathrm{tol}}$\,bp;
-  \item otherwise, to an imputed extremity already created on $c$ within
-    $\Delta_{\mathrm{tol}}$\,bp;
-  \item otherwise, to a new imputed extremity at that position.
-\end{enumerate}
-We write $\mathcal{X}_I$ for the set of imputed extremities, and $x_\omega$ and $x'_\omega$
-for the extremities at the start and the end of $\omega$. An imputed extremity has
-$r^{\mathrm{ref}}_x=0$, because there were no observations from GRIDSS to substantiate this extremity.
-
-\paragraph{Imputed adjacencies.}
-For each amplified depth interval $\omega$, up to three candidate novel adjacencies are
-proposed. They stand for junctions that the SV caller may have missed. We write
-$\tilde{\mathcal{A}}_I$ for this set. In the notation of the breakpoint graph below, they are:
-\begin{itemize}
-  \item \emph{intra}: $\{x'^{+}_\omega,x^{-}_\omega\}$, a candidate circularizing junction, with
-    weight $\bar y_\omega$;
-  \item \emph{inter}: $\{x'^{+}_\omega,x^{-}_{\omega'}\}$, where $\omega'$ is the next amplified
-    interval on $c$, with weight $(\bar y_\omega+\bar y_{\omega'})/2$;
-  \item \emph{anchor}: $\{x^{-}_\omega,z^{+}\}$, where $z$ is the observed extremity nearest to
-    $x_\omega$, if within $\Delta_{\mathrm{anc}}$\,bp, with weight $\bar y_\omega/2$.
-\end{itemize}
-The weight of an imputed adjacency is a depth, not a read count, because there were no observations from GRIDSS to substantiate this adjacency. Imputed adjacencies are kept
-apart from $\tilde{\mathcal{A}}_N$ throughout.
-
-\paragraph{The breakpoint graph.}
-The breakpoint graph $\mathcal{B}$ is built from every observed and imputed extremity on the
-target chromosomes, not only those near a candidate amplicon. This is because ecDNA can connect many distant regions of the genome, so the graph must appropriately span this spread. Trimming removes the rest of the genome that isn't potentially part of ecDNA.
-\begin{itemize}
-  \item \emph{Nodes.} Each extremity $x$ gives two nodes: $x^{+}$, the head of the sequence to
-    its left, and $x^{-}$, the tail of the sequence to its right. Two boundary nodes close each
-    chromosome, one at position 0 and one at the end of its last bin. These boundary nodes represent the telomeres of the chromosome.
-  \item \emph{Edges.} $\mathcal{B}$ is a multigraph with four kinds of edges $e$, each with a
-    weight $w(e)$, listed below.
-\end{itemize}
-The four kinds of edges are:
-\begin{enumerate}
-  \item \textbf{Segment edges.} Extremities are sorted by position along each chromosome, and
-    every consecutive pair $x_k$, $x_{k+1}$ is joined by $\{x^{-}_k,x^{+}_{k+1}\}$. Its weight is
-    the mean depth of the merged bins that overlap the interval between them.
-  \item \textbf{Reference-adjacency edges} $\{x^{+},x^{-}\}$, with weight $r^{\mathrm{ref}}_x$. This edge has no length and represents the point where one segment ends and the next one starts, connected as in the normal reference genome.
-  \item \textbf{Novel-adjacency edges.} Each $a\in\tilde{\mathcal{A}}_N$ with both ends on
-    target chromosomes joins the nodes of its two ends, $x^{\sigma}$ and $x'^{\sigma'}$. Its
-    weight is $r_a$. This edge joins two segment ends that aren't neighbours in the reference genome.
-  \item \textbf{Imputed-adjacency edges}, one for each $a\in\tilde{\mathcal{A}}_I$, with the
-    depth weight defined above.
-\end{enumerate}
-When the SV caller reports the two sides of one breakpoint as two extremities, a segment edge
-of length at most 1\,bp joins them. We keep these \emph{phantom} segments.
-
-% -----------------------------------------------------------------------------
-\subsubsection{Seeds, candidate regions and trimming}
-\label{sec:diag-trim}
-
-\paragraph{Seeds.}
-Let $\delta_v$, the depth of node $v$, be the largest weight among its segment and
-reference-adjacency edges. Its robust $z$-score and one-sided $p$-value over all nodes of
-$\mathcal{B}$ are
-\begin{equation}
-  Z_v=\frac{\delta_v-\operatorname{median}_{v'}\delta_{v'}}{\max\!\big(1.4826\,\mathrm{MAD}_{v'}(\delta_{v'}),\,10^{-6}\big)},
-  \qquad q_v=1-\Phi(Z_v),
-\end{equation}
-where $\Phi$ is the standard normal CDF. There are two kinds of seed nodes:
-\begin{itemize}
-  \item \emph{Structural seeds}: both nodes of every novel-adjacency edge with
-    $w(e)\geq\kappa_{\mathrm{str}}$. In all experiments only observed adjacencies may seed.
-    The weight of an imputed adjacency is a depth, so letting imputed adjacencies seed would
-    make every amplified interval seed itself, ordinary copy-number gains included.
-  \item \emph{Depth seeds}: nodes with
-    $\delta_v\geq k_{\mathrm{seed}}\operatorname{median}_{v'}\delta_{v'}$ and
-    $q_v<q_{\mathrm{seed}}$.
-\end{itemize}
-
-\paragraph{Candidate regions.}
-Every seed node $v$, at position $\pi_v$, gets the interval
-$[\pi_v-\Delta_{\mathrm{buf}},\,\pi_v+\Delta_{\mathrm{buf}}]$. Structural seeds then grow along
-\emph{amplified runs}. An amplified run $Q$ on chromosome $c$ is a maximal sequence of consecutive segment
-    edges of $\mathcal{B}$, each with $w(e)>\tau_c$. It therefore covers contiguous reference
-    sequence. We write $[\underline e,\overline e]$ for the genomic span of segment edge $e$. A run touches a seed interval $[\underline\iota,\overline\iota]$ when its first edge
-    starts at or before $\overline\iota$ and its last edge ends at or after $\underline\iota$.
-
-For every run $Q$ that touches it, the interval grows to
-\begin{equation}
-  \begin{aligned}
-  \overline\iota'&=\max\!\Big(\overline\iota,\ \max\{\overline e: e\in Q,\ \overline\iota<\overline e\leq\overline\iota+\Delta_{\mathrm{ext}}\}+\Delta_{\mathrm{buf}}\Big),\\
-  \underline\iota'&=\min\!\Big(\underline\iota,\ \min\{\underline e: e\in Q,\ \underline\iota-\Delta_{\mathrm{ext}}\leq\underline e<\underline\iota\}-\Delta_{\mathrm{buf}}\Big),
-  \end{aligned}
-  \label{eq:grow}
-\end{equation}
-where:
-\begin{itemize}
-  \item $\Delta_{\mathrm{ext}}$ limits the growth;
-  \item a term is omitted when its set is empty;
-  \item the furthest result over all touching runs is kept.
-\end{itemize}
-Growth recovers amplified sequence far from every junction end. Depth seeds rarely recover
-it, because most nodes lie inside amplicons and the median node depth is therefore itself
-close to the amplified depth. On each chromosome, the intervals are then sorted, and an
-interval is merged into the previous one when it starts at most $\Delta_{\mathrm{gap}}$\,bp after
-the previous one ends. The merged intervals that contain a structural seed are the
-\emph{candidate regions}.
-
-\paragraph{Trimming.}
-A node is a candidate when its position lies in a candidate region of its chromosome. The
-trimmed subgraph $\mathcal{B}^{\star}$ keeps:
-\begin{enumerate}
-  \item every edge whose two nodes are both candidates;
-  \item every novel-adjacency edge with $w(e)\geq\kappa_{\mathrm{jump}}$, even when it leaves the
-    candidate regions. As for seeds, all experiments restrict this rule to observed
-    adjacencies.
-\end{enumerate}
-It then drops every connected component with fewer than $n_{\mathrm{isl}}$ nodes, which is the minimum threshold of nodes required to be included in the subgraph. The nodes of
-$\mathcal{B}^{\star}$ are the endpoints of the kept edges. Because segment edges join
-consecutive extremities, a kept segment edge may span a gap between two candidate regions when
-no extremity lies in the gap.
-
-% -----------------------------------------------------------------------------
-\subsubsection{DIAG segments}
-\label{sec:diag-segments}
-
-\paragraph{Novel adjacencies.}
-$\tilde{\mathcal{A}}_N$ and $\tilde{\mathcal{A}}_I$ are restricted to the observed and imputed
-adjacency edges of $\mathcal{B}^{\star}$. Every adjacency end defines a \emph{cut point}, a position at which a segment must end. On
-chromosome $c$, the cut points are
-\begin{equation}
-  \Pi_c=\{\pi:(c,\pi,+)\text{ is an end}\}\cup\{\pi-1:(c,\pi,-)\text{ is an end}\},
-\end{equation}
-over all $a\in\tilde{\mathcal{A}}_N\cup\tilde{\mathcal{A}}_I$. A $+$ end at $\pi$ is the head of
-the segment that ends at $\pi$. A $-$ end at $\pi$ is the tail of the segment that starts at
-$\pi$.
-
-\paragraph{Initial segments.}
-Every segment edge of $\mathcal{B}^{\star}$ becomes a segment, a 1-based closed interval of its
-chromosome. Segments must not overlap. A cut point outside every run of contiguous segments,
-which arises from an adjacency end on an isolated node, gets a zero-length anchor, so that it
-is flanked like the end of a region.
-
-\paragraph{Flanks.}
-RCK's balance constraint lets a copy enter or leave the graph only at a telomere position.
-So that the chromosomal copies under an amplicon can do so, every run of contiguous segments
-(touching runs and anchors merged) gets background \emph{flank} segments. The first run on a chromosome gets a flank of $\Delta_{\mathrm{fl}}$\,bp on its left,
-    and the last run one on its right. Flanks carry their clones' copy numbers like any other segment.
-
-% -----------------------------------------------------------------------------
-\subsubsection{The diploid interval adjacency graph}
+\paragraph{The DIAG.}
 \label{sec:diag-def}
+Following RCK~\cite{aganezov_reconstruction_2020}, the DIAG $D=(V,E)$ has one copy $j_H$ of every
+segment $j$ on each haplotype $H\in\{A,B\}$, whose tail and head are the extremities $j^-_H$ and
+$j^+_H$. Its edge set $E=E_S\cup E_R\cup E_N$ consists of
+\begin{align*}
+  E_S&=\{\{j^-_H,j^+_H\}\},\qquad
+  E_R=\{\{j^+_H,(j+1)^-_H\}: j,\ j+1\ \text{contiguous on the reference}\},\\
+  E_N&=\bigcup_{a\in\tilde{\mathcal{A}}_N}\big\{\{j^{\sigma}_H,k^{\sigma'}_{H'}\} : H,H'\in\{A,B\}\big\}
+  \quad\text{for } a=\{j^{\sigma},k^{\sigma'}\},
+\end{align*}
+the segment edges, the reference adjacencies, which always join two copies on the same
+haplotype, and the four labelled versions $AA$, $AB$, $BA$ and $BB$ of every observed novel
+adjacency. The telomere positions $T\subseteq V$ are the extremities with no contiguous neighbouring
+segment on the reference; after flanking, these are the outer ends of the flank segments.
 
-The DIAG $D=\mathcal{G}(G_0,\tilde{\mathcal{A}}_N)=(V,E)$~\cite{aganezov_reconstruction_2020},
-where $G_0$ denotes the reference genome, has one copy $j_H$ of every segment on each
-haplotype $H\in\{A,B\}$. The tail of $j_H$, at $\underline p_j$, is the extremity $j^-_H$, and
-its head, at $\overline p_j$, is $j^+_H$. Then
-\begin{align}
-  V&=\{j^{\sigma}_H : j\in[J],\ \sigma\in\{-,+\},\ H\in\{A,B\}\},\\
-  E_S&=\{\{j^-_H,j^+_H\} : j\in[J],\ H\in\{A,B\}\},\\
-  E_R&=\{\{j^+_H,(j+1)^-_H\} : j\in[J-1],\ c_j=c_{j+1},\ \overline p_j+1=\underline p_{j+1},\ H\in\{A,B\}\},\\
-  E_N&=\bigcup_{a\in\tilde{\mathcal{A}}_N}h(a),\qquad
-  h(\{j^{\sigma},k^{\sigma'}\})=\big\{\{j^{\sigma}_H,k^{\sigma'}_{H'}\} : H,H'\in\{A,B\}\big\},
-\end{align}
-and $E=E_S\cup E_R\cup E_N$. In these definitions:
-\begin{itemize}
-  \item $E_S$ are the segment edges.
-  \item $E_R$ are the reference adjacencies $\mathcal{A}(G_0)$, restricted to consecutive
-    segments that are contiguous on the reference. They always join two copies on the same
-    haplotype.
-  \item $E_N$ are the labelled novel adjacencies. An adjacency end $(c,\pi,+)$ is the head
-    $j^+$ of the segment with $c_j=c$ and $\overline p_j=\pi$, and an end $(c,\pi,-)$ is the
-    tail $j^-$ of the segment with $\underline p_j=\pi$. Both segments exist because of the
-    cut points.
-  \item Each unlabeled novel adjacency $a$ contributes its four labelled versions $h(a)$, the
-    haplotype labellings $AA$, $AB$, $BA$ and $BB$.
-\end{itemize}
-
-\paragraph{Imputed adjacencies.}
-The imputed adjacencies give $E_I=\bigcup_{a\in\tilde{\mathcal{A}}_I}h(a)$. They are kept
-separate from $\tilde{\mathcal{A}}_N$ because they are not SV calls: RCK's utilization
-constraint, that at least a fraction of $\tilde{\mathcal{A}}_N$ must be used, would otherwise
-force most of them into the solution. RCK-ecDNA adds $E_I$ to $E$ only when asked to, and then
-charges a penalty for each imputed adjacency used.
-
-\paragraph{Telomere positions.}
-The telomere positions $T\subseteq V$ are the extremities at which an inferred karyotype may
-have a copy-number excess, that is, where a linear chromosome may end:
-\begin{equation}
-  T=\{j^-_H:\ \nexists\,k,\ c_k=c_j,\ \overline p_k=\underline p_j-1\}\ \cup\
-    \{j^+_H:\ \nexists\,k,\ c_k=c_j,\ \underline p_k=\overline p_j+1\},\qquad H\in\{A,B\}.
-\end{equation}
-After flanking, $T$ consists of the outer ends of the flank segments, including those around
-long gaps. A copy of a chromosome under the amplicon therefore enters and leaves $D$ through a
-flank, while an ecDNA cycle needs no telomere.
-
-% -----------------------------------------------------------------------------
-\subsubsection{Per-clone copy numbers in the observed phase frame}
+\paragraph{Per-clone copy numbers.}
 \label{sec:diag-cn}
+For each tumor clone $m$, HATCHet provides the copy numbers of both haplotypes and the clone's
+proportion $u_m$ of the cells. Each DIAG segment takes the copy numbers of the profile segment that
+overlaps it most. In our simulations, the true per-clone allele-specific copy numbers and clone
+proportions were used in place of HATCHet's estimates. Because these true copy numbers would reveal
+the phase that RCK has to infer, each phase block is first re-expressed in the A/B frame supported
+by the observed SNP counts, chosen by a binomial likelihood ratio (Supplementary
+Section~\ref{sec:supp-diag}). The resulting $(\hat c_{m,j},\check c_{m,j})$ are phased
+consistently within each block and across clones, but their orientation between blocks is
+unknown. Because RCK's default upper bound of 10 copies would cap a high-copy ecDNA, every
+inferred segment copy number is bounded by
+$\bar c=\max\big(10,\ 2\max_{m,j}\max(\hat c_{m,j},\check c_{m,j})\big)$.
 
-\paragraph{Clone profiles.}
-RCK's uses the distance between its inferred haplotype-specific copy numbers and
-per-clone allele-specific copy numbers from an upstream
-caller~\cite{aganezov_reconstruction_2020}. We take these from HATCHet~\cite{zaccaria_accurate_2020}. For each tumor clone $m\in[M]$, HATCHet gives the copy numbers of the two haplotypes on
-    its own segments and the clone's proportion $u_m$ of the cells.
-The normal clone, $m=0$, has one copy of each haplotype and proportion $u_0$, with
-    $\sum_{m=0}^{M}u_m=1$.
-Each DIAG segment $j$ takes the copy numbers $(c^A_{m,j},c^B_{m,j})$ of the profile
-    segment that overlaps it most, or of the nearest one if none overlaps.
-The normal clone is used for the phase frame below and then dropped, because RCK
-    models tumor clones only. The simulated data replicates the outputs of HATCHet to provide the true per-clone allele-specific copy numbers, with every
-clone's ecDNA copies included, and the true clone cell fractions.
-
-\paragraph{Observed phase frame.}
-The true-frame copy numbers from the simulated data would reveal the phase that RCK has to infer. However, a copy-number caller
-reads the observed SNP counts, whose A/B orientation flips independently in every phase block,
-so we re-express each phase block in the frame the observed counts support. The expected bulk
-B-allele fraction of segment $j$ in the true frame is
-\begin{equation}
-  \bar\beta_j=\operatorname{clip}\!\left(\frac{\sum_{m=0}^{M}u_m\,c^B_{m,j}}{\sum_{m=0}^{M}u_m\,(c^A_{m,j}+c^B_{m,j})},\ 10^{-3},\ 1-10^{-3}\right).
-\end{equation}
-The binomial log-likelihood ratio of block $f$'s observed counts under $\bar\beta_j$, against its
-mirror $1-\bar\beta_j$, is
-\begin{equation}
-  \mathrm{LLR}_f=\sum_{j:\,f(j)=f}\Big(b^{(1)}\big([\underline p_j,\overline p_j]\big)-a^{(1)}\big([\underline p_j,\overline p_j]\big)\Big)\,\ln\frac{\bar\beta_j}{1-\bar\beta_j}.
-\end{equation}
-The block's observed orientation is $o_f=-1$ if $\mathrm{LLR}_f<0$, and $o_f=+1$ otherwise. The
-allele-specific copy numbers given to RCK are
-\begin{equation}
-  (\hat c_{m,j},\check c_{m,j})=\begin{cases}(c^A_{m,j},c^B_{m,j}) & o_{f(j)}=+1,\\ (c^B_{m,j},c^A_{m,j}) & o_{f(j)}=-1,\end{cases}
-  \qquad m\in[M],\ j\in[J].
-\end{equation}
-In these copy numbers:
-\begin{itemize}
-  \item A block with $\mathrm{LLR}_f=0$, because its copy numbers are balanced or it holds no
-    SNPs, keeps its frame.
-  \item Neither the junction haplotags nor the true phasing is used here.
-  \item Within each block, $(\hat c_{m,j},\check c_{m,j})$ is phased consistently across
-    clones. Between blocks the orientation is unknown, and RCK's per-fragment flip has to
-    recover it.
-\end{itemize}
-
-\paragraph{Copy-number bounds.}
-Every inferred segment copy number is bounded by
-\begin{equation}
-  \bar c=\max\big(10,\ 2\max_{m,j}\max(\hat c_{m,j},\check c_{m,j})\big),
-\end{equation}
-because RCK's default upper bound of 10 would cap a high-copy ecDNA.
-
-% -----------------------------------------------------------------------------
-\subsubsection{Fragments and adjacency groups}
+\paragraph{Fragments and adjacency groups.}
 \label{sec:diag-groups}
+Segments are cut at phase-block boundaries, so each phase block that contains a segment becomes one
+of RCK's fragments, and RCK chooses one A/B flip per fragment, shared by all clones. Each long-read
+path that traverses at least two observed novel adjacencies becomes a molecule group, which states
+that its adjacencies lie on one molecule.
 
-\paragraph{Fragments.}
-Each phase block that contains a DIAG segment is one fragment, spanning its first to its last
-segment. Every segment lies in exactly one fragment. RCK chooses one A/B flip per fragment, shared by all clones.
-
-\paragraph{Molecule groups from long reads.}
-A long-read path is first clipped to $D$. A join between consecutive extremities that is a plain reference continuation, with
-    neither extremity a node of $\mathcal{B}^{\star}$, is merged into one segment traversal. Every remaining join must lie between nodes of $\mathcal{B}^{\star}$, and at least one
-    join must remain.
-Each clipped path whose joins include at least two distinct observed novel adjacencies, and no
-imputed or removed one, becomes a molecule group with support $r_w$. A molecule group states
-that its adjacencies lie on one derived molecule. RCK requires that, in some clone, at least a
-fraction $1-\mathrm{fp}$ of them be present, where $\mathrm{fp}$ is RCK's tolerance parameter.
-
-\paragraph{Labelling groups from junction haplotags.}
-RCK infers the haplotype labelling of each novel adjacency from the copy numbers alone. Each
-fragment has a free flip, and an ecDNA junction joins distant fragments that only novel
-adjacencies connect. Several combinations of flips and labellings can therefore fit the copy
-numbers equally well. For a karyotype these are equivalent answers, but they are not for the
-decomposition into molecules: nested or overlapping species route their copies differently
-under different labellings. We therefore pass the junction haplotags to RCK as
-\emph{labelling groups}, an existing input of RCK's model.
-
-First, each end $i$ of each observed adjacency $a$ gets a label from its tagged reads,
+The junction haplotags become labelling groups. RCK infers the haplotype labelling of each novel
+adjacency from copy numbers alone, but each fragment can be flipped independently and an ecDNA
+junction often joins distant fragments, so several combinations of flips and labellings fit the
+copy numbers equally well. For a karyotype these answers are equivalent, but for a decomposition
+into molecules they are not, because nested or overlapping species route their copies differently
+under different labellings. Each end $i$ of each observed adjacency $a$ is therefore labelled from
+its tagged reads,
 \begin{equation}
   h_{a,i}=\begin{cases}
     \text{unphased} & r^A_{a,i}+r^B_{a,i}<m_{\mathrm{ph}},\\
@@ -808,378 +486,114 @@ First, each end $i$ of each observed adjacency $a$ gets a label from its tagged 
   \end{cases}
   \label{eq:end-label}
 \end{equation}
-where $m_{\mathrm{ph}}$ is the minimum number of tagged reads and $\eta$ the required purity.
-Labelling each end separately keeps apart the two ends of a junction that joins the two
-haplotypes. The groups are then formed as follows:
-\begin{itemize}
-  \item Every end with $h_{a,i}\in\{A,B\}$ is placed in the phase block of the segment it lies
-    on.
-  \item For each phase block and each label, the ends of that block with that label form one
-    group if there are at least two.
-  \item RCK constrains the ends of a group to lie on one common haplotype in every clone,
-    without fixing which one.
-  \item No group spans two phase blocks, because haplotags are comparable only within a block,
-    and no group names its haplotype, because the observed A/B of a block is arbitrary.
-  \item RCK merges two labelling groups that share an extremity or whose ends sit on the two
-    sides of one reference adjacency. Such a merge could join two blocks, or an A and a B group
-    of one block. We therefore drop every group whose merged component would hold more than one
-    (block, label) pair.
-\end{itemize}
+where $m_{\mathrm{ph}}=5$ is the minimum number of tagged reads and $\eta=0.8$ the required
+purity. Labelling each end separately keeps apart the two ends of a junction that joins the two
+haplotypes. Within each phase block, the ends with the same label A or B form one labelling group
+if there are at least two. RCK then requires the ends of a group to lie on one common haplotype,
+without fixing which one. No group spans two phase blocks, because haplotags are comparable only
+within a block, and no group names its haplotype, because the observed A/B of a block is
+arbitrary. The groups therefore add no phase information that the data cannot provide.
 
 % -----------------------------------------------------------------------------
-\subsubsection{Input to the multi-clone route}
-\label{sec:diag-summary}
-
-The subgraph construction provides the following inputs for RCK-ecDNA's multi-clone route:
-\begin{enumerate}
-  \item the DIAG $D=(V,E_S\cup E_R\cup E_N)$, with segment lengths $l_j$, and the imputed
-    edges $E_I$;
-  \item the telomere positions $T\subseteq V$;
-  \item the fragments;
-  \item for every tumor clone $m\in[M]$, the copy numbers
-    $(\hat c_{m,j},\check c_{m,j})_{j\in[J]}$ in the observed frame, with bounds $[0,\bar c]$;
-  \item the clone proportions $(u_1,\dots,u_M)$;
-  \item the molecule groups and labelling groups.
-\end{enumerate}
-
-% -----------------------------------------------------------------------------
-\subsubsection{Parameters}
-\label{sec:diag-params}
-
-\begin{table}[!ht]
-\centering
-\caption{Parameters of the DIAG construction. ``Default'' is the implementation default.
-``Simulations'' is the value used for all simulated benchmarks, where it differs.}
-\label{tab:diag-params}
-\begin{tabular}{@{}p{0.14\linewidth}p{0.52\linewidth}p{0.13\linewidth}p{0.13\linewidth}@{}}
-\toprule
-Symbol & Description & Default & Simulations \\
-\midrule
-$\kappa_{\mathrm{sv}}$ & Minimum read support of a novel adjacency or path in discovery & 5 & 20 \\
-$\Delta_{\mathrm{snap}}$ & Breakpoint clustering distance & 1\,kb & \\
-$n_{\mathrm{comp}}$ & Minimum clusters per candidate amplicon & 5 & 2 \\
-$n_{\mathrm{agg}}$ & 1\,kb bins merged per depth bin & 10 & \\
-$k_{\mathrm{mad}}$, $k_{\mathrm{cn}}$ & Amplification threshold factors, Eq.~\eqref{eq:amp-threshold} & 1.5, 1.5 & \\
-$\lambda_{\mathrm{pen}}$ & Segmentation penalty scale, Eq.~\eqref{eq:binseg} & 1.0 & \\
-$\Delta_{\mathrm{tol}}$ & Snapping distance for imputed extremities & 1.5\,kb & \\
-$\Delta_{\mathrm{anc}}$ & Maximum length of an anchor adjacency & 100\,kb & \\
-$\kappa_{\mathrm{str}}$ & Read support of a structural seed & 5 & 20 \\
---- & Imputed adjacencies may seed and be kept outside the regions & yes & no \\
-$k_{\mathrm{seed}}$, $q_{\mathrm{seed}}$ & Depth-seed thresholds & 2.5, 0.15 & \\
-$\Delta_{\mathrm{buf}}$ & Padding around each seed & 25\,kb & \\
-$\Delta_{\mathrm{ext}}$ & Maximum growth along amplified runs, Eq.~\eqref{eq:grow} & 5\,Mb & \\
-$\Delta_{\mathrm{gap}}$ & Maximum gap merged between seed intervals & 1\,Mb & \\
-$\kappa_{\mathrm{jump}}$ & Read support to keep an adjacency outside the regions & 2 & 20 \\
-$n_{\mathrm{isl}}$ & Minimum nodes per connected component & 5 & \\
-$L_{\mathrm{pb}}$ & Phase-block length & 1\,Mb & \\
-$\Delta_{\mathrm{fl}}$ & Flank length & 1\,Mb & \\
-$\Delta_{\min}$ & Minimum piece length for a copy-number cut & 500\,bp & \\
-$m_{\mathrm{ph}}$, $\eta$ & End label: minimum tagged reads, purity, Eq.~\eqref{eq:end-label} & 5, 0.8 & \\
---- & Labelling groups from junction haplotags & off & on \\
---- & Source of the clone copy numbers and proportions & HATCHet & truth \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-% =============================================================================
 % RCK-ecDNA, multi-clone route. Source: RCK@yubi_CNP_ionic, docs/ecDNA.md sections 4.1, 5.1-5.2,
 % 7 and 11; docs/multiclone_plan.md; rck/core/ilp_gurobi_ecdna.py, rck/ecdna/greedy.py.
-% =============================================================================
+% -----------------------------------------------------------------------------
 \subsection{RCK-ecDNA: per-clone karyotypes and their decomposition into ecDNA}
 \label{sec:rck-ecdna}
 
-RCK-ecDNA takes the DIAG and the per-clone copy numbers of
-Section~\ref{sec:diag-construction} and answers the two questions of the Problem Statement in
-two stages.
-\begin{enumerate}
-  \item \emph{Karyotype inference} (Section~\ref{sec:mc-karyotype}). For every tumor clone, it
-    infers an integer haplotype-specific karyotype: the copy number of every segment and every
-    adjacency on each haplotype. This stage is the model of RCK~\cite{aganezov_reconstruction_2020}
-    as published.
-  \item \emph{Decomposition} (Section~\ref{sec:mc-decomposition}). It splits the karyotypes of
-    all clones into walks shared by the clones, heaviest walk first, as
-    AmpliconArchitect~\cite{deshpande_exploring_2019} and CoRAL~\cite{zhu_coral_2024} do. Each
-    walk has an integer number of copies in each clone. Closed walks are the ecDNA species, and
-    walks that end at telomere positions are chromosomal.
-\end{enumerate}
-Both stages are mixed-integer linear programs (MILPs), solved with
-Gurobi Optimizer~\cite{gurobi_manual}.
+RCK-ecDNA solves the two parts of the Problem Statement in two stages, both mixed-integer linear
+programs (MILPs) solved with Gurobi Optimizer~\cite{gurobi_manual}. Stage 1 infers an integer
+haplotype-specific karyotype for every tumor clone with the model of
+RCK~\cite{aganezov_reconstruction_2020}. Stage 2 decomposes the karyotypes of all clones jointly
+into walks shared by the clones, each with an integer number of copies in each clone. The full
+formulations and parameter values are in Supplementary Section~\ref{sec:supp-mc} and
+Supplementary Table~\ref{tab:mc-params}.
 
-% -----------------------------------------------------------------------------
 \subsubsection{Stage 1: per-clone haplotype-specific karyotypes}
 \label{sec:mc-karyotype}
 
-We use the notation of the DIAG (Section~\ref{sec:diag-def}): segments $j\in[J]$ of length
-$l_j$ in phase block $f(j)$, the copy $j_H$ of segment $j$ on haplotype $H\in\{A,B\}$, the
-extremities $V$, the edge sets $E_S$, $E_R$ and $E_N$, and the telomere positions $T$. For a
-vertex $v\in V$, $e_S(v)$ is its segment edge, $e_R(v)$ its reference-adjacency edge (if any),
-and $E_N(v)$ the labelled novel adjacencies incident to it.
-
-\paragraph{Variables.}
-For every tumor clone $m\in[M]$, the model has:
-\begin{itemize}
-  \item integer segment copy numbers $a_{m,j}=\mu_m(j_A)$ and $b_{m,j}=\mu_m(j_B)$, which form the
-    copy-number profile $(\mathbf a_m,\mathbf b_m)$ of the clone;
-  \item an integer copy number $\mu_m(e)\geq 0$ for every reference adjacency $e\in E_R$ and
-    every labelled novel adjacency $e\in E_N$;
-  \item a binary $\chi_{m,e}$ for every labelled novel adjacency $e=a^{\varphi}\in h(a)$, equal
-    to 1 when labelling $\varphi\in\{AA,AB,BA,BB\}$ of $a$ is present in clone $m$.
-\end{itemize}
-In addition, all clones share:
-\begin{itemize}
-  \item one binary flip $\varepsilon_f$ per fragment $f$ (phase block), which says whether the
-    input pair $(\hat c_{m,j},\check c_{m,j})$ is read as (A, B) or as (B, A) on the segments of
-    $f$;
-  \item the binary $\chi_{a,\varphi}=\bigvee_{m}\chi_{m,a^{\varphi}}$, equal to 1 when
-    labelling $\varphi$ of $a$ is used in some clone.
-\end{itemize}
-
-\paragraph{Objective.}
-The karyotypes should be as close as possible to the input copy numbers, after each fragment
-has chosen its flip:
+For every clone $m$, the model chooses integer copy numbers $a_{m,j}=\mu_m(j_A)$ and
+$b_{m,j}=\mu_m(j_B)$ for every segment, an integer copy number $\mu_m(e)$ for every reference and
+labelled novel adjacency, and binary indicators of which labelling of each novel adjacency is
+used. All clones share one binary flip $\varepsilon_f$ per fragment, which says whether the input
+pair $(\hat c_{m,j},\check c_{m,j})$ is read as (A, B) or as (B, A). The objective is RCK's
+distance between the karyotypes and the input copy numbers,
 \begin{equation}
   \min\ \sum_{m=1}^{M}\sum_{j=1}^{J}\lambda_j\Big(\big|a_{m,j}-d_{m,j}\big|+\big|b_{m,j}-d'_{m,j}\big|\Big),
   \label{eq:rck-objective}
 \end{equation}
-where:
-\begin{itemize}
-  \item $d_{m,j}=\varepsilon_{f(j)}\hat c_{m,j}+(1-\varepsilon_{f(j)})\check c_{m,j}$ and
-    $d'_{m,j}=(1-\varepsilon_{f(j)})\hat c_{m,j}+\varepsilon_{f(j)}\check c_{m,j}$ are the input
-    copy numbers assigned to haplotypes A and B. They are linear in $\varepsilon_f$ because the
-    inputs are constants.
-  \item $\lambda_j=\lceil (l_j-1)/10\rceil$ is a length weight. RCK's paper weights by $l_j$;
-    its program, which we follow, uses the length in units of 10\,bp.
-  \item Each absolute value is written with an integer slack variable and two inequalities.
-\end{itemize}
-This is the distance $\lVert C-\tilde C\rVert_{\mathcal F}$ of
-RCK~\cite{aganezov_reconstruction_2020}, in which every fragment takes the better of the two
-assignments of its input pair. Clone proportions $u_m$ do not appear in this stage.
+where $d_{m,j}$ and $d'_{m,j}$ are the input copy numbers assigned to haplotypes A and B under the
+flip of segment $j$'s fragment, and $\lambda_j$ is a length weight. Each fragment therefore takes
+the better of the two orientations of its input.
 
-\paragraph{Balance and telomeres.}
-At every extremity, in every clone, the copies of a segment end must continue either along
-the reference or through novel adjacencies. Copies may end only at a telomere position. With
-the excess
+At every extremity $v$ and in every clone, the copies of a segment end must continue along the
+reference or through novel adjacencies, and copies may end only at telomere positions:
 \begin{equation}
-  \mathrm{ex}_m(v)=\mu_m\big(e_S(v)\big)-\mu_m\big(e_R(v)\big)-\sum_{e\in E_N(v)}l(e)\,\mu_m(e),
-\end{equation}
-where $l(e)=2$ for a novel adjacency that joins $v$ to itself and $l(e)=1$ otherwise, RCK
-requires
-\begin{equation}
-  \mathrm{ex}_m(v)=0\quad\text{for } v\in V\setminus T,\qquad \mathrm{ex}_m(v)\geq 0\quad\text{for } v\in T.
+  \mathrm{ex}_m(v)=0\quad\text{for } v\in V\setminus T,\qquad \mathrm{ex}_m(v)\geq 0\quad\text{for } v\in T,
   \label{eq:balance}
 \end{equation}
-This makes each karyotype a balanced integer flow that could be traced out as a set of DNA
-molecules. A chromosome under the amplicon enters and leaves the DIAG through the flank
-segments at $T$, while a circle needs no telomere.
+where $\mathrm{ex}_m(v)$ is the copy number of $v$'s segment edge minus the copies of the
+adjacencies at $v$. Each karyotype is therefore a balanced integer flow that could be traced out
+as a set of DNA molecules. A chromosome under the amplicon enters and leaves the DIAG through the
+flanks, while a circle needs no telomere.
 
-\paragraph{Adjacency copy numbers and labellings.}
-Each novel adjacency $a$ has one integer $\bar\mu_m(a)\geq 1$ per clone, shared by its four
-labelled versions. A labelling carries those copies when it is present:
-$\mu_m(a^\varphi)=\chi_{m,a^\varphi}\,\bar\mu_m(a)$. The product is linearized with a big-$M$
-bound, the largest upper copy-number bound of the two segments at the ends of $a$. Labellings
-are restricted as follows:
-\begin{itemize}
-  \item \emph{One labelling per junction.} $\sum_{\varphi}\chi_{a,\varphi}\leq 1$, so each novel
-    adjacency has at most one labelling, shared by all clones.
-  \item \emph{Self-loops.} A novel adjacency that joins an extremity to itself cannot take $AB$
-    or $BA$.
-  \item \emph{Reference adjacencies} always join two copies on the same haplotype, as in the
-    definition of $E_R$.
-\end{itemize}
+As in RCK, each novel adjacency takes at most one labelling, shared by all clones, and at least a
+fraction $P=0.9$ of the observed novel adjacencies must be used, which lets up to 10\% of the SV
+calls be false positives. RCK's infinite-sites constraint on reciprocal junctions is applied, every
+molecule group must be largely present in at least one clone, and segment copy numbers are bounded
+by $\bar c$.
 
-\paragraph{Utilization.}
-Most observed novel adjacencies should be explained:
-\begin{equation}
-  \frac{1}{|\tilde{\mathcal{A}}_N|}\sum_{a\in\tilde{\mathcal{A}}_N}\sum_{\varphi}\chi_{a,\varphi}\ \geq\ P,
-  \label{eq:utilization}
-\end{equation}
-with utilization $P=0.9$, which was established by RCK \cite{aganezov_reconstruction_2020}. Rather than only allowing exactly one laeblling per
-adjacency, the modified RCK-ecDNA allows a fraction $1-P$ of the SV calls to be false positives.
+The labelling groups (Section~\ref{sec:diag-groups}) use a constraint that RCK already has: all
+ends of a group lie on one haplotype, shared by the clones. What is new is their input, the
+per-end junction haplotags. They are needed because the copy numbers often leave the labelling
+undetermined. In a simulated case with two nested ecDNA species, RCK without labelling groups
+labelled the inner species' junctions $AB$/$BA$ instead of $AA$, at the same optimal objective of
+0, and the decomposition then merged the inner species into the outer one. With the labelling
+groups, both species were recovered with exact per-clone copies.
 
-\paragraph{Reciprocal locations.}
-RCK's homologous reciprocal-extremity exclusivity, part of its infinite-sites
-assumption~\cite{aganezov_reconstruction_2020}, is applied to every reference adjacency
-$\{j^+,(j+1)^-\}$ with novel adjacencies at both of its extremities. For every pair $a$ at
-$j^+$ and $a'$ at $(j+1)^-$, the labellings that put $a$ on haplotype A and $a'$ on haplotype
-B may not both be used, and likewise with A and B swapped.
-
-\paragraph{Copy-number bounds.}
-$0\leq a_{m,j},\,b_{m,j}\leq\bar c$, with $\bar c$ from Section~\ref{sec:diag-cn}.
-
-\paragraph{Molecule groups.}
-For each molecule group $g$ (Section~\ref{sec:diag-groups}) and clone $m$, a binary
-$\zeta_{m,g}$ marks the clones that carry the group.
-\begin{itemize}
-  \item When $\zeta_{m,g}=1$, at least a fraction $1-\mathrm{fp}_M$ of the adjacencies of $g$
-    must be present in clone $m$, in any labelling, where $\mathrm{fp}_M=0.1$.
-  \item $\sum_m\zeta_{m,g}\geq 1$, so some clone carries the group.
-\end{itemize}
-
-\paragraph{Labelling groups.}
-For each labelling group $g$ (Section~\ref{sec:diag-groups}) and haplotype $H$, an indicator
-$\iota_{g,H}$ is the OR of $\chi_{a,\varphi}$ over every labelling $\varphi$ that puts one of
-the group's extremities on $H$, for every novel adjacency at that extremity. RCK requires
-$\iota_{g,A}+\iota_{g,B}\leq 1$, so all ends of the group lie on one haplotype. Because
-$\chi_{a,\varphi}$ is shared by the clones, so is that haplotype. The constraint is RCK's own;
-the new part is its input, the per-end junction haplotags. It is needed because the
-allele-specific copy numbers often leave the labelling undetermined. When a junction joins two
-fragments that nothing else ties together, several combinations of fragment flips and
-labellings fit Eq.~\eqref{eq:rck-objective} equally well. For RCK's goal, a copy-number
-karyotype, these solutions are equivalent. For a decomposition into molecules they are not.
-For example, in a simulated case with two nested ecDNA species, RCK without labelling groups
-labelled the inner species' junctions $AB$/$BA$ instead of $AA$, at the same optimal
-objective, 0. The decomposition then merged the inner species into the outer one. With the
-labelling groups, both species were recovered with exact per-clone copies.
-
-% -----------------------------------------------------------------------------
 \subsubsection{Stage 2: heaviest-first decomposition into walks}
 \label{sec:mc-decomposition}
 
 Splitting a flow into the fewest weighted paths or cycles is NP-hard in
-general~\cite{vatinlen_simple_2008}. Like AmpliconArchitect~\cite{deshpande_exploring_2019}, and
-like CoRAL in its greedy mode~\cite{zhu_coral_2024}, we therefore extract the heaviest walk,
-subtract it, and repeat. Each round solves a MILP for a single walk. RCK-ecDNA decomposes
-the karyotypes of all clones at once, into walks shared by the clones with an integer copy
-number per clone.
+general~\cite{vatinlen_simple_2008}. Like AmpliconArchitect~\cite{deshpande_exploring_2019} and
+CoRAL in its greedy mode~\cite{zhu_coral_2024}, we therefore extract the heaviest walk, subtract
+it, and repeat. Unlike them, each round decomposes the karyotypes of all clones at once.
 
-\paragraph{Input: phased edges and remaining copy numbers.}
-The decomposition works on \emph{phased edges}:
-\begin{itemize}
-  \item every segment copy $j_H$;
-  \item every labelled adjacency;
-  \item a \emph{linear end} $\{v,\star\}$ for every telomere position $v\in T$ with
-    $\mathrm{ex}_m(v)>0$ in some clone, where $\star$ is a single virtual end node and the end
-    carries $\mathrm{ex}_m(v)$ copies in clone $m$.
-\end{itemize}
-The remaining copy number $\rho_m(e)$ of phased edge $e$ in clone $m$ starts at its Stage~1
-value. Only edges with $\rho_m(e)>0$ in some clone, the set $E^{+}$, enter a round.
-
-\paragraph{One round: the heaviest single walk.}
-A walk $q$ is described by integer multiplicities $x_q(e)\in\{0,\dots,\bar x\}$, the number of
-times it traverses edge $e$, and by integer copies $\psi_{q,m}\geq 0$ in each clone $m$. The
-multiplicity cap is $\bar x=3$. Writing $x(e)$ and $\psi_m$ for the walk being found, the round's
-MILP has these constraints:
-\begin{itemize}
-  \item \emph{Multiplicities.} Each multiplicity is written in binary,
-    $x(e)=\sum_{b<n_{\mathrm{bit}}}2^b\nu_{e,b}$ with $\nu_{e,b}\in\{0,1\}$ and
-    $n_{\mathrm{bit}}=\lceil\log_2(\bar x+1)\rceil$.
-  \item \emph{Support.} A binary $\xi_e$ marks the edges the walk uses, through
-    $x(e)\leq\bar x\,\xi_e$ and $\xi_e\leq x(e)$. A walk uses at least two edges,
-    $\sum_e\xi_e\geq 2$, and has at least one copy, $\sum_m\psi_m\geq 1$.
-  \item \emph{Capacity.} The walk may not use more copies than remain, in any clone:
-    \begin{equation}
-      \psi_m\,x(e)\leq\rho_m(e)\qquad\forall\,m\in[M],\ e\in E^{+}.
-      \label{eq:capacity}
-    \end{equation}
-    Each product of the integer $\psi_m\in[0,W_m]$, where $W_m=\max_e\rho_m(e)$, and a binary
-    $\nu_{e,b}$ is written exactly with linear constraints~\cite{glover_improved_1975}.
-  \item \emph{Alternation and balance.} At every vertex $v\neq\star$, the segment is traversed as
-    often as the adjacencies and linear ends at $v$ together:
-    $x\big(e_S(v)\big)=\sum_{e\text{ adjacency or linear end at }v}l(e)\,x(e)$, with $l(e)$ as in
-    Eq.~\eqref{eq:balance}. Such a multiset of edges can be walked alternating segment,
-    adjacency, segment, and so on. Because the vertices are haplotype-specific, a walk stays on
-    one haplotype along a segment and changes haplotype only through an $AB$ or $BA$ adjacency.
-  \item \emph{Ends.} A binary $t$ marks a linear walk:
-    $\sum_{e\text{ linear end}}x(e)=2t$. A walk is therefore either closed (a cycle, $t=0$) or
-    has exactly two ends, both at telomere positions (a path, $t=1$).
-  \item \emph{Connectivity.} Balance alone allows the support to fall apart into several closed
-    walks. Whenever an integer solution's support has components $C_1,\dots,C_c$ with $c>1$, we
-    add, for every ordered pair $(C_i,C_k)$, the subtour-elimination
-    cut~\cite{dantzig_solution_1954}
-    \begin{equation}
-      \sum_{e\in\delta(C_i)}\xi_e\ \geq\ \xi_{e_i}+\xi_{e_k}-1,
-    \end{equation}
-    where $\delta(C_i)$ is the set of edges of $E^{+}$ with exactly one endpoint in $C_i$, and
-    $e_i\in C_i$, $e_k\in C_k$. The cuts are added lazily, only for components that a solution
-    actually has. The virtual end node is an ordinary node here, so a path is one connected
-    open walk.
-\end{itemize}
-
-\paragraph{Objective: determine the heaviest walk.}
-The round is solved in two steps, to optimality.
-\begin{enumerate}
-  \item \emph{Most copies.} Maximize $\sum_m\psi_m$, the walk's total copies over the clones.
-    This is AmpliconArchitect's rule~\cite{deshpande_exploring_2019}.
-
-This rule was set first in the objective, which differs from CoRAL, which ranks walks by length-weighted copy number alone. This modification was made because the input DIAG for RCK-ecDNA
-    has 1\,Mb flank segments, which CoRAL's graphs do not, so under CoRAL's weight a chromosome
-    path through both flanks can outweigh a short ecDNA. Ranking by copies first ensures that the copies are explain by ecDNA.
-  \item \emph{Most length-weighted copies.} With $\sum_m\psi_m$ held at its optimum, maximize
-    \begin{equation}
-      \sum_{m}\psi_m\sum_{j,H}l_j\,x(j_H)\ +\ B\sum_{g}z_g\ -\ \epsilon\sum_{e}x(e).
-      \label{eq:greedy-objective}
-    \end{equation}
-\end{enumerate}
-The three terms of Eq.~\eqref{eq:greedy-objective} are:
-\begin{itemize}
-  \item The first term is CoRAL's length-weighted copy number~\cite{zhu_coral_2024}, in bp,
-    summed over the clones.
-  \item The second term is CoRAL's long-read bonus. A binary $z_g$ may be 1 only when the walk
-    uses every adjacency of a molecule group $g$ that no earlier walk has satisfied. The bonus
-    per group is $B=\max\big(\alpha\,\lVert\rho\rVert_L/n_{\mathrm{unsat}},\,1\big)$, where
-    $\lVert\rho\rVert_L=\sum_m\sum_{j,H}l_j\,\rho_m(j_H)$ is the remaining length-weighted copy
-    number, $n_{\mathrm{unsat}}$ is the number of unsatisfied groups, and $\alpha=0.01$.
-  \item The third term is a tie-break, with $\epsilon=1/(\bar x\,|E^{+}|+1)$. All traversals
-    together cost less than one bp-copy, so among equally heavy walks the one with fewer
-    traversals wins, without overriding any difference in weight.
-\end{itemize}
-
-\paragraph{Subtraction and stopping.}
-A cycle whose multiplicities share a factor $g>1$ is stored as the cycle traversed once, with
-$g\,\psi_m$ copies in each clone. The walk is then subtracted from every clone,
-$\rho_m(e)\leftarrow\rho_m(e)-\psi_{q,m}\,x_q(e)$, and the groups it satisfied are removed. The
-loop stops when nothing is left because each karyotype is an exact balanced
-    integer flow, a round finds no walk, or 50 walks have been taken.
-When nothing is left, the walks reproduce every karyotype exactly,
+Each round solves a MILP for a single walk $q$, described by its integer multiplicity $x(e)$ on
+every edge and its integer copies $\psi_m$ in every clone. The remaining copy number $\rho_m(e)$ of
+each edge starts at its Stage 1 value, and the walk may not use more copies than remain in any
+clone:
 \begin{equation}
-  \mu_m(e)=\sum_{s}\psi_{s,m}\,x_s(e)+\sum_{p}\psi_{p,m}\,x_p(e)\qquad\forall\,m\in[M],\ e,
+  \psi_m\,x(e)\leq\rho_m(e)\qquad\forall\,m\in[M],\ e.
+  \label{eq:capacity}
 \end{equation}
-where $s$ runs over the cycles and $p$ over the paths.
+At every extremity, the walk traverses the segment as often as the adjacencies, so it alternates
+between segments and adjacencies. Because the extremities are haplotype-specific, a walk stays on
+one haplotype along a segment and changes haplotype only through an $AB$ or $BA$ adjacency. A walk
+is either closed, a cycle, or has exactly two ends, both at telomere positions, a path. It must
+also be connected, which is enforced with lazily added subtour-elimination
+cuts~\cite{dantzig_solution_1954}.
 
-\paragraph{Calls and reported quantities.}
-\emph{Cycles} are the candidate ecDNA species $s\in[S]$ and linear \emph{paths} are chromosomal only and are therefore not reported as ecDNA.
-For each species $s$ we report:
-\begin{itemize}
-  \item its allele-specific profile, $a_{s,j}=x_s(j_A)$ and $b_{s,j}=x_s(j_B)$;
-  \item its copies $\psi_{s,m}$ in each clone, and its share of each clone's ecDNA,
-    $\psi_{s,m}/\sum_{s'}\psi_{s',m}$;
-  \item its cell-average copies $v_s=\sum_m u_m\,\psi_{s,m}$, and its bulk proportion
-    $v_s/\sum_{s'}v_{s'}$. This is the only place the clone proportions $u_m$ are used.
-\end{itemize}
+The heaviest walk is found in two steps. The first maximizes the walk's total copies over the
+clones, $\sum_m\psi_m$, which is AmpliconArchitect's
+rule~\cite{deshpande_exploring_2019}. With that total fixed, the second maximizes CoRAL's
+length-weighted copy number~\cite{zhu_coral_2024},
+\begin{equation}
+  \sum_{m}\psi_m\sum_{j,H}l_j\,x(j_H)\ +\ B\sum_{g}z_g,
+  \label{eq:greedy-objective}
+\end{equation}
+where the second term is CoRAL's bonus for every molecule group $g$ the walk fully contains. We
+rank by copies first, unlike CoRAL, because our DIAG contains 1\,Mb flank segments that CoRAL's
+graphs do not, and under length weighting alone a chromosomal path through both flanks could
+outweigh a short ecDNA.
 
-Each walk's multiset of edges is written as an ordered alternating walk by
-Hierholzer's algorithm for Euler circuits~\cite{hierholzer_moglichkeit_1873}, adapted so that
-segments and adjacencies alternate.
-
-% -----------------------------------------------------------------------------
-\subsubsection{Parameters}
-\label{sec:mc-params}
-
-Table~\ref{tab:mc-params} lists the parameters of both stages. All are the implementation's
-defaults, and all were used unchanged in our experiments.
-
-\begin{table}[!ht]
-\centering
-\caption{Parameters of RCK-ecDNA's multi-clone route, all at their defaults in our experiments.}
-\label{tab:mc-params}
-\begin{tabular}{@{}p{0.14\linewidth}p{0.62\linewidth}p{0.16\linewidth}@{}}
-\toprule
-Symbol & Description & Value \\
-\midrule
-$\lambda_j$ & Length weight in Eq.~\eqref{eq:rck-objective} & $\lceil (l_j-1)/10\rceil$ \\
-$P$ & Utilization of observed novel adjacencies, Eq.~\eqref{eq:utilization} & 0.9 \\
-$\mathrm{fp}_M$ & Fraction of a molecule group's adjacencies that may be absent & 0.1 \\
-$\bar x$ & Maximum multiplicity of an edge in a walk & 3 \\
-$\alpha$ & Long-read bonus factor, Eq.~\eqref{eq:greedy-objective} & 0.01 \\
---- & Maximum number of walks & 50 \\
---- & Low-weight threshold, share of the heaviest cycle's $v_s$ & 0.10 \\
---- & Minimum cell-average copies for an ecDNA call & 2 \\
---- & Maximum orderings listed per walk & 20 \\
---- & Gurobi relative gap: Stage 1; Stage 2 & $10^{-4}$; 0 \\
---- & Time limit per MILP in the benchmarks & 60\,s \\
-\bottomrule
-\end{tabular}
-\end{table}
+The walk is then subtracted from every clone, $\rho_m(e)\leftarrow\rho_m(e)-\psi_{m}\,x(e)$, and the
+next round begins. The loop stops when nothing remains, when a round finds no walk, or after 50
+walks. When nothing remains, the walks reproduce every karyotype exactly. Cycles are the ecDNA
+species, and paths, which end at telomere positions, are chromosomal and are not reported as ecDNA.
+For each species we report its allele-specific profile, its copies $\psi_{s,m}$ in every clone, its
+share of each clone's ecDNA, its cell-average copies $v_s=\sum_m u_m\,\psi_{s,m}$, and its share
+$v_s/\sum_{s'}v_{s'}$ of the sample's ecDNA. This is the only place the clone proportions are used.
 
 % =============================================================================
 % Evaluation. Sources: amplicon-allele-analysis@yubi_CNP_ionic simulations/README.md (sections 2-5),
@@ -1190,279 +604,156 @@ $\alpha$ & Long-read bonus factor, Eq.~\eqref{eq:greedy-objective} & 0.01 \\
 \subsection{Evaluation}
 \label{sec:evaluation}
 
-We evaluated the multi-clone route of RCK-ecDNA on simulated tumors, for which the true ecDNA
-species, their copies in every clone and their haplotypes are known. This section describes how
-the tumors were simulated (Section~\ref{sec:eval-sim}), the benchmark and its three classes of
-cases (Section~\ref{sec:eval-bench}), the inputs given to each method and the methods compared
-(Section~\ref{sec:eval-methods}), and the metrics (Section~\ref{sec:eval-metrics}).
+We evaluated the multi-clone route of RCK-ecDNA, RCK MC, on simulated tumors, for which the true
+ecDNA species, their copies in every clone and their haplotypes are known.
 
-% -----------------------------------------------------------------------------
 \subsubsection{Simulation of tumors with ecDNA}
 \label{sec:eval-sim}
 
-The tumors were simulated with the allele- and clone-specific ecDNA simulator written by
-Runpeng Luo~\cite{luo_amplicon_allele_analysis}. Each run generates one ground truth and emits
-observations at the level of read counts: the depth, phased SNP allele count, structural-variant
-and junction-read files that the DIAG construction of Section~\ref{sec:diag-construction} reads. It also writes truth files in RCK's and AmpliconArchitect's
-formats. The generative model has five steps:
-\begin{enumerate}
-  \item \emph{Germline.} Heterozygous SNPs are placed on a 1\,kb grid with an observed phasing
-    whose 1\,Mb phase blocks are oriented independently at random.
-  \item \emph{Clones.} A clone tree is drawn from a uniform random Pr\"ufer sequence, as in
-    MASCoTE~\cite{zaccaria_accurate_2020}, and haplotype-resolved copy-number aberrations and
-    rearrangements accumulate along its branches under an infinite-sites
-    rule~\cite{aganezov_reconstruction_2020}.
-  \item \emph{ecDNA.} Each species $s$ is built as a circular, haplotype-labelled walk with the
-    procedure of ecSimulator, the simulator of CoRAL's benchmarks~\cite{zhu_coral_2024}:
-    genomic intervals, breakpoints, and repeated deletions, duplications, inversions,
-    translocations and fold-backs.
-  \item \emph{Mixture.} The tumor sample mixes the normal clone and $M$ tumor clones with
-    proportions $u_0,\dots,u_M$. Species $s$ has $\psi_{s,m}=c_s\,w_{s,m}$ expected copies per
-    cell of clone $m$, where the clone weights $w_{s,m}$ spread it over the clones and $c_s$ sets
-    its drawn cell-average copy number $v_s=\sum_m u_m\,\psi_{s,m}$.
-  \item \emph{Counts.} The bulk copy number of every bin, junction and read path determines
-    negative-binomial bin depths with a spatially correlated bias, beta-binomial allele counts
-    in the observed phasing, and Poisson junction, reference and long-read path counts for long
-    reads (mean length 15\,kb, N50 20\,kb, $5\times10^{6}$ reads).
-\end{enumerate}
+The tumors were simulated with the allele- and clone-specific ecDNA simulator written by Runpeng
+Luo~\cite{luo_amplicon_allele_analysis}. It draws heterozygous SNPs with an observed phasing whose
+1\,Mb phase blocks are oriented independently at random, a clone tree with haplotype-resolved
+copy-number aberrations and rearrangements, as in MASCoTE~\cite{zaccaria_accurate_2020}, and
+circular, haplotype-labelled ecDNA species built with the procedure of ecSimulator, the simulator
+of CoRAL's benchmarks~\cite{zhu_coral_2024}. The sample mixes a normal clone and $M$ tumor clones
+with proportions $u_0,\dots,u_M$, and species $s$ has $\psi_{s,m}=c_s\,w_{s,m}$ expected copies per
+cell of clone $m$, where the clone weights $w_{s,m}$ spread it over the clones. The simulator then
+emits read-count observations: bin depths, phased SNP allele counts, junction and reference read
+counts, and long-read paths (mean read length 15\,kb, N50 20\,kb, $5\times10^{6}$ reads), which the
+graph construction of Section~\ref{sec:diag-construction} reads.
 
-For this work, we extended the simulator with the additional features to examine specific traits in ecDNA. These features were integrated into a benchmark of the following cases:
-\begin{itemize}
-  \item \emph{Nested species.} Every species after the first draws its intervals inside the
-    first species' intervals and then its own breakpoints and rearrangements. This replicate the instances of nested
-    ecDNA described by Decoil~\cite{giurgiu_reconstructing_2024}.
-  \item \emph{Allelic siblings.} ecDNA siblings share the same gene loci but have different haplotypes for some of the genes. It models different subclones amplifying opposite
-    alleles of one region, as observed for chromosomal copy-number
-    aberrations~\cite{zaccaria_characterizing_2021,wu_integrative_2021}.
-  \item \emph{Per-species clone weights} $w_{s,m}$. Each species may have its own clone weight so that two species can be concentrated in different clones.
-\end{itemize}
-In addition, all per-clone copy numbers were converted into \emph{integer per-clone copy numbers}. Each $\psi_{s,m}>0$ is rounded to a positive integer
-    before the counts are drawn. This enables them to be accurately used in the downstream RCK-ecDNA pipeline.
+For this work, we extended the simulator with four features. Nested species draw their intervals
+inside those of the first species, replicating the nested ecDNA described by
+Decoil~\cite{giurgiu_reconstructing_2024}. Allelic siblings are species that share loci but carry
+opposite haplotypes on some of them, modelling different subclones that amplify opposite alleles
+of one region, as observed for chromosomal copy-number
+aberrations~\cite{zaccaria_characterizing_2021,wu_integrative_2021}. Per-species clone weights let
+two species be concentrated in different clones. Finally, every per-clone copy number
+$\psi_{s,m}>0$ is rounded to a positive integer before the counts are drawn, so that the truth is
+an integer karyotype, as RCK-ecDNA assumes.
 
-% -----------------------------------------------------------------------------
 \subsubsection{Benchmark}
 \label{sec:eval-bench}
 
-The benchmark has 36 cases in three classes of 12: \emph{discrete}, \emph{nested} and
-\emph{sibling}. All results are reported over the whole benchmark and per class.
+The benchmark has 36 cases in three classes of 12: discrete, nested and sibling. All cases share
+one germline, one clone tree, one set of clone copy-number profiles and one set of clone
+proportions, with $M=2$ tumor clones, $u_0=0.2$, $u_1\approx 0.50$ and $u_2\approx 0.30$, so that
+differences between cases come from the ecDNA alone. Unless stated otherwise, every species has
+clone weights $w_{s,m}=(1,0.5)$. The sizes, copy numbers and breakpoint counts of the species are
+drawn from distributions fitted to 2,963 human ecDNA records in
+AmpliconRepository~\cite{ampliconrepository} (Supplementary Section~\ref{sec:supp-sim}).
 
-\paragraph{Shared background.}
-All cases share one germline, one clone tree, one set of clone copy-number profiles and one set
-of clone proportions. There are $M=2$ tumor clones, with $u_0=0.2$ for the normal clone, $u_1\approx 0.50$ and
-    $u_2\approx 0.30$. ecDNA clone weights $w_{s,m}=(1,0.5)$ unless stated otherwise, so every species has
-    about twice as many copies per cell in clone 1 as in clone 2. Only the ecDNA differs between cases. This keeps differences between cases attributable to
-the ecDNA rather than to the background karyotype.
+The discrete and nested classes vary the number of species, $S\in\{1,2,4\}$, with four cases for
+each class and $S$. In discrete cases, the species share no reference base, so each is a separate
+amplicon. In nested cases with $S\in\{2,4\}$, every species after the first is nested in the
+first.
 
-\paragraph{ecDNA settings from AmpliconRepository.}
-The ecDNA settings of each case are drawn from its random seed, with distributions fitted to
-summary statistics of 2,963 human ecDNA records in AmpliconRepository~\cite{ampliconrepository},
-classified by AmpliconClassifier 2.0.1. This enforces a ratio of maximum to median segment copy number of at most 2 in 87\% of ecDNAs, and at
-    most 3 in 96\%.
-Also in accordance with the summary statistics, each species' size is lognormal with median 1\,Mb and $\sigma=1.3$,
-    truncated to $[0.3,3]$\,Mb. The outer species of a nested case is truncated to
-    $[0.6,3]$\,Mb, and each nested species takes a uniform fraction 0.3--0.7 of the outer
-    species' size.
-In addition, each species' cell-average copy number is lognormal with median 8 and
-    $\sigma=1.2$, truncated to $[4,60]$. The species of one case are redrawn until the
-    largest is at most 8 times the smallest.
-Each species has one or two genomic intervals in
-    discrete cases, two or three in nested cases. It has between 2 and
-    $\min(n_{\max},\lceil\text{size}/150\,\mathrm{kb}\rceil)$ breakpoints, uniformly, with
-    $n_{\max}=8$ in discrete and 10 in nested cases.
-
-\paragraph{Discrete and nested classes: species number and nesting.}
-These two classes vary the number of species, $S\in\{1,2,4\}$, and whether the species nest.
+In the sibling class, each case has an outer species and a nested allelic sibling of it, and is
+otherwise like a nested case with $S=2$. These cases are nested by construction but form their
+own class, so that the three classes stay balanced and the allele-specific design can be reported
+separately. Three scenarios, with four cases each, vary the sibling's haplotype and clone weights:
 \begin{itemize}
-  \item \emph{Discrete.} The species share no reference base, so each is a separate amplicon, and
-    no segment is traversed more than twice. There are no fold-backs.
-  \item \emph{Nested.} With $S\in\{2,4\}$, every species after the first is nested in the first,
-    with at most three traversals per segment.
+  \item Opposite allele, mirrored weights: the sibling is on the opposite haplotype on every shared
+    interval, with clone weights $(1,0.25)$ for the outer species and $(0.25,1)$ for the sibling,
+    so each clone is dominated by a different allele.
+  \item Opposite allele, shared weights: the control, with the same haplotypes but weights
+    $(1,0.5)$ for both species, so the clones' copy numbers carry no mirrored allelic signal.
+  \item Mixed alleles, mirrored weights: the sibling is on the opposite haplotype on some shared
+    intervals and on the same haplotype on others.
 \end{itemize}
-Four cases were accepted for each class and $S$, so each class has 12 cases.
+In each scenario, two cases reuse no breakpoint and two reuse a breakpoint within one species.
 
-\paragraph{Sibling class: allelic siblings.}
-Each case has two species, an outer species and a nested allelic sibling of it. Everything
-else is as in the nested class with $S=2$. These cases are nested by construction, but they form
-their own class so that the three classes stay balanced and the allele-specific design can be
-reported separately. Three scenarios vary the sibling's haplotype relative to
-the outer species and its distribution over the clones:
-\begin{itemize}
-  \item \emph{Opposite, mirrored.} The sibling is on the opposite haplotype on every shared
-    interval. The clone weights are $(1,0.25)$ for the outer species and $(0.25,1)$ for the
-    sibling, so each clone is dominated by a different allele.
-  \item \emph{Opposite, shared.} This is the control. The haplotypes are as above, but both
-    species have the shared weights $(1,0.5)$. The clones' copy numbers then carry no mirrored
-    allelic signal.
-  \item \emph{Mixed, mirrored.} The sibling is on the opposite haplotype on some shared intervals
-    and on the same haplotype on others (at least one of each), with mirrored weights.
-\end{itemize}
-Each scenario has two \emph{clean} cases, with no breakpoint reused at all, and two
-\emph{reuse} cases, in which a breakpoint is reused within one species by its rearrangements.
-With four cases per scenario, the class has 12 cases.
-
-% -----------------------------------------------------------------------------
 \subsubsection{Compared methods}
 \label{sec:eval-methods}
 
-\emph{CoRAL} 3.1.1~\cite{zhu_coral_2024} and \emph{CE}, CycleExtractor 1.0.0~\cite{faizrahnemoon_cycleextractor_2026} were run as \emph{decomposition-only} baselines using the haplotype-blind breakpoint graph constructed in this project. These graphs were converted to match the input graph format for each method, such as the inclusion of long read paths and 10\,kb flanking segments.
+CoRAL 3.1.1~\cite{zhu_coral_2024} and CE, Cycle-Extractor
+1.0.0~\cite{faizrahnemoon_cycleextractor_2026}, were run as decomposition-only baselines on the
+haplotype-blind breakpoint graph built in this project, converted to each method's input format
+with the long-read paths and 10\,kb flanking segments. Both return closed cycles and also linear
+walks, paths that start and end at the boundary of the graph. CoRAL describes its cycles as the
+potential ecDNA species and its walks as linearly amplified or rearranged
+segments~\cite{zhu_coral_2024}, CE extracts walks only after no cycle
+remains~\cite{faizrahnemoon_cycleextractor_2026}, and both papers benchmark cycles against cyclic
+truth. We therefore score CoRAL and CE on their cycles only. In three cases CoRAL returned no
+cycle, so its answer there contains no ecDNA (recall 0, precision undefined).
 
-Both baselines return closed cycles and also \emph{linear walks}, paths that start and end at the
-boundary of the graph. CoRAL describes its cycles as the potential ecDNA species and its walks as
-linearly amplified or rearranged segments~\cite{zhu_coral_2024}, and CE extracts walks only after
-no cycle remains~\cite{faizrahnemoon_cycleextractor_2026}. Both papers benchmark cycles against
-cyclic truth. We therefore score CoRAL and CE on their cycles only: their linear walks are dropped
-before scoring and are not counted as ecDNA. In three cases CoRAL returned no cycle, so its answer
-there contains no ecDNA (recall 0, precision undefined).
-
-% -----------------------------------------------------------------------------
 \subsubsection{Metrics}
 \label{sec:eval-metrics}
 
-\paragraph{Overlap and matching.}
+\paragraph{Matching.}
 For a truth species $s$ and an inferred species $q$, the base-pair Jaccard
 index~\cite{jaccard_distribution_1912}, counted with multiplicity, is
 \begin{equation}
   J_{\mathrm{seg}}(s,q)=\frac{O(s,q)}{|s|+|q|-O(s,q)},\qquad
-  O(s,q)=\sum_x\min\big(\#_s(x),\#_q(x)\big).
+  O(s,q)=\sum_x\min\big(\#_s(x),\#_q(x)\big),
 \end{equation}
-It has two versions:
-\begin{itemize}
-  \item the \emph{haplotype-blind} version ignores haplotypes;
-  \item the \emph{phased} version counts a base as shared only when it lies on the same
-    haplotype in both walks.
-\end{itemize}
-Truth and inferred species are matched one to one by the greedy heuristic for maximum-weight
-bipartite matching~\cite{avis_survey_1983}. All pairs are sorted by Jaccard index, and a pair
-is accepted unless either species is already matched or the index is 0. The phased index is
-used for answers with haplotypes (RCK MC), and the haplotype-blind index for answers without
-them (CoRAL, CE). A truth species left unmatched is \emph{missed}, and an inferred species left
-unmatched is \emph{false}. One-to-one matching follows the GA4GH benchmarking
-framework~\cite{krusche_best_2019}. CoRAL's own scoring instead lets one reconstructed cycle
-serve several truth cycles.
+where $\#_s(x)$ is the number of times $s$ traverses base $x$. The haplotype-blind version ignores
+haplotypes, and the phased version counts a base as shared only when it lies on the same haplotype
+in both walks. Truth and inferred species are matched one to one by the greedy heuristic for
+maximum-weight bipartite matching~\cite{avis_survey_1983}, as in the GA4GH benchmarking
+framework~\cite{krusche_best_2019}, using the phased index for RCK MC and the haplotype-blind index
+for CoRAL and CE. A truth species left unmatched is missed, and an inferred species left unmatched
+is false.
 
 \paragraph{Structure.}
-For each truth species we report:
-\begin{itemize}
-  \item the largest $J_{\mathrm{seg}}$ over the answer's species, haplotype-blind and phased;
-  \item $J_{\mathrm{adj}}$, the Jaccard index of the two species' sets of novel adjacencies
-    matched within $\Delta_{\mathrm{match}}$ (with their labellings in the phased version),
-    again the largest over the answer's species;
-  \item whether it is reconstructed \emph{exactly}: some species of the answer has the same
-    segments in the same cyclic order and orientation, up to rotation and reversal, with every
-    breakpoint within 100\,bp, ignoring haplotypes. This is the exact-reconstruction criterion
-    of AmpliconArchitect's and CoRAL's benchmarks~\cite{deshpande_exploring_2019,zhu_coral_2024}.
-\end{itemize}
-The \emph{exact-cycle rate} is the number of exactly reconstructed truth species divided by the
-number of truth species, both summed over cases. $J_{\mathrm{seg}}$ is sensitive to which
-sequence is recovered, and $J_{\mathrm{adj}}$ to which junctions are joined into one molecule.
-A walk that merges two species, or a species split into two walks, lowers both.
+For each truth species, we report the largest $J_{\mathrm{seg}}$ over the answer's species and
+$J_{\mathrm{adj}}$, the largest Jaccard index between its set of novel adjacencies and that of an
+inferred species. A truth species is reconstructed exactly when some inferred species has the same
+segments in the same cyclic order and orientation, up to rotation and reversal, with every
+breakpoint within 100\,bp, the criterion of AmpliconArchitect's and CoRAL's
+benchmarks~\cite{deshpande_exploring_2019,zhu_coral_2024}. The exact-cycle rate is the number of
+exactly reconstructed truth species divided by the number of truth species, both summed over
+cases. Species detection is summarized by $F_1$, which counts a truth species as detected when its
+match is exact and so charges merges and splits as whole errors (Supplementary
+Section~\ref{sec:supp-metrics}).
 
-\paragraph{Species detection.}
-A truth species counts as \emph{detected} when its haplotype-blind match is an exact
-reconstruction. With $\mathrm{TP}$ the number of detected truth species,
+\paragraph{ecDNA copy number and proportions.}
+With $t(x)=\sum_{s}v^{\ast}_s\,\#_s(x)$ and $c(x)=\sum_{q}v_q\,\#_q(x)$ the true and inferred ecDNA
+copy numbers of reference base $x$,
 \begin{equation}
-  \text{precision}=\frac{\mathrm{TP}}{|\mathcal Q|},\qquad
-  \text{recall}=\frac{\mathrm{TP}}{|\mathcal S^{\ast}|},\qquad
-  F_1=\frac{2\,\mathrm{TP}}{|\mathcal S^{\ast}|+|\mathcal Q|}.
-\end{equation}
-Unlike the Jaccard indices, $F_1$ charges a merge (one walk carrying two molecules) and a split
-(one molecule reported as several walks) as whole errors. For example, a single walk carrying
-both of two truth species gives $F_1=0$.
-
-\paragraph{ecDNA copy number.}
-Over every reference base $x$, the truth and inferred ecDNA copy numbers are
-$t(x)=\sum_{s\in\mathcal S^{\ast}}v^{\ast}_s\,\#_s(x)$ and $c(x)=\sum_{q\in\mathcal Q}v_q\,\#_q(x)$,
-haplotype-blind. Then
-\begin{equation}
-  \begin{gathered}
   \text{CN recall}=\frac{\sum_x\min\big(c(x),t(x)\big)}{\sum_x t(x)},\qquad
-  \text{CN precision}=\frac{\sum_x\min\big(c(x),t(x)\big)}{\sum_x c(x)},\\[4pt]
-  \text{mass ratio}=\frac{\sum_x c(x)}{\sum_x t(x)}.
-  \end{gathered}
+  \text{CN precision}=\frac{\sum_x\min\big(c(x),t(x)\big)}{\sum_x c(x)}.
 \end{equation}
-Recall and precision measure how much of the true ecDNA copy number the answer explains, and
-how much of the answer is true ecDNA, without requiring the species to be split correctly. A
-mass ratio above 1 means that the answer reports non-ecDNA sequence as ecDNA.
-
-\paragraph{Species abundance and proportions.}
-For every matched pair $(s,q)$, the relative error of the species' cell-average copies is
-$|v_q-v^{\ast}_s|/v^{\ast}_s$. Each species' share of the ecDNA copies is
-$p^{\ast}_s=v^{\ast}_s/\sum_{s'}v^{\ast}_{s'}$ in the truth and
-$p_q=v_q/\sum_{q'\in\mathcal Q}v_{q'}$ in the answer. With truth and inferred species matched one
-to one by haplotype-blind Jaccard, the total-variation distance
+They measure how much of the true ecDNA copy number an answer explains and how much of the answer
+is true ecDNA, without requiring the species to be split correctly. For matched species we report
+the relative error of the cell-average copies, $|v_q-v^{\ast}_s|/v^{\ast}_s$. With
+$p^{\ast}_s=v^{\ast}_s/\sum_{s'}v^{\ast}_{s'}$ and $p_q=v_q/\sum_{q'}v_{q'}$ each species' share of
+the ecDNA copies in the truth and in the answer, the total-variation distance
 \begin{equation}
   \mathrm{TV}=\frac12\Big(\sum_{s\text{ matched to }q}|p_q-p^{\ast}_s|+\sum_{s\text{ unmatched}}p^{\ast}_s+\sum_{q\text{ unmatched}}p_q\Big)\in[0,1]
 \end{equation}
-is 0 for a perfect answer, and it counts a missed or false species by its whole share.
-
-\paragraph{Per-clone copies.}
-For RCK MC, each truth species is paired with its matched species $q$, and for every clone $m$
-we compare $\psi_{q,m}$ with the truth $\psi^{\ast}_{s,m}$ (taken as 0 for a missed species). We
-report the number of exact pairs and the mean absolute error. These scores exist only for RCK
-MC, because no other method reports per-clone copies.
+is 0 for a perfect answer and counts a missed or false species by its whole share.
 
 \paragraph{Phasing within phase blocks.}
-Without phase information between blocks, no method can tie the A/B labels of neighbouring
-phase blocks together (Section~\ref{sec:diag-cn}). Absolute haplotype scores would charge that
-arbitrary choice. RCK's evaluation likewise scores haplotypes ``up to haplotype
-symmetries''~\cite{aganezov_reconstruction_2020}. Every haplotype-specific score is therefore
-computed \emph{within} phase blocks:
-\begin{enumerate}
-  \item Truth and inferred species are paired by haplotype-blind Jaccard.
-  \item In each phase block, the inferred haplotypes are swapped when the swap increases their
-    base-pair overlap with the truth, summed over all pairs. There is one swap per block,
-    shared by all species, so a phase error \emph{between} two species in one block still
-    counts.
-  \item The haplotype-specific scores, and RCK MC's missed and false counts, are recomputed on the
-    relabelled answer.
-\end{enumerate}
-Because the swap is chosen to agree with the truth, this is favourable by construction. We
-therefore also report absolute counts.
+No method can tie together the A/B labels of neighbouring phase blocks
+(Section~\ref{sec:diag-cn}), and RCK's own evaluation scores haplotypes up to this
+symmetry~\cite{aganezov_reconstruction_2020}. Every haplotype-specific score is therefore computed
+within phase blocks: in each block, the inferred haplotypes are swapped when this increases their
+base-pair overlap with the truth, summed over all species, and the scores are recomputed. The swap
+is shared by all species in a block, so a phase error between two species still counts. Because
+the swap is chosen to agree with the truth, this is favourable by construction, and we also report
+counts with absolute A/B labels.
 
-% -----------------------------------------------------------------------------
 \subsubsection{Allele-specific analyses}
 \label{sec:eval-allele}
 
-The analyses below ask whether the alleles of the ecDNA are recovered, and whether that needs an
-allele-aware decomposition. They are all scored within phase blocks.
+The allele-specific copy-number recall is the phased version of CN recall, computed separately for
+haplotypes A and B, and the ecDNA BAF error is the mean absolute difference between the inferred and true
+B-allele fractions of the ecDNA, averaged over the true ecDNA bases (Supplementary
+Section~\ref{sec:supp-metrics}). All are scored within phase blocks.
 
-\paragraph{Allele-specific ecDNA copy numbers.}
-For each haplotype $H\in\{A,B\}$ and reference base $x$, the truth and inferred ecDNA copy numbers
-are $t_H(x)=\sum_s v^{\ast}_s\,\#_{s,H}(x)$ and $c_H(x)=\sum_q v_q\,\#_{q,H}(x)$, where $\#_{X,H}(x)$
-counts traversals of $x$ on haplotype $H$. Copies on unphased steps, $c_U(x)$, count as wrong.
-With $t=t_A+t_B$ and $c=c_A+c_B+c_U$, we report:
-\begin{itemize}
-  \item \emph{allele CN recall} $\sum_x[\min(c_A,t_A)+\min(c_B,t_B)]/\sum_x t$, the phased version
-    of CN recall, and the corresponding \emph{allele CN precision}, divided by $\sum_x c$;
-  \item the \emph{allele CN error}, the mean over truth bases of $|c_A-t_A|+|c_B-t_B|$, in copies;
-  \item the \emph{ecDNA BAF error}, the mean over truth bases of $|c_B/(c_A+c_B)-t_B/t|$;
-  \item the share of truth bases with $t_A\neq t_B$ on which the major allele is right.
-\end{itemize}
-Within phase blocks, A and B of the answer may be swapped once per block, keeping the swap with
-the lower allele error.
+To test whether alleles could simply be assigned after a haplotype-blind decomposition, and to
+score CoRAL and CE, which report no haplotypes, every answer was also phased afterwards. Each
+reference segment receives one haplotype, shared by every cycle that traverses it, chosen by one of
+two rules. The BAF rule takes the major allele of the segment's observed allele-specific copy
+number, which is what a user of a haplotype-blind method with phased SNPs could do. The oracle rule
+takes the major allele of the segment's true ecDNA copies. No method has this information, so it is
+an upper bound for any rule that gives one allele per segment. As a control, both rules were also
+applied to RCK MC's own structures with its haplotypes removed. If even the oracle rule loses
+accuracy on these structures, alleles must be assigned inside the decomposition.
 
-\paragraph{Post-hoc phasing baselines.}
-CoRAL and CE report no haplotypes. To score them on allele-specific metrics, and to test whether
-alleles could simply be assigned after a haplotype-blind decomposition, each answer was phased
-afterwards. Every reference segment gets one haplotype, shared by every cycle and traversal,
-chosen by one of two rules:
-\begin{itemize}
-  \item \emph{BAF rule}: the major allele of the segment's observed allele-specific copy number,
-    estimated from read depth and phased SNP counts before any decomposition. This is what a
-    user of a haplotype-blind method with phased SNPs could do.
-  \item \emph{Oracle rule}: the major allele of the segment's \emph{true} ecDNA copies. No method
-    has this information. It is the best that any rule giving one allele per segment can do, so it
-    is an upper bound for post-hoc phasing.
-\end{itemize}
-A segment a rule cannot call takes the haplotype of the nearest called step of the same cycle.
-As a control, both rules were also applied to RCK MC's own structures with its haplotypes
-removed. This separates what RCK MC gains from its structures from what it gains from phasing
-inside the decomposition: if even the oracle rule on RCK MC's structures loses accuracy, alleles
-must be assigned inside the decomposition.
-
-\paragraph{RCK-style evaluation.}
-We also evaluated RCK using the same metrics created in the original RCK publication by
-Aganezov and Raphael~\cite{aganezov_reconstruction_2020}. These include quantifying \emph{haplotype-specific novel adjacencies}, \emph{allele-specific copy-number distance}, \emph{generalized infinite-sites violations}, \emph{extremity reuse}, \emph{homologous}, and \emph{homologous-reciprocals}.
+Finally, we also scored all methods with the metrics of the original RCK
+publication~\cite{aganezov_reconstruction_2020} (Supplementary Section~\ref{sec:supp-metrics}).
 
 % =============================================================================
 % Results. Numbers from RCK@yubi_CNP_ionic results/bench_IW_combined/ (make_combined_figures.py:
@@ -1650,7 +941,7 @@ every score, and the BAF rule lost only junction-level detail ($J_{\mathrm{adj}}
 
 \paragraph{Both alleles amplified.}
 The other half of the cases have ecDNA bases on which both alleles are amplified. Here post-hoc phasing failed, for RCK MC's structures, CoRAL and CE. RCK MC's allele CN recall fell from 0.98 with its own haplotypes to 0.82 when its
-    structures were phased afterwards. The ecDNA BAF error grew from 0.01 to 0.13 The phased $J_{\mathrm{adj}}$ fell from 0.89 to 0.46--0.52, and the phased exact-cycle
+    structures were phased afterwards. The ecDNA BAF error grew from 0.01 to 0.13. The phased $J_{\mathrm{adj}}$ fell from 0.89 to 0.46--0.52, and the phased exact-cycle
     rate from 0.77 to 0.23--0.30.
 Therefore, a single allele per segment cannot describe two species on opposite alleles of one locus.
 CoRAL and CE, phased with the BAF rule, reached allele CN recall 0.63 and 0.77, respectively, which are below RCK MC's
@@ -1884,14 +1175,640 @@ larger cases with more species, more clones and a sweep over depth and purity, w
 limitations above.
 
 % =============================================================================
+% Supplementary Methods: details moved from the Implementation section (Section 4).
+% =============================================================================
 \FloatBarrier
 \clearpage
 \appendix
-\section{Supplementary figures and tables}
 \setcounter{figure}{0}
 \setcounter{table}{0}
 \renewcommand{\thefigure}{S\arabic{figure}}
 \renewcommand{\thetable}{S\arabic{table}}
+\section{Supplementary Methods}
+\label{sec:supp-methods}
+
+This appendix gives the details of the graph construction (Section~\ref{sec:supp-diag}), the two
+optimization stages of RCK-ecDNA (Section~\ref{sec:supp-mc}), the simulated benchmark
+(Section~\ref{sec:supp-sim}) and the additional metrics (Section~\ref{sec:supp-metrics})
+summarized in Section~\ref{sec:implementation}.
+
+\subsection{Graph construction}
+\label{sec:supp-diag}
+
+\paragraph{Observations.}
+We index samples by $p$, with $p=0$ for the matched normal and $p=1$ for the tumor sample, so that
+$y^{(p)}_i$ is the read depth of sample $p$ in 1\,kb bin $i$. Phase blocks have a fixed length
+$L_{\mathrm{pb}}$ in the simulations: block $f$ of chromosome $c$ covers positions
+$(kL_{\mathrm{pb}},(k+1)L_{\mathrm{pb}}]$ for some integer $k$. Each breakend $x\in\mathcal X$ has a
+chromosome $c_x$, a position $\pi_x$, and $r^{\mathrm{ref}}_x$ reads that continue along the
+reference across it. Each novel adjacency joins two ends $(c,\pi,\sigma)$ and
+$(c',\pi',\sigma')$. The side
+    $\sigma\in\{-,+\}$ is $+$ for the head (right end) of the sequence to the left of a
+    breakpoint and $-$ for the tail (left end) of the sequence to its right.
+Long-read paths are optional, because long reads are not always available for real tumors.
+
+\subsubsection{Discovery of candidate amplicons}
+\label{sec:diag-discovery}
+
+Discovery finds groups of breakpoints that belong together and the chromosomes they lie on.
+\begin{enumerate}
+  \item Links. We keep the novel adjacencies with $r_a\geq\kappa_{\mathrm{sv}}$, where
+    $\kappa_{\mathrm{sv}}$ is a minimum read support. This is because we only want to include the adjacencies that are significantly supported by the data to ensure that they exist. Each adjacency links the positions of two
+    breakends. Each long-read path with $r_w\geq\kappa_{\mathrm{sv}}$ adds a link between every
+    pair of consecutive, distinct extremities on it. This can group longer stretches of DNA together for more accurate reconstruction.
+  \item Clusters. On each chromosome, the linked positions are sorted and clustered
+    greedily. A position starts a new cluster when it lies more than $\Delta_{\mathrm{snap}}$\,bp
+    after the first position of the current cluster, so the two breakends of one junction
+    fall into one cluster.
+  \item Candidate amplicons. In the undirected graph with one vertex per cluster and an
+    edge between every two clusters joined by a link, each connected component with at least
+    $n_{\mathrm{comp}}$ clusters is a candidate amplicon. Its chromosomes are the
+    target chromosomes.
+\end{enumerate}
+We build one breakpoint graph on the union of the target chromosomes of all candidate
+amplicons.
+
+% -----------------------------------------------------------------------------
+\subsubsection{Breakpoint graph construction}
+\label{sec:diag-graph}
+
+\paragraph{Depth signal and amplification threshold.}
+On each target chromosome $c$, every $n_{\mathrm{agg}}$ consecutive 1\,kb bins of tumor depth
+$y^{(1)}_i$ are merged into one bin by a length-weighted mean, with missing bins counted as
+depth 0. This is a safe way to reduce the resolution of the graph to reduce the search complexity while still retaining read depth information. This gives the depths $y_{c,1},\dots,y_{c,\nu_c}$ of the $\nu_c$ merged bins of $c$.
+A bin is considered \textit{amplified} when its depth exceeds
+\begin{equation}
+  \tau_c=\min\!\Big(\tilde y_c+k_{\mathrm{mad}}\cdot 1.4826\,\mathrm{MAD}_c,\;k_{\mathrm{cn}}\,\tilde y_c\Big),
+  \label{eq:amp-threshold}
+\end{equation}
+where:
+\begin{itemize}
+  \item $\tilde y_c$ and $\mathrm{MAD}_c$ are the median and the median absolute deviation of
+    $y_{c,1},\dots,y_{c,\nu_c}$;
+  \item $1.4826\,\mathrm{MAD}_c$ is a robust estimate of the standard
+    deviation~\cite{rousseeuw_alternatives_1993};
+  \item $k_{\mathrm{mad}}$ and $k_{\mathrm{cn}}$ are multipliers.
+\end{itemize}
+
+\paragraph{Depth segmentation.}
+Each chromosome's depth vector is cut into a set $\Omega_c$ of contiguous depth intervals
+$\omega$ by greedy binary segmentation with an $\ell_2$
+cost~\cite{scott_cluster_1974,truong_selective_2020}. At each step the split with the largest
+decrease in cost is made, and splitting stops when that decrease falls below $\Lambda_c$. This
+approximately minimizes
+\begin{equation}
+  \sum_{\omega\in\Omega_c}\sum_{i\in\omega}\big(y_{c,i}-\bar y_\omega\big)^2+\Lambda_c\big(|\Omega_c|-1\big),
+  \qquad
+  \Lambda_c=\widehat{\mathrm{Var}}(y_c)\,\ln\nu_c\cdot\lambda_{\mathrm{pen}},
+  \label{eq:binseg}
+\end{equation}
+where:
+\begin{itemize}
+  \item $\bar y_\omega$ is the mean depth of interval $\omega$;
+  \item $\widehat{\mathrm{Var}}(y_c)$ is the variance of the chromosome's bins;
+  \item $\lambda_{\mathrm{pen}}$ scales a penalty of BIC type~\cite{yao_estimating_1988}.
+\end{itemize}
+A depth interval is considered amplified when $\bar y_\omega>\tau_c$. Depth intervals are used
+only to propose breakpoints that the SV caller did not report. They are not the segments of
+the DIAG.
+
+\paragraph{Imputed extremities.}
+Each end of an amplified depth interval $\omega$ (the start of its first bin and the end of
+its last bin) is snapped, in this order:
+\begin{enumerate}
+  \item to the observed extremity on $c$ nearest to it, if within $\Delta_{\mathrm{tol}}$\,bp;
+  \item otherwise, to an imputed extremity already created on $c$ within
+    $\Delta_{\mathrm{tol}}$\,bp;
+  \item otherwise, to a new imputed extremity at that position.
+\end{enumerate}
+We write $\mathcal{X}_I$ for the set of imputed extremities, and $x_\omega$ and $x'_\omega$
+for the extremities at the start and the end of $\omega$. An imputed extremity has
+$r^{\mathrm{ref}}_x=0$, because there were no observations from GRIDSS to substantiate this extremity.
+
+\paragraph{Imputed adjacencies.}
+For each amplified depth interval $\omega$, up to three candidate novel adjacencies are
+proposed. They stand for junctions that the SV caller may have missed. We write
+$\tilde{\mathcal{A}}_I$ for this set. In the notation of the breakpoint graph below, they are:
+\begin{itemize}
+  \item intra: $\{x'^{+}_\omega,x^{-}_\omega\}$, a candidate circularizing junction, with
+    weight $\bar y_\omega$;
+  \item inter: $\{x'^{+}_\omega,x^{-}_{\omega'}\}$, where $\omega'$ is the next amplified
+    interval on $c$, with weight $(\bar y_\omega+\bar y_{\omega'})/2$;
+  \item anchor: $\{x^{-}_\omega,z^{+}\}$, where $z$ is the observed extremity nearest to
+    $x_\omega$, if within $\Delta_{\mathrm{anc}}$\,bp, with weight $\bar y_\omega/2$.
+\end{itemize}
+The weight of an imputed adjacency is a depth, not a read count, because there were no observations from GRIDSS to substantiate this adjacency. Imputed adjacencies are kept
+apart from $\tilde{\mathcal{A}}_N$ throughout.
+
+\paragraph{The breakpoint graph.}
+The breakpoint graph $\mathcal{B}$ is built from every observed and imputed extremity on the
+target chromosomes, not only those near a candidate amplicon. This is because ecDNA can connect many distant regions of the genome, so the graph must appropriately span this spread. Trimming removes the rest of the genome that isn't potentially part of ecDNA.
+\begin{itemize}
+  \item Nodes. Each extremity $x$ gives two nodes: $x^{+}$, the head of the sequence to
+    its left, and $x^{-}$, the tail of the sequence to its right. Two boundary nodes close each
+    chromosome, one at position 0 and one at the end of its last bin. These boundary nodes represent the telomeres of the chromosome.
+  \item Edges. $\mathcal{B}$ is a multigraph with four kinds of edges $e$, each with a
+    weight $w(e)$, listed below.
+\end{itemize}
+The four kinds of edges are:
+\begin{enumerate}
+  \item \textbf{Segment edges.} Extremities are sorted by position along each chromosome, and
+    every consecutive pair $x_k$, $x_{k+1}$ is joined by $\{x^{-}_k,x^{+}_{k+1}\}$. Its weight is
+    the mean depth of the merged bins that overlap the interval between them.
+  \item \textbf{Reference-adjacency edges} $\{x^{+},x^{-}\}$, with weight $r^{\mathrm{ref}}_x$. This edge has no length and represents the point where one segment ends and the next one starts, connected as in the normal reference genome.
+  \item \textbf{Novel-adjacency edges.} Each $a\in\tilde{\mathcal{A}}_N$ with both ends on
+    target chromosomes joins the nodes of its two ends, $x^{\sigma}$ and $x'^{\sigma'}$. Its
+    weight is $r_a$. This edge joins two segment ends that aren't neighbours in the reference genome.
+  \item \textbf{Imputed-adjacency edges}, one for each $a\in\tilde{\mathcal{A}}_I$, with the
+    depth weight defined above.
+\end{enumerate}
+When the SV caller reports the two sides of one breakpoint as two extremities, a segment edge
+of length at most 1\,bp joins them. We keep these phantom segments.
+
+% -----------------------------------------------------------------------------
+\subsubsection{Seeds, candidate regions and trimming}
+\label{sec:diag-trim}
+
+\paragraph{Seeds.}
+Let $\delta_v$, the depth of node $v$, be the largest weight among its segment and
+reference-adjacency edges. Its robust $z$-score and one-sided $p$-value over all nodes of
+$\mathcal{B}$ are
+\begin{equation}
+  Z_v=\frac{\delta_v-\operatorname{median}_{v'}\delta_{v'}}{\max\!\big(1.4826\,\mathrm{MAD}_{v'}(\delta_{v'}),\,10^{-6}\big)},
+  \qquad q_v=1-\Phi(Z_v),
+\end{equation}
+where $\Phi$ is the standard normal CDF. There are two kinds of seed nodes:
+\begin{itemize}
+  \item Structural seeds: both nodes of every novel-adjacency edge with
+    $w(e)\geq\kappa_{\mathrm{str}}$. In all experiments only observed adjacencies may seed.
+    The weight of an imputed adjacency is a depth, so letting imputed adjacencies seed would
+    make every amplified interval seed itself, ordinary copy-number gains included.
+  \item Depth seeds: nodes with
+    $\delta_v\geq k_{\mathrm{seed}}\operatorname{median}_{v'}\delta_{v'}$ and
+    $q_v<q_{\mathrm{seed}}$.
+\end{itemize}
+
+\paragraph{Candidate regions.}
+Every seed node $v$, at position $\pi_v$, gets the interval
+$[\pi_v-\Delta_{\mathrm{buf}},\,\pi_v+\Delta_{\mathrm{buf}}]$. Structural seeds then grow along
+amplified runs. An amplified run $Q$ on chromosome $c$ is a maximal sequence of consecutive segment
+    edges of $\mathcal{B}$, each with $w(e)>\tau_c$. It therefore covers contiguous reference
+    sequence. We write $[\underline e,\overline e]$ for the genomic span of segment edge $e$. A run touches a seed interval $[\underline\iota,\overline\iota]$ when its first edge
+    starts at or before $\overline\iota$ and its last edge ends at or after $\underline\iota$.
+
+For every run $Q$ that touches it, the interval grows to
+\begin{equation}
+  \begin{aligned}
+  \overline\iota'&=\max\!\Big(\overline\iota,\ \max\{\overline e: e\in Q,\ \overline\iota<\overline e\leq\overline\iota+\Delta_{\mathrm{ext}}\}+\Delta_{\mathrm{buf}}\Big),\\
+  \underline\iota'&=\min\!\Big(\underline\iota,\ \min\{\underline e: e\in Q,\ \underline\iota-\Delta_{\mathrm{ext}}\leq\underline e<\underline\iota\}-\Delta_{\mathrm{buf}}\Big),
+  \end{aligned}
+  \label{eq:grow}
+\end{equation}
+where:
+\begin{itemize}
+  \item $\Delta_{\mathrm{ext}}$ limits the growth;
+  \item a term is omitted when its set is empty;
+  \item the furthest result over all touching runs is kept.
+\end{itemize}
+Growth recovers amplified sequence far from every junction end. Depth seeds rarely recover
+it, because most nodes lie inside amplicons and the median node depth is therefore itself
+close to the amplified depth. On each chromosome, the intervals are then sorted, and an
+interval is merged into the previous one when it starts at most $\Delta_{\mathrm{gap}}$\,bp after
+the previous one ends. The merged intervals that contain a structural seed are the
+candidate regions.
+
+\paragraph{Trimming.}
+A node is a candidate when its position lies in a candidate region of its chromosome. The
+trimmed subgraph $\mathcal{B}^{\star}$ keeps:
+\begin{enumerate}
+  \item every edge whose two nodes are both candidates;
+  \item every novel-adjacency edge with $w(e)\geq\kappa_{\mathrm{jump}}$, even when it leaves the
+    candidate regions. As for seeds, all experiments restrict this rule to observed
+    adjacencies.
+\end{enumerate}
+It then drops every connected component with fewer than $n_{\mathrm{isl}}$ nodes, which is the minimum threshold of nodes required to be included in the subgraph. The nodes of
+$\mathcal{B}^{\star}$ are the endpoints of the kept edges. Because segment edges join
+consecutive extremities, a kept segment edge may span a gap between two candidate regions when
+no extremity lies in the gap.
+
+% -----------------------------------------------------------------------------
+\subsubsection{DIAG segments}
+\label{sec:diag-segments}
+
+\paragraph{Novel adjacencies.}
+$\tilde{\mathcal{A}}_N$ and $\tilde{\mathcal{A}}_I$ are restricted to the observed and imputed
+adjacency edges of $\mathcal{B}^{\star}$. Every adjacency end defines a cut point, a position at which a segment must end. On
+chromosome $c$, the cut points are
+\begin{equation}
+  \Pi_c=\{\pi:(c,\pi,+)\text{ is an end}\}\cup\{\pi-1:(c,\pi,-)\text{ is an end}\},
+\end{equation}
+over all $a\in\tilde{\mathcal{A}}_N\cup\tilde{\mathcal{A}}_I$. A $+$ end at $\pi$ is the head of
+the segment that ends at $\pi$. A $-$ end at $\pi$ is the tail of the segment that starts at
+$\pi$.
+
+\paragraph{Initial segments.}
+Every segment edge of $\mathcal{B}^{\star}$ becomes a segment, a 1-based closed interval of its
+chromosome. Segments must not overlap. A cut point outside every run of contiguous segments,
+which arises from an adjacency end on an isolated node, gets a zero-length anchor, so that it
+is flanked like the end of a region.
+
+\paragraph{Flanks.}
+RCK's balance constraint lets a copy enter or leave the graph only at a telomere position.
+So that the chromosomal copies under an amplicon can do so, every run of contiguous segments
+(touching runs and anchors merged) gets background flank segments. The first run on a chromosome gets a flank of $\Delta_{\mathrm{fl}}$\,bp on its left,
+    and the last run one on its right. Flanks carry their clones' copy numbers like any other segment.
+
+% -----------------------------------------------------------------------------
+\subsubsection{Imputed adjacencies and telomere positions}
+
+\paragraph{Imputed adjacencies.}
+The imputed adjacencies give $E_I=\bigcup_{a\in\tilde{\mathcal{A}}_I}h(a)$. They are kept
+separate from $\tilde{\mathcal{A}}_N$ because they are not SV calls: RCK's utilization
+constraint, that at least a fraction of $\tilde{\mathcal{A}}_N$ must be used, would otherwise
+force most of them into the solution. RCK-ecDNA adds $E_I$ to $E$ only when asked to, and then
+charges a penalty for each imputed adjacency used.
+
+In the experiments reported here, imputed adjacencies were not added to the DIAG.
+
+\paragraph{Telomere positions.}
+The telomere positions $T\subseteq V$ are the extremities at which an inferred karyotype may
+have a copy-number excess, that is, where a linear chromosome may end:
+\begin{equation}
+  T=\{j^-_H:\ \nexists\,k,\ c_k=c_j,\ \overline p_k=\underline p_j-1\}\ \cup\
+    \{j^+_H:\ \nexists\,k,\ c_k=c_j,\ \underline p_k=\overline p_j+1\},\qquad H\in\{A,B\}.
+\end{equation}
+After flanking, $T$ consists of the outer ends of the flank segments, including those around
+long gaps. A copy of a chromosome under the amplicon therefore enters and leaves $D$ through a
+flank, while an ecDNA cycle needs no telomere.
+
+% -----------------------------------------------------------------------------
+\subsubsection{Observed phase frame and adjacency groups}
+
+\paragraph{Observed phase frame.}
+The true-frame copy numbers from the simulated data would reveal the phase that RCK has to infer. However, a copy-number caller
+reads the observed SNP counts, whose A/B orientation flips independently in every phase block,
+so we re-express each phase block in the frame the observed counts support. The expected bulk
+B-allele fraction of segment $j$ in the true frame is
+\begin{equation}
+  \bar\beta_j=\operatorname{clip}\!\left(\frac{\sum_{m=0}^{M}u_m\,c^B_{m,j}}{\sum_{m=0}^{M}u_m\,(c^A_{m,j}+c^B_{m,j})},\ 10^{-3},\ 1-10^{-3}\right).
+\end{equation}
+The binomial log-likelihood ratio of block $f$'s observed counts under $\bar\beta_j$, against its
+mirror $1-\bar\beta_j$, is
+\begin{equation}
+  \mathrm{LLR}_f=\sum_{j:\,f(j)=f}\Big(b^{(1)}\big([\underline p_j,\overline p_j]\big)-a^{(1)}\big([\underline p_j,\overline p_j]\big)\Big)\,\ln\frac{\bar\beta_j}{1-\bar\beta_j}.
+\end{equation}
+The block's observed orientation is $o_f=-1$ if $\mathrm{LLR}_f<0$, and $o_f=+1$ otherwise. The
+allele-specific copy numbers given to RCK are
+\begin{equation}
+  (\hat c_{m,j},\check c_{m,j})=\begin{cases}(c^A_{m,j},c^B_{m,j}) & o_{f(j)}=+1,\\ (c^B_{m,j},c^A_{m,j}) & o_{f(j)}=-1,\end{cases}
+  \qquad m\in[M],\ j\in[J].
+\end{equation}
+In these copy numbers:
+\begin{itemize}
+  \item A block with $\mathrm{LLR}_f=0$, because its copy numbers are balanced or it holds no
+    SNPs, keeps its frame.
+  \item Neither the junction haplotags nor the true phasing is used here.
+  \item Within each block, $(\hat c_{m,j},\check c_{m,j})$ is phased consistently across
+    clones. Between blocks the orientation is unknown, and RCK's per-fragment flip has to
+    recover it.
+\end{itemize}
+
+\paragraph{Molecule groups from long reads.}
+A long-read path is first clipped to $D$. A join between consecutive extremities that is a plain reference continuation, with
+    neither extremity a node of $\mathcal{B}^{\star}$, is merged into one segment traversal. Every remaining join must lie between nodes of $\mathcal{B}^{\star}$, and at least one
+    join must remain.
+Each clipped path whose joins include at least two distinct observed novel adjacencies, and no
+imputed or removed one, becomes a molecule group with support $r_w$. A molecule group states
+that its adjacencies lie on one derived molecule. RCK requires that, in some clone, at least a
+fraction $1-\mathrm{fp}$ of them be present, where $\mathrm{fp}$ is RCK's tolerance parameter.
+
+\paragraph{Merging of labelling groups.}
+\begin{itemize}
+  \item RCK merges two labelling groups that share an extremity or whose ends sit on the two
+    sides of one reference adjacency. Such a merge could join two blocks, or an A and a B group
+    of one block. We therefore drop every group whose merged component would hold more than one
+    (block, label) pair.
+\end{itemize}
+
+\begin{table}[!ht]
+\centering
+\caption{Parameters of the DIAG construction. ``Default'' is the implementation default.
+``Simulations'' is the value used for all simulated benchmarks, where it differs.}
+\label{tab:diag-params}
+\begin{tabular}{@{}p{0.14\linewidth}p{0.52\linewidth}p{0.13\linewidth}p{0.13\linewidth}@{}}
+\toprule
+Symbol & Description & Default & Simulations \\
+\midrule
+$\kappa_{\mathrm{sv}}$ & Minimum read support of a novel adjacency or path in discovery & 5 & 20 \\
+$\Delta_{\mathrm{snap}}$ & Breakpoint clustering distance & 1\,kb & \\
+$n_{\mathrm{comp}}$ & Minimum clusters per candidate amplicon & 5 & 2 \\
+$n_{\mathrm{agg}}$ & 1\,kb bins merged per depth bin & 10 & \\
+$k_{\mathrm{mad}}$, $k_{\mathrm{cn}}$ & Amplification threshold factors, Eq.~\eqref{eq:amp-threshold} & 1.5, 1.5 & \\
+$\lambda_{\mathrm{pen}}$ & Segmentation penalty scale, Eq.~\eqref{eq:binseg} & 1.0 & \\
+$\Delta_{\mathrm{tol}}$ & Snapping distance for imputed extremities & 1.5\,kb & \\
+$\Delta_{\mathrm{anc}}$ & Maximum length of an anchor adjacency & 100\,kb & \\
+$\kappa_{\mathrm{str}}$ & Read support of a structural seed & 5 & 20 \\
+--- & Imputed adjacencies may seed and be kept outside the regions & yes & no \\
+$k_{\mathrm{seed}}$, $q_{\mathrm{seed}}$ & Depth-seed thresholds & 2.5, 0.15 & \\
+$\Delta_{\mathrm{buf}}$ & Padding around each seed & 25\,kb & \\
+$\Delta_{\mathrm{ext}}$ & Maximum growth along amplified runs, Eq.~\eqref{eq:grow} & 5\,Mb & \\
+$\Delta_{\mathrm{gap}}$ & Maximum gap merged between seed intervals & 1\,Mb & \\
+$\kappa_{\mathrm{jump}}$ & Read support to keep an adjacency outside the regions & 2 & 20 \\
+$n_{\mathrm{isl}}$ & Minimum nodes per connected component & 5 & \\
+$L_{\mathrm{pb}}$ & Phase-block length & 1\,Mb & \\
+$\Delta_{\mathrm{fl}}$ & Flank length & 1\,Mb & \\
+$\Delta_{\min}$ & Minimum piece length for a copy-number cut & 500\,bp & \\
+$m_{\mathrm{ph}}$, $\eta$ & End label: minimum tagged reads, purity, Eq.~\eqref{eq:end-label} & 5, 0.8 & \\
+--- & Labelling groups from junction haplotags & off & on \\
+--- & Source of the clone copy numbers and proportions & HATCHet & truth \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{RCK-ecDNA optimization}
+\label{sec:supp-mc}
+
+\subsubsection{Stage 1}
+
+We use the notation of the DIAG: segments $j\in[J]$ of length $l_j$ in phase block $f(j)$, the
+copy $j_H$ of segment $j$ on haplotype $H\in\{A,B\}$, the extremities $V$, the edge sets $E_S$,
+$E_R$ and $E_N$, and the telomere positions $T$. For a vertex $v\in V$, $e_S(v)$ is its segment
+edge, $e_R(v)$ its reference-adjacency edge (if any), and $E_N(v)$ the labelled novel adjacencies
+incident to it.
+
+\paragraph{Variables.}
+For every tumor clone $m\in[M]$, the model has:
+\begin{itemize}
+  \item integer segment copy numbers $a_{m,j}=\mu_m(j_A)$ and $b_{m,j}=\mu_m(j_B)$, which form the
+    copy-number profile $(\mathbf a_m,\mathbf b_m)$ of the clone;
+  \item an integer copy number $\mu_m(e)\geq 0$ for every reference adjacency $e\in E_R$ and
+    every labelled novel adjacency $e\in E_N$;
+  \item a binary $\chi_{m,e}$ for every labelled novel adjacency $e=a^{\varphi}\in h(a)$, equal
+    to 1 when labelling $\varphi\in\{AA,AB,BA,BB\}$ of $a$ is present in clone $m$.
+\end{itemize}
+In addition, all clones share:
+\begin{itemize}
+  \item one binary flip $\varepsilon_f$ per fragment $f$ (phase block), which says whether the
+    input pair $(\hat c_{m,j},\check c_{m,j})$ is read as (A, B) or as (B, A) on the segments of
+    $f$;
+  \item the binary $\chi_{a,\varphi}=\bigvee_{m}\chi_{m,a^{\varphi}}$, equal to 1 when
+    labelling $\varphi$ of $a$ is used in some clone.
+\end{itemize}
+
+\paragraph{Objective.}
+In Eq.~\eqref{eq:rck-objective}:
+\begin{itemize}
+  \item $d_{m,j}=\varepsilon_{f(j)}\hat c_{m,j}+(1-\varepsilon_{f(j)})\check c_{m,j}$ and
+    $d'_{m,j}=(1-\varepsilon_{f(j)})\hat c_{m,j}+\varepsilon_{f(j)}\check c_{m,j}$ are the input
+    copy numbers assigned to haplotypes A and B. They are linear in $\varepsilon_f$ because the
+    inputs are constants.
+  \item $\lambda_j=\lceil (l_j-1)/10\rceil$ is a length weight. RCK's paper weights by $l_j$;
+    its program, which we follow, uses the length in units of 10\,bp.
+  \item Each absolute value is written with an integer slack variable and two inequalities.
+\end{itemize}
+This is the distance $\lVert C-\tilde C\rVert_{\mathcal F}$ of RCK~\cite{aganezov_reconstruction_2020}. Clone proportions $u_m$ do not appear in this stage.
+
+\paragraph{Balance.}
+In Eq.~\eqref{eq:balance}, the excess of extremity $v$ in clone $m$ is
+\begin{equation*}
+  \mathrm{ex}_m(v)=\mu_m\big(e_S(v)\big)-\mu_m\big(e_R(v)\big)-\sum_{e\in E_N(v)}l(e)\,\mu_m(e),
+\end{equation*}
+where $l(e)=2$ for a novel adjacency that joins $v$ to itself and $l(e)=1$ otherwise,.
+
+\paragraph{Adjacency copy numbers and labellings.}
+Each novel adjacency $a$ has one integer $\bar\mu_m(a)\geq 1$ per clone, shared by its four
+labelled versions. A labelling carries those copies when it is present:
+$\mu_m(a^\varphi)=\chi_{m,a^\varphi}\,\bar\mu_m(a)$. The product is linearized with a big-$M$
+bound, the largest upper copy-number bound of the two segments at the ends of $a$. Labellings
+are restricted as follows:
+\begin{itemize}
+  \item One labelling per junction. $\sum_{\varphi}\chi_{a,\varphi}\leq 1$, so each novel
+    adjacency has at most one labelling, shared by all clones.
+  \item Self-loops. A novel adjacency that joins an extremity to itself cannot take $AB$
+    or $BA$.
+  \item Reference adjacencies always join two copies on the same haplotype, as in the
+    definition of $E_R$.
+\end{itemize}
+
+\paragraph{Utilization.}
+Most observed novel adjacencies should be explained:
+\begin{equation}
+  \frac{1}{|\tilde{\mathcal{A}}_N|}\sum_{a\in\tilde{\mathcal{A}}_N}\sum_{\varphi}\chi_{a,\varphi}\ \geq\ P,
+  \label{eq:utilization}
+\end{equation}
+with utilization $P=0.9$, which was established by RCK \cite{aganezov_reconstruction_2020}. Rather than only allowing exactly one labelling per
+adjacency, the modified RCK-ecDNA allows a fraction $1-P$ of the SV calls to be false positives.
+
+\paragraph{Reciprocal locations.}
+RCK's homologous reciprocal-extremity exclusivity, part of its infinite-sites
+assumption~\cite{aganezov_reconstruction_2020}, is applied to every reference adjacency
+$\{j^+,(j+1)^-\}$ with novel adjacencies at both of its extremities. For every pair $a$ at
+$j^+$ and $a'$ at $(j+1)^-$, the labellings that put $a$ on haplotype A and $a'$ on haplotype
+B may not both be used, and likewise with A and B swapped.
+
+\paragraph{Molecule groups.}
+For each molecule group $g$ (Section~\ref{sec:diag-groups}) and clone $m$, a binary
+$\zeta_{m,g}$ marks the clones that carry the group.
+\begin{itemize}
+  \item When $\zeta_{m,g}=1$, at least a fraction $1-\mathrm{fp}_M$ of the adjacencies of $g$
+    must be present in clone $m$, in any labelling, where $\mathrm{fp}_M=0.1$.
+  \item $\sum_m\zeta_{m,g}\geq 1$, so some clone carries the group.
+\end{itemize}
+
+\paragraph{Labelling groups.}
+For each labelling group $g$ (Section~\ref{sec:diag-groups}) and haplotype $H$, an indicator
+$\iota_{g,H}$ is the OR of $\chi_{a,\varphi}$ over every labelling $\varphi$ that puts one of
+the group's extremities on $H$, for every novel adjacency at that extremity. RCK requires
+$\iota_{g,A}+\iota_{g,B}\leq 1$, so all ends of the group lie on one haplotype. Because
+$\chi_{a,\varphi}$ is shared by the clones, so is that haplotype.
+
+\subsubsection{Stage 2}
+
+\paragraph{Input: phased edges and remaining copy numbers.}
+The decomposition works on phased edges:
+\begin{itemize}
+  \item every segment copy $j_H$;
+  \item every labelled adjacency;
+  \item a linear end $\{v,\star\}$ for every telomere position $v\in T$ with
+    $\mathrm{ex}_m(v)>0$ in some clone, where $\star$ is a single virtual end node and the end
+    carries $\mathrm{ex}_m(v)$ copies in clone $m$.
+\end{itemize}
+The remaining copy number $\rho_m(e)$ of phased edge $e$ in clone $m$ starts at its Stage~1
+value. Only edges with $\rho_m(e)>0$ in some clone, the set $E^{+}$, enter a round.
+
+\paragraph{One round: the heaviest single walk.}
+A walk $q$ is described by integer multiplicities $x_q(e)\in\{0,\dots,\bar x\}$, the number of
+times it traverses edge $e$, and by integer copies $\psi_{q,m}\geq 0$ in each clone $m$. The
+multiplicity cap is $\bar x=3$. Writing $x(e)$ and $\psi_m$ for the walk being found, the round's
+MILP has these constraints:
+\begin{itemize}
+  \item Multiplicities. Each multiplicity is written in binary,
+    $x(e)=\sum_{b<n_{\mathrm{bit}}}2^b\nu_{e,b}$ with $\nu_{e,b}\in\{0,1\}$ and
+    $n_{\mathrm{bit}}=\lceil\log_2(\bar x+1)\rceil$.
+  \item Support. A binary $\xi_e$ marks the edges the walk uses, through
+    $x(e)\leq\bar x\,\xi_e$ and $\xi_e\leq x(e)$. A walk uses at least two edges,
+    $\sum_e\xi_e\geq 2$, and has at least one copy, $\sum_m\psi_m\geq 1$.
+  \item Capacity. The walk may not use more copies than remain, in any clone:
+    \begin{equation*}
+      \psi_m\,x(e)\leq\rho_m(e)\qquad\forall\,m\in[M],\ e\in E^{+}.
+    \end{equation*}
+    Each product of the integer $\psi_m\in[0,W_m]$, where $W_m=\max_e\rho_m(e)$, and a binary
+    $\nu_{e,b}$ is written exactly with linear constraints~\cite{glover_improved_1975}.
+  \item Alternation and balance. At every vertex $v\neq\star$, the segment is traversed as
+    often as the adjacencies and linear ends at $v$ together:
+    $x\big(e_S(v)\big)=\sum_{e\text{ adjacency or linear end at }v}l(e)\,x(e)$, with $l(e)$ as in
+    Eq.~\eqref{eq:balance}. Such a multiset of edges can be walked alternating segment,
+    adjacency, segment, and so on. Because the vertices are haplotype-specific, a walk stays on
+    one haplotype along a segment and changes haplotype only through an $AB$ or $BA$ adjacency.
+  \item Ends. A binary $t$ marks a linear walk:
+    $\sum_{e\text{ linear end}}x(e)=2t$. A walk is therefore either closed (a cycle, $t=0$) or
+    has exactly two ends, both at telomere positions (a path, $t=1$).
+  \item Connectivity. Balance alone allows the support to fall apart into several closed
+    walks. Whenever an integer solution's support has components $C_1,\dots,C_c$ with $c>1$, we
+    add, for every ordered pair $(C_i,C_k)$, the subtour-elimination
+    cut~\cite{dantzig_solution_1954}
+    \begin{equation}
+      \sum_{e\in\delta(C_i)}\xi_e\ \geq\ \xi_{e_i}+\xi_{e_k}-1,
+    \end{equation}
+    where $\delta(C_i)$ is the set of edges of $E^{+}$ with exactly one endpoint in $C_i$, and
+    $e_i\in C_i$, $e_k\in C_k$. The cuts are added lazily, only for components that a solution
+    actually has. The virtual end node is an ordinary node here, so a path is one connected
+    open walk.
+\end{itemize}
+
+The second step of each round maximizes Eq.~\eqref{eq:greedy-objective} with one more term, a tie-break:
+\begin{equation*}
+  \sum_{m}\psi_m\sum_{j,H}l_j\,x(j_H)\ +\ B\sum_{g}z_g\ -\ \epsilon\sum_{e}x(e).
+\end{equation*}
+The three terms are:
+\begin{itemize}
+  \item The first term is CoRAL's length-weighted copy number~\cite{zhu_coral_2024}, in bp,
+    summed over the clones.
+  \item The second term is CoRAL's long-read bonus. A binary $z_g$ may be 1 only when the walk
+    uses every adjacency of a molecule group $g$ that no earlier walk has satisfied. The bonus
+    per group is $B=\max\big(\alpha\,\lVert\rho\rVert_L/n_{\mathrm{unsat}},\,1\big)$, where
+    $\lVert\rho\rVert_L=\sum_m\sum_{j,H}l_j\,\rho_m(j_H)$ is the remaining length-weighted copy
+    number, $n_{\mathrm{unsat}}$ is the number of unsatisfied groups, and $\alpha=0.01$.
+  \item The third term is a tie-break, with $\epsilon=1/(\bar x\,|E^{+}|+1)$. All traversals
+    together cost less than one bp-copy, so among equally heavy walks the one with fewer
+    traversals wins, without overriding any difference in weight.
+\end{itemize}
+
+\paragraph{Subtraction and stopping.}
+A cycle whose multiplicities share a factor $g>1$ is stored as the cycle traversed once, with
+$g\,\psi_m$ copies in each clone. The walk is then subtracted from every clone,
+$\rho_m(e)\leftarrow\rho_m(e)-\psi_{q,m}\,x_q(e)$, and the groups it satisfied are removed. The
+loop stops when nothing is left because each karyotype is an exact balanced
+    integer flow, a round finds no walk, or 50 walks have been taken.
+When nothing is left, the walks reproduce every karyotype exactly,
+\begin{equation}
+  \mu_m(e)=\sum_{s}\psi_{s,m}\,x_s(e)+\sum_{p}\psi_{p,m}\,x_p(e)\qquad\forall\,m\in[M],\ e,
+\end{equation}
+where $s$ runs over the cycles and $p$ over the paths.
+
+Each walk's multiset of edges is written as an ordered alternating walk by
+Hierholzer's algorithm for Euler circuits~\cite{hierholzer_moglichkeit_1873}, adapted so that
+segments and adjacencies alternate.
+
+\begin{table}[!ht]
+\centering
+\caption{Parameters of RCK-ecDNA's multi-clone route, all at their defaults in our experiments.}
+\label{tab:mc-params}
+\begin{tabular}{@{}p{0.14\linewidth}p{0.62\linewidth}p{0.16\linewidth}@{}}
+\toprule
+Symbol & Description & Value \\
+\midrule
+$\lambda_j$ & Length weight in Eq.~\eqref{eq:rck-objective} & $\lceil (l_j-1)/10\rceil$ \\
+$P$ & Utilization of observed novel adjacencies, Eq.~\eqref{eq:utilization} & 0.9 \\
+$\mathrm{fp}_M$ & Fraction of a molecule group's adjacencies that may be absent & 0.1 \\
+$\bar x$ & Maximum multiplicity of an edge in a walk & 3 \\
+$\alpha$ & Long-read bonus factor, Eq.~\eqref{eq:greedy-objective} & 0.01 \\
+--- & Maximum number of walks & 50 \\
+--- & Low-weight threshold, share of the heaviest cycle's $v_s$ & 0.10 \\
+--- & Minimum cell-average copies for an ecDNA call & 2 \\
+--- & Maximum orderings listed per walk & 20 \\
+--- & Gurobi relative gap: Stage 1; Stage 2 & $10^{-4}$; 0 \\
+--- & Time limit per MILP in the benchmarks & 60\,s \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Simulated benchmark}
+\label{sec:supp-sim}
+
+\paragraph{ecDNA settings from AmpliconRepository.}
+The ecDNA settings of each case are drawn from its random seed, with distributions fitted to
+summary statistics of 2,963 human ecDNA records in AmpliconRepository~\cite{ampliconrepository},
+classified by AmpliconClassifier 2.0.1. This enforces a ratio of maximum to median segment copy number of at most 2 in 87\% of ecDNAs, and at
+    most 3 in 96\%.
+Also in accordance with the summary statistics, each species' size is lognormal with median 1\,Mb and $\sigma=1.3$,
+    truncated to $[0.3,3]$\,Mb. The outer species of a nested case is truncated to
+    $[0.6,3]$\,Mb, and each nested species takes a uniform fraction 0.3--0.7 of the outer
+    species' size.
+In addition, each species' cell-average copy number is lognormal with median 8 and
+    $\sigma=1.2$, truncated to $[4,60]$. The species of one case are redrawn until the
+    largest is at most 8 times the smallest.
+Each species has one or two genomic intervals in
+    discrete cases, two or three in nested cases. It has between 2 and
+    $\min(n_{\max},\lceil\text{size}/150\,\mathrm{kb}\rceil)$ breakpoints, uniformly, with
+    $n_{\max}=8$ in discrete and 10 in nested cases.
+
+\paragraph{Class constraints.}
+\begin{itemize}
+  \item Discrete. The species share no reference base, so each is a separate amplicon, and
+    no segment is traversed more than twice. There are no fold-backs.
+  \item Nested. With $S\in\{2,4\}$, every species after the first is nested in the first,
+    with at most three traversals per segment.
+\end{itemize}
+
+\subsection{Additional metrics}
+\label{sec:supp-metrics}
+
+\paragraph{Species detection.}
+A truth species counts as detected when its haplotype-blind match is an exact
+reconstruction. With $\mathrm{TP}$ the number of detected truth species,
+\begin{equation}
+  \text{precision}=\frac{\mathrm{TP}}{|\mathcal Q|},\qquad
+  \text{recall}=\frac{\mathrm{TP}}{|\mathcal S^{\ast}|},\qquad
+  F_1=\frac{2\,\mathrm{TP}}{|\mathcal S^{\ast}|+|\mathcal Q|}.
+\end{equation}
+Unlike the Jaccard indices, $F_1$ charges a merge (one walk carrying two molecules) and a split
+(one molecule reported as several walks) as whole errors. For example, a single walk carrying
+both of two truth species gives $F_1=0$.
+
+\paragraph{Mass ratio.}
+With $t(x)$ and $c(x)$ as in Section~\ref{sec:eval-metrics}, the mass ratio
+$\sum_x c(x)/\sum_x t(x)$ is above 1 when an answer reports non-ecDNA sequence as ecDNA.
+
+\paragraph{Per-clone copies.}
+For RCK MC, each truth species is paired with its matched species $q$, and for every clone $m$
+we compare $\psi_{q,m}$ with the truth $\psi^{\ast}_{s,m}$ (taken as 0 for a missed species). We
+report the number of exact pairs and the mean absolute error. These scores exist only for RCK
+MC, because no other method reports per-clone copies.
+
+\paragraph{Allele-specific ecDNA copy numbers.}
+For each haplotype $H\in\{A,B\}$ and reference base $x$, the truth and inferred ecDNA copy numbers
+are $t_H(x)=\sum_s v^{\ast}_s\,\#_{s,H}(x)$ and $c_H(x)=\sum_q v_q\,\#_{q,H}(x)$, where $\#_{X,H}(x)$
+counts traversals of $x$ on haplotype $H$. Copies on unphased steps, $c_U(x)$, count as wrong.
+With $t=t_A+t_B$ and $c=c_A+c_B+c_U$, we report:
+\begin{itemize}
+  \item allele CN recall $\sum_x[\min(c_A,t_A)+\min(c_B,t_B)]/\sum_x t$, the phased version
+    of CN recall, and the corresponding allele CN precision, divided by $\sum_x c$;
+  \item the allele CN error, the mean over truth bases of $|c_A-t_A|+|c_B-t_B|$, in copies;
+  \item the ecDNA BAF error, the mean over truth bases of $|c_B/(c_A+c_B)-t_B/t|$;
+  \item the share of truth bases with $t_A\neq t_B$ on which the major allele is right.
+\end{itemize}
+Within phase blocks, A and B of the answer may be swapped once per block, keeping the swap with
+the lower allele error.
+
+\paragraph{RCK-style evaluation.}
+We also evaluated all methods using the same metrics created in the original RCK publication by
+Aganezov and Raphael~\cite{aganezov_reconstruction_2020}. These include quantifying haplotype-specific novel adjacencies, allele-specific copy-number distance, generalized infinite-sites violations, extremity reuse, homologous, and homologous-reciprocals.
+
+
+\FloatBarrier
+\clearpage
+\section{Supplementary figures and tables}
 \label{sec:supp}
 
 \begin{figure}[!ht]

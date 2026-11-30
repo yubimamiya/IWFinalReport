@@ -366,30 +366,46 @@ Methods (Appendix~\ref{sec:supp-methods}).
 \subsection{Problem Statement}
 \label{sec:problem}
 
-\noindent \textbf{Given}
+We write $[n]=\{1,\dots,n\}$. The amplified region is divided into segments $j\in[J]$ of length
+$l_j$. Its diploid interval adjacency graph (DIAG) $D=(V,E)$~\cite{aganezov_reconstruction_2020},
+built in Section~\ref{sec:diag-construction}, holds two copies of every segment, $j_A$ and $j_B$,
+one on each haplotype. The vertices $V$, called extremities, are the two ends of every segment
+copy. The edges $E$ are of three kinds: segment edges, one per segment copy; reference adjacencies,
+which join consecutive segments on the same haplotype as in the reference genome; and novel
+adjacencies, the junctions $\tilde{\mathcal A}_N$ observed as structural variants. Because a
+junction's haplotypes are not observed, each novel adjacency appears in four labelled versions
+$\varphi\in\{AA,AB,BA,BB\}$, which state the haplotype of each of its two ends. The telomere
+positions $T\subseteq V$ are the only extremities at which a linear chromosome may end.
 
-\noindent (i) a diploid interval adjacency graph (DIAG) $D=(V,E)$ of an amplified region, with segments
-$j\in[J]$ and haplotype-specific segment edges $j^{A},j^{B}$, reference adjacencies, candidate
-novel adjacencies $\tilde{\mathcal A}_N$ with haplotype labellings $\varphi\in\{AA,AB,BA,BB\}$, and
-telomere positions $T\subseteq V$; \\
-(ii) for each tumor clone $m\in[M]$, an allele-specific copy-number profile
-$(\hat{\mathbf c}_m,\check{\mathbf c}_m)\in\mathbb{Z}_{\ge 0}^{J\times 2}$, phased only within
-phase blocks $f\in\mathcal{F}$, and clone proportions $\mathbf u=(u_1,\dots,u_M)$;
+The tumor consists of $M$ tumor clones $m\in[M]$, which make up fractions $u_m$ of its cells. For
+each clone, $\hat c_{m,j}$ and $\check c_{m,j}$ are the copy numbers of the two alleles of segment
+$j$. They are phased only within phase blocks $f\in\mathcal F$: within a block, all $\hat c$ belong
+to one haplotype, but whether that haplotype is A or B is unknown and may differ between blocks.
 
-\noindent \textbf{Find}
+\medskip
+\noindent \textbf{Given} the DIAG $D=(V,E)$ with telomere positions $T$, the per-clone
+allele-specific copy numbers $(\hat c_{m,j},\check c_{m,j})$ with their phase blocks, and the clone
+proportions $u_1,\dots,u_M$,
 
-\noindent (a) for each clone $m$, a haplotype-specific karyotype: integer segment copy numbers
-$(\mathbf a_m,\mathbf b_m)$ and adjacency copy numbers $\mu_m(e)$, $e\in E$, balanced at every
-extremity in $V\setminus T$, with one A/B flip per phase block, minimising the length-weighted
-distance to $(\hat{\mathbf c}_m,\check{\mathbf c}_m)$; \\
-(b) a set of ecDNA species $s\in[S]$, each a closed alternating walk $q_s$ in $D$ with edge
-multiplicities $x_s(e)\in\mathbb{Z}_{\ge 0}$, and integer copies $\psi_{s,m}\ge 0$ per clone,
-such that, together with linear walks $p$ ending in $T$ (chromosomal),
-\[
-  \mu_m(e)=\sum_{s}\psi_{s,m}\,x_s(e)+\sum_{p}\psi_{p,m}\,x_p(e)\qquad\forall\,m,\ e\in E.
-\]
-Each species is reported with its allele-specific profile $a_{s,j}=x_s(j^{A})$,
-$b_{s,j}=x_s(j^{B})$ and its cell-average copies $v_s=\sum_{m}u_m\,\psi_{s,m}$.
+\noindent \textbf{find}
+\begin{enumerate}
+  \item[(a)] for each clone $m$, a haplotype-specific karyotype: integer copy numbers $a_{m,j}$ and
+    $b_{m,j}$ of $j_A$ and $j_B$, and an integer copy number $\mu_m(e)$ for every edge $e\in E$. The
+    karyotype must be balanced, meaning that at every extremity not in $T$, the copies of the
+    segment end equal the copies of the adjacencies leaving it. It must also be as close as
+    possible to the input copy numbers, after choosing for each phase block whether its
+    $(\hat c,\check c)$ is read as (A, B) or as (B, A);
+  \item[(b)] a set of ecDNA species $s\in[S]$. Each species is a closed walk in $D$ that alternates
+    between segment edges and adjacencies, traverses edge $e$ an integer number of times
+    $x_s(e)$, and has an integer number of copies $\psi_{s,m}$ in each clone $m$. Together with
+    linear walks $p$, whose two ends lie in $T$ and which represent chromosomes, the walks must
+    account exactly for every clone's karyotype:
+    \[
+      \mu_m(e)=\sum_{s}\psi_{s,m}\,x_s(e)+\sum_{p}\psi_{p,m}\,x_p(e)\qquad\text{for all } m\in[M],\ e\in E.
+    \]
+\end{enumerate}
+Each species is reported with its allele-specific profile, the copies $x_s(j_A)$ and $x_s(j_B)$ of
+every segment on each allele, and its cell-average copy number $v_s=\sum_{m}u_m\,\psi_{s,m}$.
 
 % -----------------------------------------------------------------------------
 \subsection{Allele-specific ecDNA graph construction}

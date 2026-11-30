@@ -357,12 +357,6 @@ karyotypes into molecules.
 \section{Implementation}
 \label{sec:implementation}
 
-This section defines the problem RCK-ecDNA solves (Section~\ref{sec:problem}), how its input graph
-is built (Section~\ref{sec:diag-construction}), its two optimization stages
-(Section~\ref{sec:rck-ecdna}), and how it was evaluated (Section~\ref{sec:evaluation}). Full
-algorithmic details, parameter values and additional metrics are given in the Supplementary
-Methods (Appendix~\ref{sec:supp-methods}).
-
 \subsection{Problem Statement}
 \label{sec:problem}
 
@@ -385,9 +379,9 @@ to one haplotype, but whether that haplotype is A or B is unknown and may differ
 \medskip
 \noindent \textbf{Given} the DIAG $D=(V,E)$ with telomere positions $T$, the per-clone
 allele-specific copy numbers $(\hat c_{m,j},\check c_{m,j})$ with their phase blocks, and the clone
-proportions $u_1,\dots,u_M$,
+proportions $u_1,\dots,u_M$, \\
 
-\noindent \textbf{find}
+\noindent \textbf{Find}
 \begin{enumerate}
   \item[(a)] for each clone $m$, a haplotype-specific karyotype: integer copy numbers $a_{m,j}$ and
     $b_{m,j}$ of $j_A$ and $j_B$, and an integer copy number $\mu_m(e)$ for every edge $e\in E$. The
@@ -411,7 +405,7 @@ every segment on each allele, and its cell-average copy number $v_s=\sum_{m}u_m\
 \subsection{Allele-specific ecDNA graph construction}
 \label{sec:diag-construction}
 
-The DIAG and the per-clone copy numbers are built from the bulk sequencing data of one tumor
+The input DIAG and the per-clone copy numbers for RCK-ecDNA are built from the bulk sequencing data of one tumor
 sample and its matched normal, together with per-clone allele-specific copy numbers from
 HATCHet~\cite{zaccaria_accurate_2020,myers_hatchet2_2024}. Construction has five steps: discovery
 of candidate amplicons, construction of a breakpoint graph, restriction of that graph to the
@@ -504,11 +498,7 @@ its tagged reads,
 \end{equation}
 where $m_{\mathrm{ph}}=5$ is the minimum number of tagged reads and $\eta=0.8$ the required
 purity. Labelling each end separately keeps apart the two ends of a junction that joins the two
-haplotypes. Within each phase block, the ends with the same label A or B form one labelling group
-if there are at least two. RCK then requires the ends of a group to lie on one common haplotype,
-without fixing which one. No group spans two phase blocks, because haplotags are comparable only
-within a block, and no group names its haplotype, because the observed A/B of a block is
-arbitrary. The groups therefore add no phase information that the data cannot provide.
+haplotypes. Within each phase block, the ends with the same label form one labelling group, which lie on one common haplotype.
 
 % -----------------------------------------------------------------------------
 % RCK-ecDNA, multi-clone route. Source: RCK@yubi_CNP_ionic, docs/ecDNA.md sections 4.1, 5.1-5.2,
@@ -517,7 +507,7 @@ arbitrary. The groups therefore add no phase information that the data cannot pr
 \subsection{RCK-ecDNA: per-clone karyotypes and their decomposition into ecDNA}
 \label{sec:rck-ecdna}
 
-RCK-ecDNA solves the two parts of the Problem Statement in two stages, both mixed-integer linear
+RCK-ecDNA solves the two parts of the Problem Statement in two stages using mixed-integer linear
 programs (MILPs) solved with Gurobi Optimizer~\cite{gurobi_manual}. Stage 1 infers an integer
 haplotype-specific karyotype for every tumor clone with the model of
 RCK~\cite{aganezov_reconstruction_2020}. Stage 2 decomposes the karyotypes of all clones jointly

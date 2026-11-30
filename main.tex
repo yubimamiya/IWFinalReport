@@ -1006,8 +1006,8 @@ of the 36 cases.
 \FloatBarrier
 \subsection{Allelic siblings}
 
-In the 12 cases of sibling ecDNA species, the second species is on the opposite allele of the first, outer species' locus. Therefore, all of the alleles on the second species are amplified in different proportions between the first and second species. Over the 12 cases, RCK MC had a mean exact-cycle rate of 0.88)
-and Jaccard indices $\ge 0.95$ (Table~\ref{tab:siblings}, Figs.~\ref{fig:siblings}--\ref{fig:siblings-mixed}). RCK MC kept the sibling on the correct haplotype relative to
+In the 12 cases of sibling ecDNA species, the second species is on the opposite allele of the first, outer species' locus. Therefore, all of the alleles on the second species are amplified in different proportions between the first and second species. Over the 12 cases, RCK MC had a mean exact-cycle rate of 0.88
+and Jaccard indices $\ge 0.95$ (Table~\ref{tab:siblings}; the coverage of every species in every case is shown in Supplementary Figs.~\ref{fig:siblings}--\ref{fig:siblings-mixed}). RCK MC kept the sibling on the correct haplotype relative to
     the outer species on every shared base of all 12 cases. It matched both
     species in every case. In addition, RCK MC reconstructed on average 1.75 out of the 2 species exactly. The cases where it failed to reconstruct 2 out of 2 species was when it split the outer species into two cycles. Furthermore, 44 of RCK MC's 48 per-clone copy numbers $\psi_{s,i}$ were exact.  On the other hand, CoRAL missed the sibling in 7 out of the 12 cases. CE
     reported more species than exist, up to 5 for 2 truth species. \\
@@ -1039,57 +1039,33 @@ also spans both species, and its second cycle covers only part of the sibling.}
 \caption{Sibling class, mean over 4 cases per scenario. Exact: exactly reconstructed
 species of 2; $J_{\mathrm{seg}}$ and $J_{\mathrm{adj}}$: best-match Jaccard per truth species
 (within phase blocks for RCK MC, haplotype-blind for CoRAL and CE); missed and false species per
-case; ecDNA CN recall / precision; TV: total-variation distance of the proportions. CoRAL and CE
-are scored on their cycles only (linear walks dropped).}
+case; Sibling found: cases, of 4, in which the sibling was matched to an inferred species; Sibling
+allele: share of the bases shared by the two species on which RCK MC placed the sibling on the
+correct allele relative to the outer species (CoRAL and CE report no alleles); ecDNA CN recall /
+precision; TV: total-variation distance of the proportions. CoRAL and CE are scored on their cycles
+only (linear walks dropped).}
 \label{tab:siblings}
 \small
 \resizebox{\linewidth}{!}{%
-\begin{tabular}{@{}llccccccc@{}}
+\begin{tabular}{@{}llccccccccc@{}}
 \toprule
-Scenario & Method & Exact & $J_{\mathrm{seg}}$ & $J_{\mathrm{adj}}$ & Missed & False & CN rec. / prec. & TV \\
+Scenario & Method & Exact & $J_{\mathrm{seg}}$ & $J_{\mathrm{adj}}$ & Missed & False & Sibling found & Sibling allele & CN rec. / prec. & TV \\
 \midrule
-Opposite, mirrored & RCK MC & 1.75 & 1.00 & 0.95 & 0    & 0.25 & 0.99 / 1.00 & 0.03 \\
-                   & CoRAL  & 0.75 & 0.69 & 0.65 & 0.25 & 0.50 & 0.61 / 1.00 & 0.45 \\
-                   & CE     & 0.75 & 0.75 & 0.73 & 0    & 1.25 & 0.85 / 0.70 & 0.43 \\
+Opposite, mirrored & RCK MC & 1.75 & 1.00 & 0.95 & 0    & 0.25 & 4/4 & 100\% & 0.99 / 1.00 & 0.03 \\
+                   & CoRAL  & 0.75 & 0.69 & 0.65 & 0.25 & 0.50 & 3/4 & -- & 0.61 / 1.00 & 0.45 \\
+                   & CE     & 0.75 & 0.75 & 0.73 & 0    & 1.25 & 4/4 & -- & 0.85 / 0.70 & 0.43 \\
 \midrule
-Opposite, shared   & RCK MC & 1.75 & 0.98 & 0.90 & 0    & 0.50 & 1.00 / 1.00 & 0.10 \\
-                   & CoRAL  & 0    & 0.46 & 0.50 & 1.00 & 0    & 0.73 / 1.00 & 0.62 \\
-                   & CE     & 0.25 & 0.61 & 0.69 & 0.25 & 0.25 & 0.90 / 0.79 & 0.50 \\
+Opposite, shared   & RCK MC & 1.75 & 0.98 & 0.90 & 0    & 0.50 & 4/4 & 100\% & 1.00 / 1.00 & 0.10 \\
+                   & CoRAL  & 0    & 0.46 & 0.50 & 1.00 & 0    & 0/4 & -- & 0.73 / 1.00 & 0.62 \\
+                   & CE     & 0.25 & 0.61 & 0.69 & 0.25 & 0.25 & 3/4 & -- & 0.90 / 0.79 & 0.50 \\
 \midrule
-Mixed, mirrored    & RCK MC & 1.75 & 1.00 & 0.96 & 0    & 0    & 0.99 / 1.00 & 0.002 \\
-                   & CoRAL  & 1.25 & 0.86 & 0.73 & 0.50 & 0    & 0.77 / 1.00 & 0.12 \\
-                   & CE     & 1.25 & 0.94 & 0.92 & 0    & 1.00 & 0.98 / 0.78 & 0.23 \\
+Mixed, mirrored    & RCK MC & 1.75 & 1.00 & 0.96 & 0    & 0    & 4/4 & 100\% & 0.99 / 1.00 & 0.002 \\
+                   & CoRAL  & 1.25 & 0.86 & 0.73 & 0.50 & 0    & 2/4 & -- & 0.77 / 1.00 & 0.12 \\
+                   & CE     & 1.25 & 0.94 & 0.92 & 0    & 1.00 & 4/4 & -- & 0.98 / 0.78 & 0.23 \\
 \bottomrule
 \end{tabular}}
 \end{table}
 
-\begin{figure}[!htbp]
-\centering
-\includegraphics[width=\linewidth]{figures/item1_species_sib_opp_mirror.pdf}
-\caption{Sibling class, opposite allele with mirrored clone weights: each truth species (outer and
-sibling, two rows per case) drawn as a bar along its walk, coloured by the inferred species that
-covers each base. For RCK MC a base counts as covered only by a species on the same allele,
-within phase blocks. CoRAL and CE report no alleles, so their coverage is haplotype-blind, from
-their cycles only (linear walks dropped). Beside each bar: the paired species' share of the bar and
-$J_{\mathrm{seg}}$ / $J_{\mathrm{adj}}$ of the pair, or ``missed''.}
-\label{fig:siblings}
-\end{figure}
-
-\begin{figure}[!htbp]
-\centering
-\includegraphics[width=\linewidth]{figures/item1_species_sib_opp_shared.pdf}
-\caption{Sibling class, opposite allele with shared clone weights (the control without a clone-wise
-allele signal). Layout as in Fig.~\ref{fig:siblings}.}
-\label{fig:siblings-shared}
-\end{figure}
-
-\begin{figure}[!htbp]
-\centering
-\includegraphics[width=\linewidth]{figures/item1_species_sib_mixed_mirror.pdf}
-\caption{Sibling class, mixed alleles with mirrored clone weights: the sibling is on the opposite allele
-on some shared intervals and on the same allele on others. Layout as in Fig.~\ref{fig:siblings}.}
-\label{fig:siblings-mixed}
-\end{figure}
 
 % =============================================================================
 \FloatBarrier
@@ -1901,6 +1877,36 @@ relative Eq.~11 copy-number distance (log scale, 0 drawn at 0.001); and homologo
 homologous-reciprocal infinite-sites violations per case (dashed line: the truth's own mean).
 Filled: own haplotypes; open: post-hoc phasing. CoRAL and CE are scored on their cycles only (linear walks dropped).}
 \label{fig:rck-style}
+\end{figure}
+
+\FloatBarrier
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\linewidth]{figures/item1_species_sib_opp_mirror.pdf}
+\caption{Sibling class, opposite allele with mirrored clone weights: each truth species (outer and
+sibling, two rows per case) drawn as a bar along its walk, coloured by the inferred species that
+covers each base. For RCK MC a base counts as covered only by a species on the same allele,
+within phase blocks. CoRAL and CE report no alleles, so their coverage is haplotype-blind, from
+their cycles only (linear walks dropped). Beside each bar: the paired species' share of the bar and
+$J_{\mathrm{seg}}$ / $J_{\mathrm{adj}}$ of the pair, or ``missed''.}
+\label{fig:siblings}
+\end{figure}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\linewidth]{figures/item1_species_sib_opp_shared.pdf}
+\caption{Sibling class, opposite allele with shared clone weights (the control without a clone-wise
+allele signal). Layout as in Fig.~\ref{fig:siblings}.}
+\label{fig:siblings-shared}
+\end{figure}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\linewidth]{figures/item1_species_sib_mixed_mirror.pdf}
+\caption{Sibling class, mixed alleles with mirrored clone weights: the sibling is on the opposite allele
+on some shared intervals and on the same allele on others. Layout as in Fig.~\ref{fig:siblings}.}
+\label{fig:siblings-mixed}
 \end{figure}
 
 \FloatBarrier

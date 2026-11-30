@@ -450,7 +450,9 @@ an edge weighted by its read support $r_a$ (Supplementary Section~\ref{sec:supp-
 \paragraph{Depth signal and amplification threshold.}
 \label{sec:diag-depth}
 On each target chromosome $c$, every $n_{\mathrm{agg}}$ consecutive 1\,kb bins of tumor depth are
-merged by a length-weighted mean, which reduces sampling noise and the size of the search, giving
+merged by a length-weighted mean, which reduces sampling noise and the size of the search; a
+missing 1\,kb bin counts as depth 0, and a merged bin that is still missing takes the chromosome's
+median depth. This gives
 depths $y_{c,1},\dots,y_{c,\nu_c}$. A merged bin is amplified when its depth exceeds
 \begin{equation}
   \tau_c=\min\!\Big(\tilde y_c+k_{\mathrm{mad}}\cdot 1.4826\,\mathrm{MAD}_c,\;k_{\mathrm{cn}}\,\tilde y_c\Big),
@@ -458,15 +460,16 @@ depths $y_{c,1},\dots,y_{c,\nu_c}$. A merged bin is amplified when its depth exc
 \end{equation}
 where $\tilde y_c$ and $\mathrm{MAD}_c$ are the median and median absolute deviation of the
 chromosome's bins and $1.4826\,\mathrm{MAD}_c$ is a robust estimate of their standard
-deviation~\cite{rousseeuw_alternatives_1993}. The median and MAD are used because an amplicon
-occupies a small part of a chromosome, so its own bins barely move them. The first term flags bins
-that are outliers above the chromosome's typical depth. The second caps the threshold at a fixed
-fold change $k_{\mathrm{cn}}$ over the median, so that a chromosome with many copy-number changes,
-which inflate the MAD, still has its amplifications called.
+deviation~\cite{rousseeuw_alternatives_1993}. The two terms are combined with a minimum, so a bin is amplified as soon as it passes either
+criterion. With $k_{\mathrm{mad}}=k_{\mathrm{cn}}=1.5$, the first term, a robust outlier cutoff above
+the chromosome's typical depth, is the smaller one whenever $1.4826\,\mathrm{MAD}_c<\tilde y_c/3$,
+which is the usual case. The second term takes over only when the depth spread is large, so that
+a wide spread cannot raise the threshold above $1.5$ times the median.
 
 To find where depth changes, each chromosome's depths are cut into contiguous intervals
 $\omega\in\Omega_c$ by greedy binary segmentation with an $\ell_2$
-cost~\cite{scott_cluster_1974,truong_selective_2020}: the split that most decreases the cost is made
+cost~\cite{scott_cluster_1974,truong_selective_2020}, as implemented in ruptures, with intervals of at
+least one merged bin: the split that most decreases the cost is made
 until the decrease falls below $\Lambda_c$, which approximately minimizes
 \begin{equation}
   \sum_{\omega\in\Omega_c}\sum_{b\in\omega}\big(y_{c,b}-\bar y_\omega\big)^2+\Lambda_c\big(|\Omega_c|-1\big),
@@ -494,22 +497,23 @@ and end of $\omega$. An imputed breakend has $r^{\mathrm{ref}}_x=0$, because no 
 
 \paragraph{Imputed adjacencies.}
 For each amplified interval $\omega$, up to three candidate junctions $\tilde{\mathcal A}_I$ are
-proposed, one for each simple way an amplified interval can be joined into an ecDNA:
+proposed, for junctions that the SV caller may have missed:
 \begin{align*}
   \text{intra:}&\quad\{x'^{h}_\omega,x^{t}_\omega\}, && \text{weight } \bar y_\omega,\\
   \text{inter:}&\quad\{x'^{h}_\omega,x^{t}_{\omega'}\}, && \text{weight } (\bar y_\omega+\bar y_{\omega'})/2,\\
   \text{anchor:}&\quad\{x^{t}_\omega,z^{h}\}, && \text{weight } \bar y_\omega/2.
 \end{align*}
-The intra junction joins the end of $\omega$ to its start, the circularizing junction of an ecDNA
-made of $\omega$ alone. The inter junction joins $\omega$ to the next amplified interval $\omega'$
-on $c$, as in an ecDNA made of several intervals. The anchor junction joins the start of $\omega$
-to $z$, the observed breakend nearest to $x_\omega$ if it lies within $\Delta_{\mathrm{anc}}$, which
-connects an amplified interval to the observed rearrangements next to it. Because no reads
+The intra junction joins the end of $\omega$ to its start, a candidate circularizing junction.
+The inter junction joins the end of $\omega$ to the start of $\omega'$, the next amplified interval on
+$c$, which need not be adjacent to $\omega$. The anchor junction joins the start of $\omega$ to $z$, the
+observed breakend nearest to $x_\omega$, if it lies within $\Delta_{\mathrm{anc}}$. When the start of
+$\omega$ was itself snapped to $z$, or when an inter junction joins two adjacent intervals, the
+candidate merely duplicates a reference adjacency and is discarded. Because no reads
 support these junctions, they are weighted by depth rather than read counts, and they are kept
-apart from the observed $\tilde{\mathcal A}_N$ throughout. Imputed adjacencies may not seed
-candidate regions or leave them, since every amplified interval, ordinary copy-number gains
-included, would otherwise seed itself. In our experiments, imputed breakends and adjacencies
-placed segment boundaries, but imputed adjacencies were not added to the DIAG (Supplementary
+apart from the observed $\tilde{\mathcal A}_N$ throughout. In our experiments, imputed adjacencies
+were not allowed to seed candidate regions or to be kept outside them, since every amplified
+interval, ordinary copy-number gains included, would otherwise seed itself. Imputed breakends and adjacencies did place segment
+boundaries, but imputed adjacencies were not added to the DIAG (Supplementary
 Section~\ref{sec:supp-diag}).
 
 \paragraph{Seeds and candidate regions.}

@@ -360,9 +360,8 @@ karyotypes into molecules.
 \subsection{Problem Statement}
 \label{sec:problem}
 
-We follow the notation of RCK~\cite{aganezov_reconstruction_2020} and write
-$[k]=\{1,\dots,k\}$. The amplified region of the reference genome $R$ is divided into segments
-$j\in[m]$ of length $L(j)$. Its diploid interval adjacency graph (DIAG)
+We follow the notation of RCK~\cite{aganezov_reconstruction_2020}. The amplified region of the
+reference genome $R$ is divided into segments $j\in[m]=\{1,\dots,m\}$ of length $L(j)$. Its diploid interval adjacency graph (DIAG)
 $D(R,\tilde{\mathcal A}_N)=(V,E)$, built in Section~\ref{sec:diag-construction}, holds two copies
 of every segment, $j_A$ and $j_B$, one on each haplotype. The vertices $V$, called extremities, are
 the tail $j^t_H$ and head $j^h_H$ of every segment copy. The edges $E$ are of three kinds: segment
@@ -374,7 +373,7 @@ four labelled versions, written $AA$, $AB$, $BA$ and $BB$ for the haplotypes of 
 telomere vertices $\mathcal T(R)\subseteq V$ are the only extremities at which a linear chromosome
 may end.
 
-The tumor consists of $n$ tumor clones $i\in[n]$, which make up fractions $u_i$ of its cells. For
+The tumor consists of $n$ tumor clones $i\in[n]=\{1,\dots,n\}$, which make up fractions $u_i$ of its cells. For
 each clone, $\hat c_{i,j}$ and $\check c_{i,j}$ are the allele-specific copy numbers of segment $j$,
 the copy numbers of its two alleles. They are phased only within fragments $f\in\mathcal F$, which
 here are the phase blocks: within a fragment, all $\hat c$ belong to one haplotype, but whether that

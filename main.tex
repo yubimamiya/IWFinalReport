@@ -1196,7 +1196,7 @@ and lines join the means per $S$ (4 cases each for discrete and nested, 12 for s
 
 \paragraph{Single-allele cases.}
 Half of the 36 cases had ecDNA bases where only one allele was amplified. In these cases, phasing after the decomposition was as good as phasing inside it
-(Fig.~\ref{fig:posthoc}; Supplementary Table~\ref{tab:allele}). The oracle rule matched RCK MC's own phasing on
+(Fig.~\ref{fig:alleles}a,b; Supplementary Table~\ref{tab:allele}). The oracle rule matched RCK MC's own phasing on
 every score, and the BAF rule lost only junction-level detail ($J_{\mathrm{adj}}$ 0.80 against
 0.89).
 
@@ -1208,29 +1208,28 @@ Therefore, a single allele per segment cannot describe two species on opposite a
 CoRAL and CE, phased with the BAF rule, reached allele CN recall 0.63 and 0.77, respectively, which are below RCK MC's
 structures phased the same way. This is because the post-hoc-phased baselines set the minor allele to 0, which underestimates the prevalence of the minor allele. On the other hand, RCK MC
 per-segment allele copy numbers lie on the diagonal, including the bases with both alleles
-amplified (Fig.~\ref{fig:allele-cn}). Therefore, for more complex cases where there are multiple ecDNA species in a tumor carrying different alleles of the same gene, RCK MC is a more accurate approach for phasing in ecDNA reconstruction.
+amplified (Fig.~\ref{fig:alleles}c). Therefore, for more complex cases where there are multiple ecDNA species in a tumor carrying different alleles of the same gene, RCK MC is a more accurate approach for phasing in ecDNA reconstruction.
+
+
 
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\linewidth]{figures/fig7_posthoc_phasing.pdf}
-\caption{Phasing inside the decomposition against phasing after it, over the 36 cases, within
-phase blocks. Left: single-allele cases (18); right: cases with both alleles amplified (18). Top: allele-specific
-ecDNA copy-number recall; bottom: phased adjacency Jaccard $J_{\mathrm{adj}}$. Filled markers:
-RCK MC's own haplotypes. Open markers: post-hoc phasing, giving each segment the major allele of
-the observed allele-specific copy numbers (BAF) or of the true ecDNA copies (oracle). Marker
-shape gives the class (circle: discrete; triangle: nested; diamond: sibling). Bars are means. CoRAL and CE are scored on their cycles only (linear walks dropped).}
-\label{fig:posthoc}
-\end{figure}
-
-\begin{figure}[!htbp]
-\centering
-\includegraphics[width=\linewidth]{figures/fig8_allele_cn.pdf}
-\caption{True against inferred ecDNA copies per allele, one point per ecDNA segment ($\geq$1\,kb)
-and allele, pooled over the 36 cases, within phase blocks. Open markers: segments with both
-alleles amplified. RCK MC uses its own haplotypes; CoRAL and CE are phased post hoc with the BAF
-rule. CoRAL and CE are scored on their cycles only (linear walks dropped).}
-\label{fig:allele-cn}
+\includegraphics[width=0.93\linewidth]{figures/fig_5_3.pdf}
+\caption{Phasing inside the decomposition against phasing after it, over the 36 cases, within phase
+blocks. CoRAL and CE are scored on their cycles only (linear walks dropped).
+\textbf{(a,b)}~Single-allele cases (left, 18) and cases with both alleles amplified (right, 18), one
+point per case: \textbf{(a)}~allele-specific ecDNA copy-number recall; \textbf{(b)}~phased adjacency
+Jaccard score $J_{\mathrm{adj}}$. Filled markers: RCK MC's own haplotypes. Open markers: post-hoc
+phasing, giving each segment the major allele of the observed allele-specific copy numbers (BAF) or
+of the true ecDNA copies (oracle). Marker shape gives the class (circle: discrete; triangle: nested;
+diamond: sibling). Bars are means.
+\textbf{(c)}~True against inferred ecDNA copies per allele, one point per ecDNA segment
+($\geq$1\,kb) and allele, pooled over the 36 cases. Open markers: segments with both alleles
+amplified. RCK MC uses its own haplotypes; CoRAL and CE are phased post hoc with the BAF rule. Panel
+titles give the mean allele-specific copy-number recall and ecDNA BAF error over the cases with both
+alleles amplified.}
+\label{fig:alleles}
 \end{figure}
 
 \paragraph{RCK original publication scores.}

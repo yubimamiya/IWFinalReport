@@ -940,25 +940,42 @@ truth. We therefore score CoRAL and CE on their cycles only.
 \subsubsection{Metrics}
 \label{sec:eval-metrics}
 
-\paragraph{Matching.}
-For a truth species $s$ and an inferred species $q$, the base-pair Jaccard
-index~\cite{jaccard_distribution_1912}, counted with multiplicity, is
+\paragraph{Jaccard scores.}
+Two Jaccard scores~\cite{jaccard_distribution_1912}, each between 0 and 1, compare a truth species
+$s$ with an inferred species $q$. The segment Jaccard score $J_{\mathrm{seg}}$ compares the
+sequence the two walks contain, counted with multiplicity:
 \begin{equation}
   J_{\mathrm{seg}}(s,q)=\frac{O(s,q)}{|s|+|q|-O(s,q)},\qquad
-  O(s,q)=\sum_x\min\big(\#_s(x),\#_q(x)\big),
+  O(s,q)=\sum_x\min\big(\#_s(x),\#_q(x)\big),\qquad |s|=\sum_x\#_s(x),
+  \label{eq:jseg}
 \end{equation}
-where $\#_s(x)$ is the number of times $s$ traverses base $x$. The haplotype-blind version ignores
-haplotypes, and the phased version counts a base as shared only when it lies on the same haplotype
-in both walks. Truth and inferred species are matched one to one by the greedy heuristic for
-maximum-weight bipartite matching~\cite{avis_survey_1983}, as in the GA4GH benchmarking
-framework~\cite{krusche_best_2019}, using the phased index for RCK MC and the haplotype-blind index
-for CoRAL and CE. A truth species left unmatched is missed, and an inferred species left unmatched
-is false.
+where $\#_s(x)$ is the number of times $s$ traverses reference base $x$, so that $O(s,q)$ is the
+number of base traversals the two walks share. The adjacency Jaccard score $J_{\mathrm{adj}}$
+compares the junctions they contain:
+\begin{equation}
+  J_{\mathrm{adj}}(s,q)=\frac{|\mathcal J(s)\cap\mathcal J(q)|}{|\mathcal J(s)\cup\mathcal J(q)|},
+  \label{eq:jadj}
+\end{equation}
+where $\mathcal J(s)$ is the set of distinct novel adjacencies that walk $s$ traverses, including
+the adjacency that closes a cycle. A truth adjacency and an inferred adjacency count as the same
+item when they are matched one to one, nearest first, with both ends within 10\,kb.
+$J_{\mathrm{adj}}$ ignores multiplicity and is undefined when neither walk has a novel adjacency.
+Each score has a haplotype-blind version, which ignores haplotypes, and a phased version, in which
+a base is shared only when it lies on the same haplotype in both walks and an adjacency is shared
+only when it has the same labelling. $J_{\mathrm{seg}}$ measures whether the right sequence was
+recovered, and $J_{\mathrm{adj}}$ whether the right junctions were joined into one molecule; a walk
+that merges two species, or a species split into two walks, lowers both.
+
+\paragraph{Matching.}
+Truth and inferred species are matched one to one by the greedy heuristic for maximum-weight
+bipartite matching~\cite{avis_survey_1983}, as in the GA4GH benchmarking
+framework~\cite{krusche_best_2019}, on the phased $J_{\mathrm{seg}}$ for RCK MC and the
+haplotype-blind $J_{\mathrm{seg}}$ for CoRAL and CE. A truth species left unmatched is missed, and
+an inferred species left unmatched is false.
 
 \paragraph{Structure.}
-For each truth species, we report the largest $J_{\mathrm{seg}}$ over the answer's species and
-$J_{\mathrm{adj}}$, the largest Jaccard index between its set of novel adjacencies and that of an
-inferred species. A truth species is reconstructed exactly when some inferred species has the same
+For each truth species, we report the largest segment and adjacency Jaccard scores over the
+answer's species, taken separately, and average them over the truth species of a case. A truth species is reconstructed exactly when some inferred species has the same
 segments in the same cyclic order and orientation, up to rotation and reversal, with every
 breakpoint within 100\,bp, the criterion of AmpliconArchitect's and CoRAL's
 benchmarks~\cite{deshpande_exploring_2019,zhu_coral_2024}. The exact-cycle rate is the number of
@@ -1094,7 +1111,7 @@ bar is the mean. CoRAL and CE are scored on their cycles only (linear walks drop
 \centering
 \caption{The benchmark, overall and per class, mean $\pm$ standard deviation over cases. CN: ecDNA copy number; TV:
 total-variation distance of the species proportions (lower is better); $F_1$: species
-detection; $J_{\mathrm{seg}}$, $J_{\mathrm{adj}}$: best-match Jaccard indices per truth species;
+detection; $J_{\mathrm{seg}}$, $J_{\mathrm{adj}}$: best-match segment and adjacency Jaccard scores per truth species;
 all haplotype-blind. Exact: exact-cycle rate, pooled over cases. CoRAL and CE are scored on their
 cycles only (linear walks dropped); CoRAL's precision is averaged over the cases in which it returned
 a cycle (33 of 36 overall, 11 of 12 discrete, 10 of 12 nested).}
@@ -1248,7 +1265,7 @@ of the 36 cases.
 \subsection{Allelic siblings}
 
 In the 12 cases of the sibling class, a second species, the sibling, is nested in an outer species and carries the opposite allele of the outer species on some or all of the intervals they share: on all of them in the two opposite-allele scenarios, and on some of them in the mixed scenario. Both alleles of the shared region are therefore amplified, on different species. Over the 12 cases, RCK MC had a mean exact-cycle rate of 0.88
-and Jaccard indices $\ge 0.95$ (Table~\ref{tab:siblings}; the coverage of every species in every case is shown in Supplementary Figs.~\ref{fig:siblings}--\ref{fig:siblings-mixed}). RCK MC kept the sibling on the correct haplotype relative to
+and Jaccard scores $\ge 0.95$ (Table~\ref{tab:siblings}; the coverage of every species in every case is shown in Supplementary Figs.~\ref{fig:siblings}--\ref{fig:siblings-mixed}). RCK MC kept the sibling on the correct haplotype relative to
     the outer species on every shared base of all 12 cases. It matched both
     species in every case. In addition, RCK MC reconstructed on average 1.75 out of the 2 species exactly. The cases where it failed to reconstruct 2 out of 2 species was when it split the outer species into two cycles. Furthermore, 44 of RCK MC's 48 per-clone copy numbers $\psi_{s,i}$ were exact.  On the other hand, CoRAL missed the sibling in 7 out of the 12 cases. CE
     reported more species than exist, up to 5 for 2 truth species. \\
@@ -1677,7 +1694,7 @@ reconstruction. With $\mathrm{TP}$ the number of detected truth species,
   \text{recall}=\frac{\mathrm{TP}}{|\mathcal S^{\ast}|},\qquad
   F_1=\frac{2\,\mathrm{TP}}{|\mathcal S^{\ast}|+|\mathcal Q|}.
 \end{equation}
-Unlike the Jaccard indices, $F_1$ charges a merge (one walk carrying two molecules) and a split
+Unlike the Jaccard scores, $F_1$ charges a merge (one walk carrying two molecules) and a split
 (one molecule reported as several walks) as whole errors. For example, a single walk carrying
 both of two truth species gives $F_1=0$.
 

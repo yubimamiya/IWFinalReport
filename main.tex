@@ -8,6 +8,7 @@
 \usepackage[T1]{fontenc}
 \usepackage{booktabs}
 \usepackage{xcolor}
+\usepackage[labelfont=bf]{caption} % bold "Figure n" / "Table n" in every caption
 \usepackage[section]{placeins}
 \usepackage[hidelinks]{hyperref}
 \usepackage{indentfirst} % indent the first paragraph after every heading, like all others
@@ -1075,21 +1076,21 @@ CE (TV = 0.30; 8 missed, 31 false) were further from the truth than RCK MC. RCK 
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\linewidth]{figures/fig_5_1.pdf}
+\includegraphics[width=0.93\linewidth]{figures/fig_5_1.pdf}
 \caption{ecDNA copy number and species abundance over the 36 cases, one panel per method (RCK MC,
 CoRAL, CE). Marker shape gives the class (circle: discrete; triangle: nested; diamond: sibling).
 CoRAL and CE are scored on their cycles only (linear walks dropped).
-(a)~ecDNA copy-number recall against precision, one point per case; + marks the mean (recall /
+\textbf{(a)}~ecDNA copy-number recall against precision, one point per case; + marks the mean (recall /
 precision: RCK MC 0.99 / 1.00, CoRAL 0.69 / 0.95, CE 0.93 / 0.53). Recall is the share of the true
 ecDNA copy-number mass (base pairs $\times$ copies) recovered by the method's strict species, and
 precision the share of the method's ecDNA mass that is true. The three cases in which CoRAL
 returned no cycle have no precision and are not drawn.
-(b)~Cell-average copies $v_s$ of each truth species against those of its matched inferred species
+\textbf{(b)}~Cell-average copies $v_s$ of each truth species against those of its matched inferred species
 (log scale; dashed line $y=x$), with the number of the 80 truth species matched (RCK MC 80, CoRAL
 52, CE 72); missed species are counted but not drawn. The median relative error
 $|v_q-v^{\ast}_s|/v^{\ast}_s$ of the matched pairs was below 0.001 for RCK MC, 0.16 for CoRAL and
 0.19 for CE (Section~\ref{sec:eval-metrics}).
-(c)~Total-variation distance between the true and inferred species proportions per case (0 is
+\textbf{(c)}~Total-variation distance between the true and inferred species proportions per case (0 is
 exact); bars are means (RCK MC 0.05, CoRAL 0.30, CE 0.30). Over all cases, RCK MC had no missed
 and 11 false species, CoRAL 28 missed and 3 false, and CE 8 missed and 31 false; a missed or false
 species adds its whole share to the distance.}
@@ -1188,9 +1189,9 @@ RCK MC inferred ecDNA solutions were each on the correct haplotypes, in addition
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/fig6_allele_specific.pdf}
-\caption{Allele-specific results of RCK MC over the 36 cases. (a)~Phased against haplotype-blind
-$J_{\mathrm{seg}}$ per case. (b)~Missed plus false species per case, scored with absolute A/B
-labels (open) and within phase blocks (filled). (c)~Exact-cycle rate by class, haplotype-blind
+\caption{Allele-specific results of RCK MC over the 36 cases. \textbf{(a)}~Phased against haplotype-blind
+$J_{\mathrm{seg}}$ per case. \textbf{(b)}~Missed plus false species per case, scored with absolute A/B
+labels (open) and within phase blocks (filled). \textbf{(c)}~Exact-cycle rate by class, haplotype-blind
 (bars) and phased (ticks). CoRAL and CE report no haplotypes and have no phased scores.}
 \label{fig:allele-specific}
 \end{figure}

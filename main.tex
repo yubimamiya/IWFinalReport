@@ -360,7 +360,7 @@ karyotypes into molecules.
 \subsection{Problem Statement}
 \label{sec:problem}
 
-We follow the notation of RCK~\cite{aganezov_reconstruction_2020}. The amplified region of the
+Following the notation of RCK~\cite{aganezov_reconstruction_2020}, the amplified region of the
 reference genome $R$ is divided into segments $j\in[m]=\{1,\dots,m\}$ of length $L(j)$. Its diploid interval adjacency graph (DIAG)
 $D(R,\tilde{\mathcal A}_N)=(V,E)$, built in Section~\ref{sec:diag-construction}, holds two copies
 of every segment, $j_A$ and $j_B$, one on each haplotype. The vertices $V$, called extremities, are
@@ -509,10 +509,8 @@ observed breakend nearest to $x_\omega$, if it lies within $\Delta_{\mathrm{anc}
 $\omega$ was itself snapped to $z$, or when an inter junction joins two adjacent intervals, the
 candidate merely duplicates a reference adjacency and is discarded. Because no reads
 support these junctions, they are weighted by depth rather than read counts, and they are kept
-apart from the observed $\tilde{\mathcal A}_N$ throughout. In our experiments, imputed adjacencies
-were not allowed to seed candidate regions or to be kept outside them, since every amplified
-interval, ordinary copy-number gains included, would otherwise seed itself. Imputed breakends and adjacencies did place segment
-boundaries, but imputed adjacencies were not added to the DIAG (Supplementary
+apart from the observed $\tilde{\mathcal A}_N$ throughout. Imputed breakends and adjacencies place segment
+boundaries in the DIAG (Supplementary
 Section~\ref{sec:supp-diag}).
 
 \paragraph{Seeds and candidate regions.}
@@ -674,7 +672,7 @@ Supplementary Table~\ref{tab:mc-params}.
 \subsubsection{Stage 1: per-clone haplotype-specific karyotypes}
 \label{sec:mc-karyotype}
 
-Stage 1 is the MILP of RCK~\cite{aganezov_reconstruction_2020}, written in its notation. For a
+Stage 1 is the MILP of RCK~\cite{aganezov_reconstruction_2020}. For a
 vertex $v\in V$, $e_S(v)$ is its segment edge, $e_R(v)$ its reference adjacency edge (if any), and
 $E_N(v)$ its novel adjacency edges; $\pi(j)\in\mathcal F$ is the fragment that contains segment $j$;
 and $l(e)=2$ for a novel adjacency edge that joins an extremity to itself and $l(e)=1$ otherwise.
@@ -721,7 +719,7 @@ only at telomere vertices. In every clone $i$,
   \end{gathered}
   \label{eq:balance}
 \end{equation}
-By RCK's Theorem~1, each karyotype is then a set of copies of walks that alternate segment and
+By RCK's Theorem~1~\cite{aganezov_reconstruction_2020}, each karyotype is then a set of copies of walks that alternate segment and
 adjacency edges and start and end at telomere vertices, or are closed. A chromosome under the
 amplicon enters and leaves the DIAG through the flanks, while a circle needs no telomere.
 
@@ -751,7 +749,8 @@ adjacency:
   \sum_{e\in h^E(a)\cap E_N(j^h_A)}p_e+\sum_{e\in h^E(b)\cap E_N((j+1)^t_B)}p_e\leq1,
   \label{eq:reciprocal}
 \end{equation}
-and likewise with A and B swapped.
+and likewise with A and B swapped. \\
+RCK's generalized infinite-sites assumption also includes extremity-exclusivity, under which an extremity takes part in at most one novel adjacency. Like RCK's own MILP, which only checks this condition after solving, we do not impose it here, because ecDNA can violate it. ecDNA formed through chromothripsis or rearranged repeatedly can join the same breakpoint more than once~\cite{shoshani_chromothripsis_2021,ly_chromosome_2019}. Therefore, only homologous-reciprocal-extremity-exclusivity is enforced.
 
 \paragraph{Molecule groups.}
 Some clone must carry most of the adjacencies of every molecule group $g\in\mathcal U$:
@@ -784,7 +783,7 @@ labelling groups, both species were recovered with exact per-clone copies.
 Splitting a flow into the fewest weighted paths or cycles is NP-hard in
 general~\cite{vatinlen_simple_2008}. Like AmpliconArchitect~\cite{deshpande_exploring_2019} and
 CoRAL in its greedy mode~\cite{zhu_coral_2024}, we therefore extract the heaviest walk, subtract
-it, and repeat. Unlike them, each round decomposes the karyotypes of all clones at once.
+it, and repeat. Furthermore, we expand on their method by decomposing the karyotypes of all clones at once for each round.
 
 \paragraph{Edges and remaining copies.}
 The decomposition works on the segment edges, the labelled adjacency edges, and one linear end
@@ -876,9 +875,8 @@ ecDNA species, their copies in every clone and their haplotypes are known.
 The tumors were simulated with the allele- and clone-specific ecDNA simulator written by Runpeng
 Luo~\cite{luo_amplicon_allele_analysis}. It draws heterozygous SNPs with an observed phasing whose
 1\,Mb phase blocks are oriented independently at random, a clone tree with haplotype-resolved
-copy-number aberrations and rearrangements, as in MASCoTE~\cite{zaccaria_accurate_2020}, and
-circular, haplotype-labelled ecDNA species built with the procedure of ecSimulator, the simulator
-of CoRAL's benchmarks~\cite{zhu_coral_2024}. The sample mixes a normal clone and $n$ tumor clones
+copy-number aberrations and rearrangements, as in MASCoTE~\cite{zaccaria_accurate_2020}. In addition, it generates
+circular, haplotype-labelled ecDNA species built with the procedure of ecSimulator created by CoRAL's for its published benchmarks~\cite{zhu_coral_2024}. The sample mixes a normal clone and $n$ tumor clones
 with proportions $u_0,\dots,u_n$, and species $s$ has $\psi_{s,i}=c_s\,w_{s,i}$ expected copies per
 cell of clone $i$, where the clone weights $w_{s,i}$ spread it over the clones. The simulator then
 emits read-count observations: bin depths, phased SNP allele counts, junction and reference read
@@ -924,7 +922,7 @@ separately. Three scenarios, with four cases each, vary the sibling's haplotype 
   \item Mixed alleles, mirrored weights: the sibling is on the opposite haplotype on some shared
     intervals and on the same haplotype on others.
 \end{itemize}
-In each scenario, two cases reuse no breakpoint and two reuse a breakpoint within one species.
+In each scenario, two cases reuse no breakpoint, and in the other two one species reuses a breakpoint in its own rearrangements, so that one extremity takes part in two junctions. The reuse cases violate RCK's extremity-exclusivity assumption by design, to test that the modified RCK-ecDNA method is able to extract ecDNA species with repeated rearrangements.
 
 \subsubsection{Compared methods}
 \label{sec:eval-methods}
@@ -937,8 +935,7 @@ walks, paths that start and end at the boundary of the graph. CoRAL describes it
 potential ecDNA species and its walks as linearly amplified or rearranged
 segments~\cite{zhu_coral_2024}, CE extracts walks only after no cycle
 remains~\cite{faizrahnemoon_cycleextractor_2026}, and both papers benchmark cycles against cyclic
-truth. We therefore score CoRAL and CE on their cycles only. In three cases CoRAL returned no
-cycle, so its answer there contains no ecDNA (recall 0, precision undefined).
+truth. We therefore score CoRAL and CE on their cycles only.
 
 \subsubsection{Metrics}
 \label{sec:eval-metrics}

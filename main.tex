@@ -1135,7 +1135,7 @@ Sibling (12) & RCK MC & 0.99 $\pm$ 0.02 & 1.00 $\pm$ 0.00 & 0.04 $\pm$ 0.09 & 0.
 \FloatBarrier
 \subsection{Structure as the number of species grows}
 
-RCK MC has much higher accuracy in reconstructing ecDNA compared to CoRAL and CE on cases where the ecDNA are nested (Fig.~\ref{fig:structure}a). For discrete cases, RCK MC's $J_{\mathrm{seg}}$ stayed at 0.96--1.00 for every $S$. CE's
+RCK MC has much higher accuracy in reconstructing ecDNA compared to CoRAL and CE on cases where the ecDNA are nested (Fig.~\ref{fig:structure}g). For discrete cases, RCK MC's $J_{\mathrm{seg}}$ stayed at 0.96--1.00 for every $S$. CE's
     declined with $S$, from 0.97 to 0.74, and CoRAL's was 0.72 already at $S=1$. On the other hand, for nested cases with 4 species, RCK MC kept $J_{\mathrm{seg}}=0.94$ and
     $J_{\mathrm{adj}}=0.81$, against 0.44 and 0.28 for CE and 0.31 and 0.22 for CoRAL. For sibling nested cases with 2 species, RCK MC had $J_{\mathrm{seg}}=0.99$ and
     $J_{\mathrm{adj}}=0.94$, against 0.77 and 0.78 for CE and 0.67 and 0.63 for CoRAL. Over all 36 cases, RCK MC reconstructed 76\% of the truth species
@@ -1150,7 +1150,7 @@ $J_{\mathrm{adj}}$ was higher than CoRAL's ($p=0.001$) and did not differ signif
 
 
 \paragraph{Example case.}
-Fig.~\ref{fig:structure}b shows an example case with two nested species. RCK MC reconstructed both exactly.
+Fig.~\ref{fig:structure}c--f shows an example case with two nested species. RCK MC reconstructed both exactly.
 CoRAL split the copies between two partial cycles (0 of 2 exact, $J_{\mathrm{seg}}=0.59$). CE merged both species into a single cycle carrying 11 of its 18 copies,
 leaving smaller cycles that only partly match each species (0 of 2 exact, $J_{\mathrm{seg}}=0.74$,
 two false species). This case is a representative example; CoRAL's and CE's $J_{\mathrm{seg}}$ are (0.59 and 0.74) in this example, which are close to their means over the nested cases with $S=2$ (0.57 and 0.75). Additionally, RCK MC's $J_{\mathrm{seg}}$ of 1.00 in this example is close to its mean over the same cases (0.95). This example illustrates the two ways that CoRAL and CE fail on nested ecDNA. CoRAL splits the copies of real species across partial cycles, and CE merges two species into one cycle that describes no molecule in the sample. Both errors leave the species' copy numbers misassigned even where the sequence is covered (Fig.~\ref{fig:structure}).
@@ -1158,7 +1158,7 @@ two false species). This case is a representative example; CoRAL's and CE's $J_{
 
 \paragraph{Haplotypes of the reconstructed species.}
 RCK MC inferred ecDNA solutions were each on the correct haplotypes, in addition to having the right structure
-(Fig.~\ref{fig:structure}c,d). In 31 of 36 cases, its phased and haplotype-blind $J_{\mathrm{seg}}$ were both 1. This shows that the assignment of haplotypes to segments did not decrease structural reconstruction. Only two
+(Fig.~\ref{fig:structure}a,b). In 31 of 36 cases, its phased and haplotype-blind $J_{\mathrm{seg}}$ were both 1. This shows that the assignment of haplotypes to segments did not decrease structural reconstruction. Only two
     cases, both nested, had a lower $J_{\mathrm{seg}}$ in the phased solution compared to the haplotype-blind solution. Scored with absolute A/B labels, RCK MC had 33 missed and false species total. On the other hand, within
     phase blocks, it only had 11 total. Therefore, most of the absolute errors are from the arbitrary orientation
     of phase blocks, which no method can resolve from these data. Its exact-cycle rate was the exact same with and without haplotypes in the solution, demonstrating that haplotype assignment does not effect RCK MC's ability to find the share of true ecDNA species.
@@ -1170,22 +1170,23 @@ RCK MC inferred ecDNA solutions were each on the correct haplotypes, in addition
 \caption{Structure of the reconstructed species. CoRAL and CE are scored and drawn with their
 cycles only (linear walks dropped). Marker shape gives the class (circle: discrete; triangle:
 nested; diamond: sibling).
-\textbf{(a)}~Structure accuracy against the number of species $S$, one column per class (all
-sibling cases have $S=2$). Rows: best-match segment and adjacency Jaccard scores $J_{\mathrm{seg}}$
-and $J_{\mathrm{adj}}$ per truth species, haplotype-blind, averaged within a case. Small points are
-cases and lines join the means per $S$ (4 cases each for discrete and nested, 12 for sibling).
-\textbf{(b)}~One nested case ($S=2$, seed 15001), with two nested species on one allele. Left: truth
-and RCK MC; right: CoRAL and CE, all on the same genome axis (chr17). Each row is one step of a
-species' walk in walk order (haplotype A blue, B orange; CoRAL and CE have no alleles, grey), and an
-arrow names the truth species each inferred species is paired with. RCK MC reconstructs both
-species exactly. CoRAL splits them into two partial cycles; CE merges both into one cycle (cycle1,
-11 copies) plus smaller partial cycles.
-\textbf{(c)}~Phased against haplotype-blind $J_{\mathrm{seg}}$ of RCK MC per case; 31 of the 36 cases
+\textbf{(a)}~Phased against haplotype-blind $J_{\mathrm{seg}}$ of RCK MC per case; 31 of the 36 cases
 lie at (1, 1).
-\textbf{(d)}~Missed plus false species of RCK MC per case, scored with absolute A/B labels (open; 33
-in total) and within phase blocks (filled; 11 in total), grouped by class and $S$. RCK MC's
+\textbf{(b)}~Missed plus false species of RCK MC per case, grouped by class and $S$, scored with
+absolute A/B labels (open; 33 in total) and within phase blocks (filled; 11 in total). RCK MC's
 exact-cycle rate was the same with and without haplotypes: 0.75 on discrete, 0.68 on nested and
-0.88 on sibling cases. CoRAL and CE report no haplotypes and have no phased scores.}
+0.88 on sibling cases. CoRAL and CE report no haplotypes and have no phased scores.
+\textbf{(c--f)}~One nested case ($S=2$, seed 15001), with two nested species on one allele:
+\textbf{(c)}~truth, \textbf{(d)}~RCK MC, \textbf{(e)}~CoRAL and \textbf{(f)}~CE, all on the same genome
+axis (chr17; the axis is drawn under (d) and (f)). Each row is one step of a species' walk in walk
+order (haplotype A blue, B orange; CoRAL and CE have no alleles, grey), and an arrow names the truth
+species each inferred species is paired with. RCK MC reconstructs both species exactly. CoRAL splits
+them into two partial cycles; CE merges both into one cycle (cycle1, 11 copies) plus smaller partial
+cycles.
+\textbf{(g)}~Structure accuracy against the number of species $S$, one column per class (all sibling
+cases have $S=2$). Rows: best-match segment and adjacency Jaccard scores $J_{\mathrm{seg}}$ and
+$J_{\mathrm{adj}}$ per truth species, haplotype-blind, averaged within a case. Small points are cases
+and lines join the means per $S$ (4 cases each for discrete and nested, 12 for sibling).}
 \label{fig:structure}
 \end{figure}
 
@@ -1267,7 +1268,7 @@ species exactly ($J_{\mathrm{seg}}=0.59$).
 \includegraphics[width=\linewidth,height=0.84\textheight,keepaspectratio]{figures/topology/allele_s18004_with_ce.pdf}
 \caption{Haplotype origin: one sibling case (opposite allele, shared clone weights, seed 18004): an
 outer species and a nested sibling on the opposite allele, with no clone-wise allele signal in the
-input. Layout as in Fig.~\ref{fig:structure}b (chr6); RCK MC's haplotypes
+input. Layout as in Fig.~\ref{fig:structure}c--f (chr6); RCK MC's haplotypes
 are shown after the scorer's one A/B swap per phase block; CoRAL and CE are shown with their cycles only (linear walks
 dropped). RCK MC reconstructs both species exactly,
 each on its own allele. CoRAL reports one cycle over both and misses the sibling. CE's main cycle

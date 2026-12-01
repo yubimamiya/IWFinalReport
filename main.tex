@@ -1043,7 +1043,7 @@ publication~\cite{aganezov_reconstruction_2020} (Supplementary Section~\ref{sec:
 \subsection{ecDNA copy numbers and species abundance}
 
 \paragraph{Copy number.}
-RCK MC recovered the ecDNA copy number nearly completely (mean CN recall 0.99) and all reported copies were part of ecDNA (precision 1.00) in the 36 cases (Fig.~\ref{fig:cn}, Table~\ref{tab:main}). CoRAL (mean recall: 0.69, mean precision: 0.95) reported mostly true ecDNA but missed about a
+RCK MC recovered the ecDNA copy number nearly completely (mean CN recall 0.99) and all reported copies were part of ecDNA (precision 1.00) in the 36 cases (Fig.~\ref{fig:abundance}a, Table~\ref{tab:main}). CoRAL (mean recall: 0.69, mean precision: 0.95) reported mostly true ecDNA but missed about a
 third of it. Its precision is averaged over the 33 cases in which it returned at least one cycle.
 CE (mean recall: 0.93, mean precision: 0.53) recovered most of the true ecDNA but also reported a
 large amount of other sequence as ecDNA, with precision ranging from 0.02 to 1 across cases. RCK
@@ -1058,50 +1058,42 @@ truth (median ratio = 1.00), CE (median ratio = 2.47) reported more than 1.5 tim
 reported less than the true mass (median ratio = 0.77) and exceeded 1.5 times the true mass in only
 2 cases.
 
-\begin{figure}[!htbp]
-\centering
-\includegraphics[width=\linewidth]{figures/fig2_cn_recall_precision.pdf}
-\caption{ecDNA copy-number recall against precision over the 36 cases for all 3 methods. Left panel is solutions by RCK MC, middle panel is solutions by CoRAL, and right panel is solutions for CE. Recall is the share of the true
-ecDNA copy-number mass (base pairs $\times$ copies) recovered by the method's
-strict species, and precision is the share of the method's ecDNA mass that is true. CoRAL and CE are
-scored on their cycles only (linear walks dropped). The three cases in which CoRAL returned no cycle
-have no precision and are not drawn.}
-\label{fig:cn}
-\end{figure}
 
 
 \paragraph{Average ecDNA copies per cell for each species.}
-Over the whole benchmark (Fig.~\ref{fig:vs}), RCK MC matched all 80
+Over the whole benchmark (Fig.~\ref{fig:abundance}b), RCK MC matched all 80
 truth species, and the median relative error of their cell-average copies was below 0.001. CoRAL
 matched 52 and CE matched 72 of the 80 species, with median relative errors of 0.16 and 0.19, respectively. CoRAL and CE
 mostly under-estimated a species' copies because they split its copies among several cycles or
 merged it with another species. Per-case panels are shown in Supplementary Fig.~\ref{fig:vs-case}.
 
-\begin{figure}[!htbp]
-\centering
-\includegraphics[width=\linewidth]{figures/vs_summary.pdf}
-\caption{Cell-average copies $v_s$ of each truth species against those of its matched inferred
-species, over all 36 cases. Top: one panel per method, log scale, with the
-number of truth species matched; the dashed line is $y=x$. Bottom: per-species relative error
-$|v_q-v^{\ast}_s|/v^{\ast}_s$ of the matched pairs (symmetric log scale, linear below 0.01), with
-boxes and medians. Missed species are counted in the top panels but not plotted. CoRAL and CE are
-scored on their cycles only (linear walks dropped).}
-\label{fig:vs}
-\end{figure}
 
 \paragraph{Proportions.}
-RCK MC's species proportions were close to the truth (Fig.~\ref{fig:prop}). It had a mean TV 0.05, with no missed species and 11 false species over the 36 cases. CoRAL (TV = 0.30; 28 missed, 3 false) and
+RCK MC's species proportions were close to the truth (Fig.~\ref{fig:abundance}c). It had a mean TV 0.05, with no missed species and 11 false species over the 36 cases. CoRAL (TV = 0.30; 28 missed, 3 false) and
 CE (TV = 0.30; 8 missed, 31 false) were further from the truth than RCK MC. RCK MC's TV was significantly lower than CoRAL's and CE's ($p<0.001$). The false species that it found were created by splitting a truth species into two walks. Therefore, one of these walks would be counted as a false species due to the one-to-one matching from inferred to truth species. However, this false species still explained the correct copy numbers in the ecDNA.
+
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\linewidth]{figures/fig5_proportions.pdf}
-\caption{Species proportions over the 36 cases. Top: each truth species' share of the case's ecDNA copies
-against the share of its matched inferred species, pooled over cases (strict species).
-$\times$ on the $y$ axis marks a false species, and on the $x$ axis a missed species. Bottom:
-total-variation distance between the true and inferred proportions per case (0 is exact); the
-bar is the mean. CoRAL and CE are scored on their cycles only (linear walks dropped).}
-\label{fig:prop}
+\includegraphics[width=\linewidth]{figures/fig_5_1.pdf}
+\caption{ecDNA copy number and species abundance over the 36 cases, one panel per method (RCK MC,
+CoRAL, CE). Marker shape gives the class (circle: discrete; triangle: nested; diamond: sibling).
+CoRAL and CE are scored on their cycles only (linear walks dropped).
+(a)~ecDNA copy-number recall against precision, one point per case; + marks the mean (recall /
+precision: RCK MC 0.99 / 1.00, CoRAL 0.69 / 0.95, CE 0.93 / 0.53). Recall is the share of the true
+ecDNA copy-number mass (base pairs $\times$ copies) recovered by the method's strict species, and
+precision the share of the method's ecDNA mass that is true. The three cases in which CoRAL
+returned no cycle have no precision and are not drawn.
+(b)~Cell-average copies $v_s$ of each truth species against those of its matched inferred species
+(log scale; dashed line $y=x$), with the number of the 80 truth species matched (RCK MC 80, CoRAL
+52, CE 72); missed species are counted but not drawn. The median relative error
+$|v_q-v^{\ast}_s|/v^{\ast}_s$ of the matched pairs was below 0.001 for RCK MC, 0.16 for CoRAL and
+0.19 for CE (Section~\ref{sec:eval-metrics}).
+(c)~Total-variation distance between the true and inferred species proportions per case (0 is
+exact); bars are means (RCK MC 0.05, CoRAL 0.30, CE 0.30). Over all cases, RCK MC had no missed
+and 11 false species, CoRAL 28 missed and 3 false, and CE 8 missed and 31 false; a missed or false
+species adds its whole share to the distance.}
+\label{fig:abundance}
 \end{figure}
 
 \begin{table}[!htbp]

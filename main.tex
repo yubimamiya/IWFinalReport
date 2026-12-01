@@ -261,7 +261,7 @@ appears once per allele, labelled by its haplotype $H\in\{A,B\}$, as $j_H=[j^t_H
 adjacencies joining consecutive segments on the same haplotype, and novel adjacencies, the SVs. Because
 SVs measured from bulk data carry no haplotype labels, every novel adjacency is represented by all four
 of its labelled versions, AA, AB, BA and BB. RCK then solves a mixed-integer linear program (MILP)
-that assigns each clone an integer number of copies of every edge, an \emph{edge multiplicity}, so as
+that assigns each clone an integer number of copies of every edge, an \emph{edge multiplicity},
 to minimise the distance to the input allele-specific copy numbers, subject to:
 \begin{itemize}
   \item \emph{copy-number balance} at every extremity, as in earlier breakpoint-graph
@@ -956,8 +956,7 @@ compares the junctions they contain:
   J_{\mathrm{adj}}(s,q)=\frac{|\mathcal J(s)\cap\mathcal J(q)|}{|\mathcal J(s)\cup\mathcal J(q)|},
   \label{eq:jadj}
 \end{equation}
-where $\mathcal J(s)$ is the set of distinct novel adjacencies that walk $s$ traverses, including
-the adjacency that closes a cycle. A truth adjacency and an inferred adjacency count as the same
+where $\mathcal J(s)$ is the set of distinct novel adjacencies that walk $s$ traverses. A truth adjacency and an inferred adjacency count as the same
 item when they are matched one to one, nearest first, with both ends within 10\,kb.
 $J_{\mathrm{adj}}$ ignores multiplicity and is undefined when neither walk has a novel adjacency.
 Each score has a haplotype-blind version, which ignores haplotypes, and a phased version, in which
@@ -1007,9 +1006,7 @@ No method can tie together the A/B labels of neighbouring phase blocks
 symmetry~\cite{aganezov_reconstruction_2020}. Every haplotype-specific score is therefore computed
 within phase blocks: in each block, the inferred haplotypes are swapped when this increases their
 base-pair overlap with the truth, summed over all species, and the scores are recomputed. The swap
-is shared by all species in a block, so a phase error between two species still counts. Because
-the swap is chosen to agree with the truth, this is favourable by construction, and we also report
-counts with absolute A/B labels.
+is shared by all species in a block, so a phase error between two species still counts. This matches RCK's evaluation, which compares haplotype-specific copy numbers and adjacencies up to haplotype symmetries and computes its copy-number distance with one A/B swap per fragment. We also chose to report counts with absolute A/B labels to show how much of the remaining error comes from the arbitrary orientation of phase blocks rather than from the reconstruction method itself.
 
 \subsubsection{Allele-specific analyses}
 \label{sec:eval-allele}

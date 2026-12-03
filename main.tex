@@ -1,5 +1,6 @@
 \documentclass[11pt]{article}
 \usepackage{graphicx} % Required for inserting images
+\usepackage{rotating} % sidewaysfigure for the landscape overview figure
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage[margin=1in]{geometry}
@@ -407,9 +408,9 @@ Each species is reported with its haplotype-specific profile, the copies $x_s(e_
 $x_s(e_S(j_B))$ of every segment on each haplotype, and its cell-average copy number
 $v_s=\sum_{i}u_i\,\psi_{s,i}$.
 
-\begin{figure}[p]
+\begin{sidewaysfigure}
   \centering
-  \includegraphics[height=0.68\textheight]{figures/fig_implementation.pdf}
+  \includegraphics[width=\linewidth]{figures/fig_implementation.pdf}
   \caption{Overview of RCK-ecDNA.
   \textbf{(a)} Graph construction (Section~\ref{sec:diag-construction}). (1) Novel adjacencies with
   enough supporting reads, and breakpoints linked by long reads, form candidate amplicons; weakly
@@ -430,7 +431,7 @@ $v_s=\sum_{i}u_i\,\psi_{s,i}$.
   and removes it from every clone, until no segment copies are left. Closed walks are ecDNA species
   (here, a nested pair); walks that end at telomeres are chromosomes.}
   \label{fig:overview}
-\end{figure}
+\end{sidewaysfigure}
 
 % -----------------------------------------------------------------------------
 \subsection{Allele-specific ecDNA graph construction}

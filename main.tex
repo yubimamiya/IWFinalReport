@@ -407,13 +407,38 @@ Each species is reported with its haplotype-specific profile, the copies $x_s(e_
 $x_s(e_S(j_B))$ of every segment on each haplotype, and its cell-average copy number
 $v_s=\sum_{i}u_i\,\psi_{s,i}$.
 
+\begin{figure}[p]
+  \centering
+  \includegraphics[height=0.68\textheight]{figures/fig_implementation.pdf}
+  \caption{Overview of RCK-ecDNA.
+  \textbf{(a)} Graph construction (Section~\ref{sec:diag-construction}). (1) Novel adjacencies with
+  enough supporting reads, and breakpoints linked by long reads, form candidate amplicons; weakly
+  supported adjacencies are not used. (2) A breakpoint graph is built on the target chromosomes.
+  Tumor read depth above the threshold $\tau_c$ marks amplified intervals, whose ends become imputed
+  breakends with candidate imputed adjacencies. (3) Segments are annotated with allele-specific
+  copy numbers and SNP allele counts, and the reads spanning each novel adjacency carry haplotype tags.
+  Both are labelled in the observed phase frame, which is consistent only within a phase block, so
+  the A/B orientation of each block is left to RCK-ecDNA. (4) Seeds at well-supported junctions grow
+  along amplified runs into a candidate region, and the graph is trimmed to it.
+  \textbf{(b)} RCK-ecDNA (Section~\ref{sec:rck-ecdna}). In Stage 1 (Step 1), RCK fits an integer
+  haplotype-specific karyotype to each clone's measured copy numbers. It chooses the orientation of
+  every phase block (here, swapping the second block places the ecDNA on haplotype B) and tolerates
+  small measurement errors, subject to copy-number balance at every node, ends only at telomeres,
+  one haplotype label per novel adjacency, and the read groups from long reads. In Stage 2 (Step 2),
+  the karyotypes of all clones are decomposed jointly, one walk per round. Each round takes the
+  heaviest candidate walk with its own copy number in each clone (in parentheses: clone 1, clone 2)
+  and removes it from every clone, until no segment copies are left. Closed walks are ecDNA species
+  (here, a nested pair); walks that end at telomeres are chromosomes.}
+  \label{fig:overview}
+\end{figure}
+
 % -----------------------------------------------------------------------------
 \subsection{Allele-specific ecDNA graph construction}
 \label{sec:diag-construction}
 
 The input DIAG and the per-clone copy numbers for RCK-ecDNA are built from the bulk sequencing data of one tumor
 sample and its matched normal, together with per-clone allele-specific copy numbers from
-HATCHet~\cite{zaccaria_accurate_2020,myers_hatchet2_2024}. Construction has five steps: discovery
+HATCHet~\cite{zaccaria_accurate_2020,myers_hatchet2_2024} (Fig.~\ref{fig:overview}a). Construction has five steps: discovery
 of candidate amplicons, construction of a breakpoint graph, restriction of that graph to the
 amplified region, assembly of the DIAG, and annotation with copy numbers, fragments and adjacency
 groups. The graph only represents the observations; the copy numbers, the haplotype labelling of
@@ -666,7 +691,8 @@ RCK-ecDNA solves the two parts of the Problem Statement in two stages using mixe
 programs (MILPs) solved with Gurobi Optimizer~\cite{gurobi_manual}. Stage 1 infers an integer
 haplotype-specific karyotype for every tumor clone with the model of
 RCK~\cite{aganezov_reconstruction_2020}. Stage 2 decomposes the karyotypes of all clones jointly
-into walks shared by the clones, each with an integer number of copies in each clone. The full
+into walks shared by the clones, each with an integer number of copies in each clone
+(Fig.~\ref{fig:overview}b). The full
 formulations and parameter values are in Supplementary Section~\ref{sec:supp-mc} and
 Supplementary Table~\ref{tab:mc-params}.
 

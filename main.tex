@@ -24,10 +24,6 @@
 
 \maketitle
 
-% =============================================================================
-% Introduction. Adapted from Yubi Mamiya's project proposal. Prevalence and survival statements were
-% checked against the abstracts of Bailey et al. 2024 and Kim et al. 2020 (Europe PMC) on 2026-11-29.
-% =============================================================================
 \section{Introduction}
 \label{sec:intro}
 The human genome is normally organized into 23 pairs of linear chromosomes. Cancer cells
@@ -86,35 +82,19 @@ differ between tumor clones within the same sample~\cite{turner_extrachromosomal
 
 The goal of this project is to reconstruct ecDNA structures that maintain the allelic origin of each of its genomic segments and identify the prevalence of each ecDNA species in the tumor. To do this, we built
 RCK-ecDNA multiclone, which extends the existing RCK method from karyotypes to circular ecDNA molecules in three steps. First, it builds an
-allele-specific graph of the amplified regions of the genome~\cite{aganezov_reconstruction_2020} from DNA sequencing observations~\cite{zaccaria_accurate_2020,myers_hatchet2_2024}. Second, it uses pre-processing allele-specific copy number identification and long
-reads to identify that the allelic origin of genomic segments in the ecDNA. Third, it reconstructs allele-specific karyotype for every unique ecDNA species.
+allele-specific graph of the amplified regions of the genome~\cite{aganezov_reconstruction_2020} from short read and long read DNA sequencing data~\cite{zaccaria_accurate_2020,myers_hatchet2_2024}. Second, it uses allele-specific copy numbers from preprocessing algorithms to identify the allelic origin of genomic segments in the ecDNA. Third, it reconstructs an allele-specific karyotype for every unique ecDNA species, identifying its complete topology and prevalence in the tumor.
 
 We evaluated RCK-ecDNA multiclone (RCK MC) against CoRAL and Cycle-Extractor (CE) on a simulated benchmark of
-36 tumors with two clones, covering discrete, nested and allelic sibling ecDNA species. RCK MC recovered
-nearly all of the ecDNA copy number while reporting almost no chromosomal sequence as ecDNA (mean
-recall 0.99, mean precision 1.00), and it reconstructed 76\% of the true species exactly, compared
-with 40\% for CoRAL and 42\% for CE. The difference was largest for nested ecDNA: with four nested species,
-RCK MC kept a segment Jaccard score of 0.94, while CE and CoRAL fell to 0.44 and 0.31. RCK MC
-also assigned the correct allele to every segment without losing structural accuracy. When both
-alleles of a region were amplified, assigning alleles after an allele-blind reconstruction failed:
-applied to RCK MC's own structures, it lowered the allele-specific copy-number recall from 0.98 to
-0.82 and the rate of exactly reconstructed phased species from 0.77 to at most 0.30. When two species carried
-opposite alleles of the same region, RCK MC placed them on the correct alleles in all 12 cases.
-
-These results show that the allelic origin of ecDNA can be recovered only if alleles are assigned
-during reconstruction, not afterwards. RCK MC is, to our knowledge, the first method to reconstruct
-ecDNA structures in which every segment and junction carries an allele and every species has a copy
-number in each tumor clone. Applied to tumor sequencing data, it would show which variant of an oncogene each
+36 different tumors. RCK MC recovered
+nearly all of the ecDNA's topology and prevalence in the tumor, as well as correctly identified the allelic origin of its constituent genomic segments. Its reconstruction accuracy was significantly higher than that of CoRAL and CE, particularily for cases where multiple ecDNA shared the same genes, but with different allelic origins. These results show that the allelic origin of ecDNA can be recovered only if alleles are assigned
+during reconstruction. RCK MC is, to our knowledge, the first method to reconstruct
+ecDNA structures while preserving allelic origin. Applied to tumor sequencing data, it would show which variant of an oncogene each
 ecDNA species amplifies, distinguish species that descend from different parental alleles, and
 follow how these species are distributed across a tumor's clones, which is information needed to
 study how ecDNA evolves and how tumors carrying it respond to treatment.
 
 \FloatBarrier
-% =============================================================================
-% Background and Related Work. Drafted by Yubi Mamiya; revised for accuracy. Numbers and method
-% descriptions were checked against the cited papers (CoRAL, Decoil, ReMixT and RCK full texts;
-% Weaver and Cycle-Extractor abstracts) on 2026-11-26.
-% =============================================================================
+
 \section{Background and Related Work}
 \label{sec:background}
 
@@ -698,10 +678,6 @@ provide. RCK merges two labelling groups that share an extremity or whose ends l
 of one reference adjacency. Such a merge could join two blocks, or an A and a B group of one block,
 so we drop every group whose merged component would hold more than one (block, label) pair.
 
-% -----------------------------------------------------------------------------
-% RCK-ecDNA, multi-clone route. Source: RCK@yubi_CNP_ionic, docs/ecDNA.md sections 4.1, 5.1-5.2,
-% 7 and 11; docs/multiclone_plan.md; rck/core/ilp_gurobi_ecdna.py, rck/ecdna/greedy.py.
-% -----------------------------------------------------------------------------
 \subsection{RCK-ecDNA: per-clone karyotypes and their decomposition into ecDNA}
 \label{sec:rck-ecdna}
 
@@ -902,12 +878,6 @@ For each species we report its haplotype-specific profile, its copies $\psi_{s,i
 its share of each clone's ecDNA, its cell-average copies $v_s=\sum_i u_i\,\psi_{s,i}$, and its share
 $v_s/\sum_{s'}v_{s'}$ of the sample's ecDNA. This is the only place the clone proportions are used.
 
-% =============================================================================
-% Evaluation. Sources: amplicon-allele-analysis@yubi_CNP_ionic simulations/README.md (sections 2-5),
-% make_scenarios.py (IW sets, iw_draw), configs/bench_IW_intpsi, configs/bench_IW_allelic;
-% RCK@yubi_CNP_ionic docs/pipeline/evaluation.md (sections 2-4, 6.4), results/bench_IW/bench_iw.py,
-% results/bench_IW_allele/allelic_bench.py and sibling_relation.py.
-% =============================================================================
 \subsection{Evaluation}
 \label{sec:evaluation}
 
@@ -1074,13 +1044,6 @@ accuracy on these structures, alleles must be assigned inside the decomposition.
 Finally, we also scored all methods with the metrics of the original RCK
 publication~\cite{aganezov_reconstruction_2020} (Supplementary Section~\ref{sec:supp-metrics}).
 
-% =============================================================================
-% Results. Numbers from RCK@yubi_CNP_ionic results/bench_IW_combined/ (make_combined_figures.py:
-% figures/table1*.tsv, table2.tsv, table3.tsv, figure_data/*.tsv; the 36-case benchmark with classes
-% discrete / nested / sibling), results/bench_IW/figures_vs, and for the sibling class
-% results/bench_IW_allele/item1/*.tsv and sibling_relation.tsv. Part B (RCK's degraded
-% inputs) was run but not yet scored, so it is not reported.
-% =============================================================================
 \section{Results}
 \label{sec:results}
 
@@ -1455,7 +1418,7 @@ larger cases with more species, more clones and a sweep over depth and purity, w
 limitations above.
 
 % =============================================================================
-% Supplementary Methods: details moved from the Implementation section (Section 4).
+% Supplementary Methods
 % =============================================================================
 \FloatBarrier
 \clearpage

@@ -107,12 +107,21 @@ relies on two signals obtained by aligning sequencing reads to a reference genom
     per cell. This is estimated from read depth, the number of DNA sequencing reads
     aligning to the region. Because an amplified region
     is present in many copies per cell, it receives proportionally more reads, so its estimated copy
-    number is high~\cite{talevich_cnvkit_2016,van_loo_allele-specific_2010}. The second signal is strucutral variants (SV). An SV is a rearrangement that joins two
+    number is high~\cite{talevich_cnvkit_2016,van_loo_allele-specific_2010}. The second signal is structural variants (SVs). An SV is a rearrangement that joins two
     genomic positions that are not adjacent in the reference genome, as in deletions, duplications,
-    inversions and translocations. The new connection is referred to as a breakpoint or junction and ecDNA are assembled from SVs~\cite{korbel_paired-end_2007,campbell_identification_2008,rausch_delly_2012,layer_lumpy_2014,chen_manta_2016,cameron_gridss2_2021}.
+    inversions and translocations. Each of the two positions is a breakpoint, and the new connection
+    between them, where the sequence on one side of the first breakpoint continues directly into the
+    sequence on one side of the second, is called a junction. A junction is what sequencing observes
+    directly: SV callers detect it from reads that span it or whose two ends align on either side of it, and report each SV as the junction it creates~\cite{korbel_paired-end_2007,campbell_identification_2008,rausch_delly_2012,layer_lumpy_2014,chen_manta_2016,cameron_gridss2_2021}. Throughout this paper, a rearrangement is the
+    genomic event, a breakpoint is a position where it cuts the genome (each side of which an SV caller reports
+    as a breakend), and a junction is the
+    connection it creates; the SV is the rearrangement as reported by an SV caller. In the graphs
+    described below, each junction is represented by an edge called a novel adjacency.
 
-The two signals are combined in a breakpoint graph, which is a graphical data structure used in computational biology research to represent genome rearrangements~\cite{bafna_genome_1996,alekseyev_breakpoint_2009,oesper_reconstructing_2012,deshpande_exploring_2019,hadi_distinct_2020}. Its edges represent the genomic segments and its
-nodes are the endpoints of these genomic segments. They can lie both along the reference genome or SVs. These graphs are annotated with the copy numbers from the DNA sequencing data counting the occurrence of each node and edge in the data~\cite{oesper_reconstructing_2012}. Short-read paired-end whole-genome sequencing (WGS) is the standard data source for this analysis~\cite{weinstein_cancer_2013,icgc_international_2010,pcawg_pan-cancer_2020,li_patterns_2020}.
+The two signals are combined in a breakpoint graph, which is a graphical data structure used in computational biology research to represent genome rearrangements~\cite{bafna_genome_1996,alekseyev_breakpoint_2009,oesper_reconstructing_2012,deshpande_exploring_2019,hadi_distinct_2020}. Its nodes are the endpoints of genomic segments, and
+its edges are of three kinds: segment edges, which represent the segments themselves; reference
+adjacencies, which join the endpoints of two segments that are neighbors in the reference genome;
+and novel adjacencies, which join the two endpoints brought together by a junction. These graphs are annotated with the copy numbers from the DNA sequencing data counting the occurrence of each node and edge in the data~\cite{oesper_reconstructing_2012}. Short-read paired-end whole-genome sequencing (WGS) is the standard data source for this analysis~\cite{weinstein_cancer_2013,icgc_international_2010,pcawg_pan-cancer_2020,li_patterns_2020}.
 
 \subsubsection{AmpliconArchitect: reconstruction from short reads}
 
@@ -242,7 +251,7 @@ copy numbers and SVs of a bulk sample, for any number of clones. It introduced t
 interval adjacency graph} (DIAG), which is a graphical structure that keeps the two alleles separate throughout. Each segment $j$
 appears once per allele, labelled by its haplotype $H\in\{A,B\}$, as $j_H=[j^t_H,j^h_H]$, whose vertices, called
 \emph{extremities}, are its tail (start) and head (end). Its edges are segment edges along the linear reference genome, reference
-adjacencies joining consecutive segments on the same haplotype, and novel adjacencies (SV). Because
+adjacencies joining consecutive segments on the same haplotype, and novel adjacencies, one for each junction. Because
 SVs measured from bulk data carry no haplotype labels, every novel adjacency is represented by all four combinatorial options for its haplotype labelling: AA, AB, BA and BB. RCK then solves a mixed-integer linear program (MILP)
 that assigns each clone an integer number of copies of every edge subject to several biologically inspired constraints. A chromosome of a reconstructed genome is a walk through the DIAG that alternates between segment and
 adjacency edges. RCK was evaluated on simulated two-clone samples, with and without errors in its

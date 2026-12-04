@@ -88,7 +88,26 @@ The goal of this project is to reconstruct ecDNA structures that maintain the al
 RCK-ecDNA multiclone, which extends the existing RCK method from karyotypes to circular ecDNA molecules in three steps. First, it builds an
 allele-specific graph of the amplified regions of the genome~\cite{aganezov_reconstruction_2020} from DNA sequencing observations~\cite{zaccaria_accurate_2020,myers_hatchet2_2024}. Second, it uses pre-processing allele-specific copy number identification and long
 reads to identify that the allelic origin of genomic segments in the ecDNA. Third, it reconstructs allele-specific karyotype for every unique ecDNA species.
-\\ YUBI: ADD BRIEF SUMMARY OF RESULTS HERE AND ITS IMPLICATIONS FOR HOW IT WILL ADVANCE THE RESEARCH FIELD
+
+We evaluated RCK-ecDNA multiclone (RCK MC) against CoRAL and Cycle-Extractor (CE) on a simulated benchmark of
+36 tumors with two clones, covering discrete, nested and allelic sibling ecDNA species. RCK MC recovered
+nearly all of the ecDNA copy number while reporting almost no chromosomal sequence as ecDNA (mean
+recall 0.99, mean precision 1.00), and it reconstructed 76\% of the true species exactly, compared
+with 40\% for CoRAL and 42\% for CE. The difference was largest for nested ecDNA: with four nested species,
+RCK MC kept a segment Jaccard score of 0.94, while CE and CoRAL fell to 0.44 and 0.31. RCK MC
+also assigned the correct allele to every segment without losing structural accuracy. When both
+alleles of a region were amplified, assigning alleles after an allele-blind reconstruction failed:
+applied to RCK MC's own structures, it lowered the allele-specific copy-number recall from 0.98 to
+0.82 and the rate of exactly reconstructed phased species from 0.77 to at most 0.30. When two species carried
+opposite alleles of the same region, RCK MC placed them on the correct alleles in all 12 cases.
+
+These results show that the allelic origin of ecDNA can be recovered only if alleles are assigned
+during reconstruction, not afterwards. RCK MC is, to our knowledge, the first method to reconstruct
+ecDNA structures in which every segment and junction carries an allele and every species has a copy
+number in each tumor clone. Applied to tumor sequencing data, it would show which variant of an oncogene each
+ecDNA species amplifies, distinguish species that descend from different parental alleles, and
+follow how these species are distributed across a tumor's clones, which is information needed to
+study how ecDNA evolves and how tumors carrying it respond to treatment.
 
 \FloatBarrier
 % =============================================================================

@@ -111,12 +111,7 @@ relies on two signals obtained by aligning sequencing reads to a reference genom
     genomic positions that are not adjacent in the reference genome, as in deletions, duplications,
     inversions and translocations. Each of the two positions is a breakpoint, and the new connection
     between them, where the sequence on one side of the first breakpoint continues directly into the
-    sequence on one side of the second, is called a junction. A junction is what sequencing observes
-    directly: SV callers detect it from reads that span it or whose two ends align on either side of it, and report each SV as the junction it creates~\cite{korbel_paired-end_2007,campbell_identification_2008,rausch_delly_2012,layer_lumpy_2014,chen_manta_2016,cameron_gridss2_2021}. Throughout this paper, a rearrangement is the
-    genomic event, a breakpoint is a position where it cuts the genome (each side of which an SV caller reports
-    as a breakend), and a junction is the
-    connection it creates; the SV is the rearrangement as reported by an SV caller. In the graphs
-    described below, each junction is represented by an edge called a novel adjacency.
+    sequence on one side of the second, is called a junction~\cite{korbel_paired-end_2007,campbell_identification_2008,rausch_delly_2012,layer_lumpy_2014,chen_manta_2016,cameron_gridss2_2021}.
 
 The two signals are combined in a breakpoint graph, which is a graphical data structure used in computational biology research to represent genome rearrangements~\cite{bafna_genome_1996,alekseyev_breakpoint_2009,oesper_reconstructing_2012,deshpande_exploring_2019,hadi_distinct_2020}. Its nodes are the endpoints of genomic segments, and
 its edges are of three kinds: segment edges, which represent the segments themselves; reference
@@ -299,14 +294,13 @@ segment and SV can be assigned to an allele, and whose copy-number bounds can ac
 tens of copies typical of ecDNA.
 
 \paragraph{Junction haplotypes from long reads.}
-RCK assigns each structural variant a pair of haplotype labels using the allele-specific copy numbers
+RCK assigns each SV a pair of haplotype labels using the allele-specific copy numbers
 alone. For ecDNA this is often not enough. An ecDNA junction joins distant segments that lie in
 different phase blocks, each with its own unknown A/B orientation, so several assignments fit the
 copy numbers equally well. For a karyotype these answers are equivalent, but for ecDNA they describe
 different molecules, especially when species are nested or share segments. We therefore pass the
-haplotype tags of the long reads that span each junction to RCK, as constraints that the junction
-ends tagged alike within a phase block lie on the same allele. The constraints never span phase
-blocks and never name which haplotype that is, so they do not reveal phase that the data cannot provide.
+haplotype assignments of the long reads that span each junction to RCK, as constraints that the junction
+ends tagged alike within a phase block lie on the same allele.
 
 \paragraph{One karyotype per clone, decomposed into molecules.}
 Given these inputs, RCK's model infers, for every tumor clone, an integer haplotype-specific
@@ -316,8 +310,8 @@ copies are labelled chromosomal or extrachromosomal. Separating the two inside t
 optimization is therefore not identifiable. We instead decompose the karyotypes of all clones
 jointly into walks, extracting the heaviest walk first as AmpliconArchitect and CoRAL
 do~\cite{deshpande_exploring_2019,zhu_coral_2024}. Each walk is shared by the clones and has an integer
-number of copies in each one. A closed walk is an ecDNA species, with an allele assigned to every segment; a
-walk whose ends lie at the flank ends is a chromosome. Existing ecDNA methods report one set of
+number of copies in each one. A closed, cricular walk is an ecDNA species, with an allele assigned to every segment. On the other hand, a
+linear walk whose ends lie at the flank ends is a chromosome. Existing ecDNA methods report one set of
 structures for the whole bulk
 sample~\cite{deshpande_exploring_2019,giurgiu_reconstructing_2024,zhu_coral_2024,faizrahnemoon_cycleextractor_2026},
 although ecDNA copy number varies widely between cells and changes as tumors
@@ -344,15 +338,14 @@ the tail $j^t_H$ and head $j^h_H$ of every segment copy. The edges $E$ are of th
 edges $E_S$, one per segment copy; reference adjacencies $E_R$, which join consecutive segments on
 the same haplotype as in $R$; and novel adjacencies $E_N$, which come from the junctions
 $\tilde{\mathcal A}_N$ observed as structural variants. Because a junction's haplotypes are not
-observed, each unlabeled novel adjacency $a\in\tilde{\mathcal A}_N$ appears as its set $h(a)$ of
-four labelled versions, written $AA$, $AB$, $BA$ and $BB$ for the haplotypes of its two ends. The
+observed, each unlabeled novel adjacency $a\in\tilde{\mathcal A}_N$ appears as its set $h(a)$ of the
+four combinatorial possibilities for haplotype labellings, denoted $AA$, $AB$, $BA$ and $BB$, for the haplotype labels of its two ends. The
 telomere vertices $\mathcal T(R)\subseteq V$ are the only extremities at which a linear chromosome
 may end.
 
 The tumor consists of $n$ tumor clones $i\in[n]=\{1,\dots,n\}$, which make up fractions $u_i$ of its cells. For
 each clone, $\hat c_{i,j}$ and $\check c_{i,j}$ are the allele-specific copy numbers of segment $j$,
-the copy numbers of its two alleles. They are phased only within fragments $f\in\mathcal F$, which
-here are the phase blocks: within a fragment, all $\hat c$ belong to one haplotype, but whether that
+the copy numbers of its two alleles. They are phased only within fragments $f\in\mathcal F$, which are the phase blocks. Within a fragment, all $\hat c$ belong to one haplotype, but whether that
 haplotype is A or B is unknown and may differ between fragments.
 
 \medskip
@@ -362,14 +355,14 @@ fragments $\mathcal F$, and the clone proportions $u_1,\dots,u_n$, \\
 
 \noindent \textbf{Find}
 \begin{enumerate}
-  \item[(a)] for each clone $i$, a haplotype-specific karyotype: integer copy numbers $a_{i,j}$ and
+  \item[(a)] For each clone $i$, a haplotype-specific karyotype of integer copy numbers $a_{i,j}$ and
     $b_{i,j}$ of $j_A$ and $j_B$, and an edge multiplicity $\mu_i(e)$ for every edge $e\in E$,
     with $\mu_i(e_S(j_A))=a_{i,j}$ and $\mu_i(e_S(j_B))=b_{i,j}$. Every extremity not in
     $\mathcal T(R)$ must be copy number balanced, meaning that the copies of its segment edge equal
     the copies of the adjacencies at it. The karyotypes must also be as close as possible to the
     input copy numbers, after choosing for each fragment whether its $(\hat c,\check c)$ is read as
     (A, B) or as (B, A);
-  \item[(b)] a set of ecDNA species $s\in[S]$. Each species is a closed walk in $D$ that alternates
+  \item[(b)] A set of ecDNA species $s\in[S]$. Each species is a closed walk in $D$ that alternates
     between segment edges and adjacency edges, traverses edge $e$ an integer number of times
     $x_s(e)$, and has an integer number of copies $\psi_{s,i}$ in each clone $i$. Together with
     linear walks $\ell$, whose two ends lie in $\mathcal T(R)$ and which represent chromosomes, the
@@ -463,13 +456,13 @@ chromosome's bins and $1.4826\,\mathrm{MAD}_c$ is a robust estimate of their sta
 deviation~\cite{rousseeuw_alternatives_1993}. The two terms are combined with a minimum, so a bin is amplified as soon as it passes either
 criterion. With $k_{\mathrm{mad}}=k_{\mathrm{cn}}=1.5$, the first term, a robust outlier cutoff above
 the chromosome's typical depth, is the smaller one whenever $1.4826\,\mathrm{MAD}_c<\tilde y_c/3$,
-which is the usual case. The second term takes over only when the depth spread is large, so that
+which is the usual case. The second term takes is used when the depth spread is large, so that
 a wide spread cannot raise the threshold above $1.5$ times the median.
 
 To find where depth changes, each chromosome's depths are cut into contiguous intervals
 $\omega\in\Omega_c$ by greedy binary segmentation with an $\ell_2$
 cost~\cite{scott_cluster_1974,truong_selective_2020}, as implemented in ruptures, with intervals of at
-least one merged bin: the split that most decreases the cost is made
+least one merged bin. The split that most decreases the cost is made
 until the decrease falls below $\Lambda_c$, which approximately minimizes
 \begin{equation}
   \sum_{\omega\in\Omega_c}\sum_{b\in\omega}\big(y_{c,b}-\bar y_\omega\big)^2+\Lambda_c\big(|\Omega_c|-1\big),
@@ -477,23 +470,21 @@ until the decrease falls below $\Lambda_c$, which approximately minimizes
   \Lambda_c=\lambda_{\mathrm{pen}}\,\widehat{\mathrm{Var}}(y_c)\,\ln\nu_c,
   \label{eq:binseg}
 \end{equation}
-where $\bar y_\omega$ is the mean depth of interval $\omega$. The penalty is of the BIC
-type~\cite{yao_estimating_1988}: it is scaled by the chromosome's variance, so that it does not
+where $\bar y_\omega$ is the mean depth of interval $\omega$. The BIC penalty~\cite{yao_estimating_1988} is scaled by the chromosome's variance, so that it does not
 depend on the depth scale, and by $\ln\nu_c$, so that the number of change points grows only
-slowly with chromosome length. An interval is amplified when $\bar y_\omega>\tau_c$. Depth
-intervals are used only to propose breakpoints; they are not the segments of the DIAG.
+slowly with chromosome length. An interval is considered amplified when $\bar y_\omega>\tau_c$. Depth
+intervals are used to propose additional breakpoints to the DIAG.
 
 \paragraph{Imputed extremities.}
 An SV caller can miss a junction, for example one supported by few reads, yet the copy-number
-change it causes is still visible in the depth. Each end of an amplified depth interval $\omega$
-therefore becomes a breakend: it is snapped to the nearest observed breakend on $c$ within
-$\Delta_{\mathrm{tol}}$; otherwise to an imputed breakend already created on $c$ within
-$\Delta_{\mathrm{tol}}$; and otherwise a new imputed breakend is created at that position. Snapping
+change it causes is still visible in the read depth data. Each end of an amplified depth interval $\omega$ identified in the previous step
+therefore becomes a breakend. It is snapped to the nearest existing breakend on $c$ within
+$\Delta_{\mathrm{tol}}$. If one does not existing, a new imputed breakend is created at that position. Snapping
 in this order keeps an observed breakend, whose position is known to base-pair resolution, in
 preference to a depth change, whose position is known only to the resolution of the merged bins,
 and avoids creating near-duplicate breakends that would bound tiny spurious segments. We write
 $\mathcal X_I$ for the imputed breakends and $x_\omega$, $x'_\omega$ for the breakends at the start
-and end of $\omega$. An imputed breakend has $r^{\mathrm{ref}}_x=0$, because no reads attest it.
+and end of $\omega$. An imputed breakend has $r^{\mathrm{ref}}_x=0$, because no reads were counted at that position.
 
 \paragraph{Imputed adjacencies.}
 For each amplified interval $\omega$, up to three candidate junctions $\tilde{\mathcal A}_I$ are

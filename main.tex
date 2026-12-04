@@ -35,14 +35,14 @@ accumulate somatic alterations that alter both the sequence and the structure of
 consequential is focal amplification, where a short genomic region is present in many more copies
 than the rest of the genome~\cite{verhaak_extrachromosomal_2019,yi_extrachromosomal_2022}.
 
-A major source of focal amplification is extrachromosomal DNA (ecDNA). ecDNA are circular DNA molecules whose length is much shorter than a linear chromosome and they exist outside the chromosomes ~\cite{cox_minute_1965}. ecDNA carries oncogenes such as \emph{MYC} and \emph{EGFR}, are found in a
-substantial fraction of tumours across many cancer types, and is associated with poor patient
+A major source of focal amplification is extrachromosomal DNA (ecDNA). ecDNA are circular DNA molecules whose length is much shorter than and exist outside the linear chromosome ~\cite{cox_minute_1965}. ecDNA carries oncogenes such as \emph{MYC} and \emph{EGFR}, and are found in a
+substantial fraction of tumours across many cancer types that are associated with poor patient
 outcome~\cite{turner_extrachromosomal_2017,kim_extrachromosomal_2020,bailey_origins_2024,koche_extrachromosomal_2020}. Over
-successive divisions, and under selection for cells carrying more copies, the random inheritance of ecDNA molecules
-allows individual cells to accumulate tens to hundreds of copies and allows the number of copies of ecDNA molecules to vary widely from
+successive divisions, the random inheritance of ecDNA molecules
+allows individual cells to accumulate hundreds of copies and allows the number of copies of ecDNA molecules to vary widely from
 cell to cell~\cite{turner_extrachromosomal_2017,lange_evolutionary_2022,decarvalho_discordant_2018}. The
 circular form of ecDNA also makes its DNA highly accessible, which can further increase
-gene expression~\cite{wu_circular_2019,morton_functional_2019,hung_ecdna_2021}. These dynamics allow
+oncogene expression ~\cite{wu_circular_2019,morton_functional_2019,hung_ecdna_2021}. These dynamics allow
 tumours to adapt quickly to treatment. For example, glioblastoma cells can lose and regain ecDNA carrying mutant
 EGFR in response to targeted therapy~\cite{nathanson_targeted_2014}. Knowing the exact
 sequence and arrangement of an ecDNA molecule, referred to as its topology, is therefore
@@ -51,9 +51,9 @@ central to understanding which genes and regulatory elements it amplifies to des
 In typical diploid cells, every gene has a maternal and a paternal allele. One may carry a
 cancer-causing mutation or a regulatory variant that the other lacks, and in tumors the two
 alleles of a region often gain or lose copies independently, sometimes differently in different
-subclones~\cite{van_loo_allele-specific_2010,nik-zainal_life_2012,zaccaria_characterizing_2021,wu_integrative_2021}.
-For ecDNA this matters immensely, because what a tumor gains from an amplification depends on which
-allele it amplified. In neuroblastoma, haplotype phasing showed that ecDNAs are of mono-allelic
+subclones of the same  tumour~\cite{van_loo_allele-specific_2010,nik-zainal_life_2012,zaccaria_characterizing_2021,wu_integrative_2021}.
+For ecDNA,, this matters immensely, because what a tumor gains from an amplification depends on which
+allele it amplifies. In neuroblastoma, haplotype phasing showed that ecDNAs are of mono-allelic
 origin, derived exclusively from the amplified allele~\cite{koche_extrachromosomal_2020}. A single
 tumor can nevertheless carry several ecDNA species with different forms of the same oncogene. In
 glioblastoma, ecDNA carrying the constitutively active \emph{EGFRvIII} variant co-existed with
@@ -61,36 +61,34 @@ wild-type \emph{EGFR} ecDNA in every patient whose tumor carried \emph{EGFRvIII}
 ecDNA~\cite{noorani_extrachromosomal_2024}. Tumors can also gain resistance to targeted therapy by
 changing how many copies of mutant \emph{EGFR} ecDNA they keep~\cite{nathanson_targeted_2014}.
 Because the two alleles of a region can be amplified independently, and differently in different
-subclones, a tumor may likewise carry ecDNA species descended from different parental alleles of the
+subclones of the same tumour, a tumour may carry ecDNA species descended from different parental alleles of the
 same gene. Knowing which allele each ecDNA molecule carries would tell researchers which variant of
 an oncogene is amplified, which allele's regulatory elements drive it, and how ecDNA species
 descended from different alleles are distributed across a tumor's clones.
 
-Current methods cannot provide this allelic information. ecDNA structures are reconstructed from DNA sequencing
-reads aligned to a reference genome, read depth reveals which regions are amplified, and reads that
-span rearrangements reveal how the amplified segments are joined. These signals are combined in a
-breakpoint graph, whose circular walks are candidate ecDNA
+Existing methods cannot provide this allelic information. Currently, ecDNA structures are reconstructed from DNA sequencing
+reads aligned to a reference genome. Read depth data reveals which regions are amplified, and reads that
+span rearrangements of the genome reveal how these amplified regions are connected. These signals are combined in a
+breakpoint graph, whose circular subgraphs represent potential ecDNA
 molecules~\cite{bafna_genome_1996,oesper_reconstructing_2012,deshpande_exploring_2019}.
-AmpliconArchitect~\cite{deshpande_exploring_2019} introduced this approach for short reads, and
+AmpliconArchitect~\cite{deshpande_exploring_2019} introduced this approach for short read DNA sequencing data, and
 Decoil, CoRAL and Cycle-Extractor extended it to long
-reads~\cite{giurgiu_reconstructing_2024,zhu_coral_2024,faizrahnemoon_cycleextractor_2026}, which span
+read sequencing data~\cite{giurgiu_reconstructing_2024,zhu_coral_2024,faizrahnemoon_cycleextractor_2026}, which span
 more of each molecule. All of these methods represent each genomic segment once, merging the two
 alleles into a single copy, so the ecDNA they report has no allele. A second family of methods infers
-allele-specific copy numbers and rearrangements of whole cancer genomes, including
+allele-specific rearrangements of cancer genomes, including
 Weaver~\cite{li_allele-specific_2016}, ReMixT~\cite{mcpherson_remixt_2017} and
-RCK~\cite{aganezov_reconstruction_2020}. These methods model linear chromosomes and report copy
-numbers, not molecules, so they do not identify circular ecDNA. These allele-specific methods can't be directly applied to ecDNA reconstruction because phasing from sequencing data is only local, within phase blocks, so the
-allele of a junction that joins distant segments is often ambiguous ~\cite{edge_hapcut2_2017,lin_longphase_2022,aganezov_reconstruction_2020}. In addition, assigning alleles after
-an allele-blind reconstruction also fails whenever two ecDNA species carry opposite alleles of the same
-region, because a single allele per segment cannot describe both (Section~\ref{sec:results}). Finally,
-ecDNA methods report one set of structures for the whole tumor sample, although the prevalence of ecDNA molecules and proportions of individual ecDNA species
+RCK~\cite{aganezov_reconstruction_2020}. These methods model linear chromosomes though, so they do not identify circular ecDNA. These allele-specific methods can't be directly applied to ecDNA reconstruction because the approach they use to identify alleles is restricted to small, adjacent regions of the DNA, which fails to identify the alleles of the many new segments added in ecDNA molecules to connect distant regions of the genome together into a circular structure  ~\cite{edge_hapcut2_2017,lin_longphase_2022,aganezov_reconstruction_2020}. In addition, assigning alleles after
+an allele-blind reconstruction like CoRAL or Cycle-Extractor also fails whenever multiple ecDNA species exist in a single tumor and they carry opposite alleles of the same
+region. Finally,
+ecDNA reconstruction methods currently report only one set of structures for the whole tumor sample, even though the prevalence of ecDNA molecules and proportions of individual ecDNA species
 differ between tumor clones within the same sample~\cite{turner_extrachromosomal_2017,lange_evolutionary_2022}.
 
-The goal of this project is to reconstruct ecDNA structures that maintain the allele of every segment and
-junction, together with each structure's copy number in every tumor clone. To do this, we built
-\emph{RCK-ecDNA multiclone}, which extends RCK from karyotypes to molecules in three steps. First, it builds an
+The goal of this project is to reconstruct ecDNA structures that maintain the allelic origin of each of its genomic segments and identify the prevalence of each ecDNA species in the tumor. To do this, we built
+RCK-ecDNA multiclone, which extends the existing RCK method from karyotypes to circular ecDNA molecules in three steps. First, it builds an
 allele-specific graph of the amplified regions of the genome~\cite{aganezov_reconstruction_2020} from DNA sequencing observations~\cite{zaccaria_accurate_2020,myers_hatchet2_2024}. Second, it uses pre-processing allele-specific copy number identification and long
 reads to identify that the allelic origin of genomic segments in the ecDNA. Third, it reconstructs allele-specific karyotype for every unique ecDNA species.
+\\ YUBI: ADD BRIEF SUMMARY OF RESULTS HERE AND ITS IMPLICATIONS FOR HOW IT WILL ADVANCE THE RESEARCH FIELD
 
 \FloatBarrier
 % =============================================================================

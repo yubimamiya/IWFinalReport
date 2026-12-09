@@ -338,7 +338,7 @@ the tail $j^t_H$ and head $j^h_H$ of every segment copy. The edges $E$ are of th
 edges $E_S$, one per segment copy; reference adjacencies $E_R$, which join consecutive segments on
 the same haplotype as in $R$; and novel adjacencies $E_N$, which come from the junctions
 $\tilde{\mathcal A}_N$ observed as structural variants. Because a junction's haplotypes are not
-observed, each unlabeled novel adjacency $a\in\tilde{\mathcal A}_N$ appears as its set $h(a)$ of the
+observed, each unlabeled novel adjacency $a\in\tilde{\mathcal A}_N$ appears as its set $h^E(a)$ of the
 four combinatorial possibilities for haplotype labellings, denoted $AA$, $AB$, $BA$ and $BB$, for the haplotype labels of its two ends. The
 telomere vertices $\mathcal T(R)\subseteq V$ are the only extremities at which a linear chromosome
 may end.
@@ -523,7 +523,7 @@ Every seed at position $\mathrm{pos}_v$ gets the interval
 $[\underline\iota,\overline\iota]=[\mathrm{pos}_v-\Delta_{\mathrm{buf}},\,\mathrm{pos}_v+\Delta_{\mathrm{buf}}]$.
 Structural seeds then grow along amplified runs: maximal sequences $Q$ of consecutive segment edges
 of $\mathcal B$ on one chromosome, each with depth above amplification threshold $\tau_c$. With $[\underline e,\overline e]$ denoting
-the genomic span of segment edge $e$, every run that overlaps the interval extends it to the new segment $[\overline\iota',  \underline\iota']$ using:
+the genomic span of segment edge $e$, every run that overlaps the interval extends it to the new interval $[\underline\iota',\overline\iota']$ using:
 \begin{equation}
   \begin{aligned}
   \overline\iota'&=\max\!\Big(\overline\iota,\ \max\{\overline e: e\in Q,\ \overline\iota<\overline e\leq\overline\iota+\Delta_{\mathrm{ext}}\}+\Delta_{\mathrm{buf}}\Big),\\
@@ -550,13 +550,13 @@ has one copy $j_H$ of every segment $j$ on each haplotype $H\in\{A,B\}$, with ta
 $j^h_H$. Its edge set $E=E_S\cup E_R\cup E_N$ consists of
 \begin{align*}
   E_S&=\{\{j^t_H,j^h_H\}\},\qquad
-  E_R=\{\{j^h_H,(j+1)^t_H\}\in\mathcal A(R)\},\\
+  E_R=\{\{j^h_H,(j+1)^t_H\}:\{j^h,(j+1)^t\}\in\mathcal A(R)\},\\
   E_N&=\bigcup_{a\in\tilde{\mathcal{A}}_N}h^E(a),\qquad
   h^E(a)=\big\{\{j^{\sigma}_H,k^{\sigma'}_{H'}\} : H,H'\in\{A,B\}\big\}
   \quad\text{for } a=\{j^{\sigma},k^{\sigma'}\},\ \sigma,\sigma'\in\{t,h\},
 \end{align*}
 
-The segment edges $E_S$ contain one edge for each copy $j_H$ of each segment. The reference adjacency edges $E_R$ represent each reference adjacency $\mathcal A(R)$ on both haplotypes, so there are two reference adjacency edges per reference adjacency. The novel adjacency edges $E_N$ represent each novel adjacency $\mathcal A(N)$ on all four combinatorial haplotype labellings ($AA$, $AB$, $BA$ and $BB$), so there are four novel adjacency edges per novel adjacency. The telomere vertices
+The segment edges $E_S$ contain one edge for each copy $j_H$ of each segment. The reference adjacency edges $E_R$ represent each reference adjacency $\mathcal A(R)$ on both haplotypes, so there are two reference adjacency edges per reference adjacency. The novel adjacency edges $E_N$ represent each novel adjacency $a\in\tilde{\mathcal A}_N$ on all four combinatorial haplotype labellings ($AA$, $AB$, $BA$ and $BB$), so there are four novel adjacency edges per novel adjacency. The telomere vertices
 $\mathcal T(R)\subseteq V$ are the extremities with no contiguous neighbouring segment on $R$ and are the outer ends of the flank segments.
 
 \paragraph{Per-clone copy numbers in the observed phase frame.}
@@ -581,7 +581,7 @@ its mirror $1-\bar\beta_j$, is
 \begin{equation}
   \mathrm{LLR}_f=\sum_{j:\,\pi(j)=f}\Big(b^{(1)}(j)-a^{(1)}(j)\Big)\,\ln\frac{\bar\beta_j}{1-\bar\beta_j},
 \end{equation}
-where $a^{(1)}(j)$ and $b^{(1)}(j)$ are the tumor reads supporting the A and B alleles of the
+where $\pi(j)\in\mathcal F$ is the phase block that contains segment $j$, and $a^{(1)}(j)$ and $b^{(1)}(j)$ are the tumor reads supporting the A and B alleles of the
 heterozygous SNPs in segment $j$. The block's observed orientation is $o_f=-1$ if
 $\mathrm{LLR}_f<0$ and $o_f=+1$ otherwise, and the copy numbers given to RCK are
 \begin{equation}
@@ -591,7 +591,7 @@ $\mathrm{LLR}_f<0$ and $o_f=+1$ otherwise, and the copy numbers given to RCK are
 A block with $\mathrm{LLR}_f=0$, because its copy numbers are balanced or it holds no SNPs, keeps
 its frame. Neither the junction haplotags, which are the haplotype label assigned to one end of a junction, nor the true phasing is used here. The resulting copy
 numbers are phased consistently within each block and across clones, but their orientation
-between blocks is unknown, and RCK's per-fragment flip has to recover it. Since RCK's MILP requires a finite RCK's MILP needs a finite max and ecDNA typically have tens of copies in a cell, every inferred segment copy number is bounded
+between blocks is unknown, and RCK's per-fragment flip has to recover it. Since RCK's MILP needs a finite upper bound and ecDNA typically have tens of copies in a cell, every inferred segment copy number is bounded
 by $c_{\max}=\max\big(10,\ 2\max_{i,j}\max(\hat c_{i,j},\check c_{i,j})\big)$.
 
 \paragraph{Fragments.}
@@ -628,7 +628,7 @@ tagged reads,
 where $\kappa_{\mathrm{ph}}=5$ is the minimum number of tagged reads and $\eta=0.8$ the required
 purity. Labelling each end separately keeps apart the two ends of a junction that joins the two
 haplotypes. Every end labelled A or B is placed in the phase block of the segment it lies on, and
-within each phase block the ends with the same label form one labelling group, if there are at
+within each phase block the ends with the same label form one labelling group $\varphi$, if there are at
 least two. RCK requires the ends of a group to lie on one common haplotype in every clone,
 without fixing which one (Section~\ref{sec:mc-karyotype}). No group spans two phase blocks, because
 haplotags are comparable only within a block. In addition, no group has a specific haplotype label because the
@@ -710,7 +710,7 @@ constraints from RCK:
   &p_e=0 && \text{for } e=\{j^\sigma_A,j^\sigma_B\}\in h^E(a),\ a=\{j^\sigma,j^\sigma\}. \label{eq:self-loop}
 \end{align}
 Eq.~\eqref{eq:one-label} gives each observed junction at most one labelling, shared by all clones,
-as the RCK infinite-sites assumption requires of a single rearrangement. This assumption is based on biological research observations that each breakpoint in the genome is created only once in the tumor's history. Therefore, an extremity takes part in at most one novel adjacency, and the same position never breaks on both homologous chromosomes. Eq.~\eqref{eq:utilization}
+as the RCK infinite-sites assumption requires of a single rearrangement. This assumption is based on biological research observations that each breakpoint in the genome is created only once in the tumor's history. Under this assumption, an extremity would take part in at most one novel adjacency, and the same position would never break on both homologous chromosomes; only the second of these is enforced here (see below). Eq.~\eqref{eq:utilization}
 requires that a fraction $P=0.9$ of the observed junctions be included in the final solution, which lets up to 10\% of the SVs be designated as false positives due to noise in upstream SV callers. Eq.~\eqref{eq:self-loop} forbids a junction that joins an extremity to
 itself from joining its two haplotypes, since this is biologically infeasible. For every reference adjacency $\{j^h,(j+1)^t\}\in\mathcal A(R)$
 with observed junctions $a$ at $j^h$ and $b$ at $(j+1)^t$, RCK's homologous-reciprocal-extremity
@@ -733,11 +733,11 @@ At least one clone must carry most of the adjacencies of every molecule group $g
 with RCK's group utilization $P_g=0.9$.
 
 \paragraph{Labelling groups.}
-For each labelling group $g$ and haplotype $H$, a binary $\iota_{g,H}$ records whether any end of
+For each labelling group $\varphi$ and haplotype $H$, a binary $\iota_{\varphi,H}$ records whether any end of
 the group is placed on $H$:
 \begin{equation}
-  \iota_{g,H}\geq p_e\quad\text{for every } e\in h^E(a) \text{ that puts an end } (a,\gamma)\in g \text{ on } H,
-  \qquad \iota_{g,A}+\iota_{g,B}\leq1.
+  \iota_{\varphi,H}\geq p_e\quad\text{for every } e\in h^E(a) \text{ that puts an end } (a,\gamma)\in\varphi \text{ on } H,
+  \qquad \iota_{\varphi,A}+\iota_{\varphi,B}\leq1.
   \label{eq:labelling-groups}
 \end{equation}
 All ends of the group must lie on one haplotype. Since $p_e$ is shared by the clones, the haplotype is also shared by the clones. This constraint is available in the existing RCK software implementation. The addition for this method is the inclusion of the per-end junction haplotags as input, which is the haplotype label assigned to one end of a junction. This input is required because the copy numbers often leave the
@@ -817,7 +817,7 @@ $d\,\psi_i$ copies in each clone, since a circle traversed $d$ times describes t
 $\rho_i(e)\leftarrow\rho_i(e)-\psi_{i}\,x(e)$, the molecule groups it satisfied are removed, and the
 next round begins. The loop stops when nothing remains, when a round finds no walk, or after a maximum of 50
 walks. When nothing remains, the walks reproduce every karyotype exactly. Cycles are the ecDNA
-species, and paths, which end at telomere vertices, are chromosomal and are not reported as ecDNA.
+species, except that, when there is more than one cycle, a cycle whose cell-average copies $v_s$ are below 10\% of the heaviest cycle's is flagged as low weight and not reported; paths, which end at telomere vertices, are chromosomal and are not reported as ecDNA.
 For each species we report its haplotype-specific profile, its copies $\psi_{s,i}$ in every clone,
 its share of each clone's ecDNA, its cell-average copies $v_s=\sum_i u_i\,\psi_{s,i}$, and its share
 $v_s/\sum_{s'}v_{s'}$ of the sample's ecDNA. This is the only place the clone proportions are used.
@@ -1220,7 +1220,7 @@ also spans both species, and its second cycle covers only part of the sibling.}
 \centering
 \caption{Sibling class, mean over 4 cases per scenario. Exact is the mean number of species that were exactly reconstructed out of 2 total. $J_{\mathrm{seg}}$ and $J_{\mathrm{adj}}$ are the best-match Jaccard per truth species
 (within phase blocks for RCK MC, haplotype-blind for CoRAL and CE). The number of missed and false species per
-case. The number of siblings found out of the total of 4 siblings across 2 cases. Sibling
+case. The number of siblings found out of the total of 4 siblings across 4 cases. Sibling
 allele is the percentage of bases shared by the two species on which RCK MC placed the sibling on the
 correct allele relative to the outer species (CoRAL and CE report no alleles). ecDNA CN recall /
 precision measures copy number recall and precision. TV measures total-variation distance of the proportions. CoRAL and CE are scored on their cycles
@@ -1391,7 +1391,7 @@ Discovery finds groups of breakpoints that belong together and the chromosomes t
   \item Links. We keep the novel adjacencies with $r_a\geq\kappa_{\mathrm{sv}}$, where
     $\kappa_{\mathrm{sv}}$ is a minimum read support. This is because we only want to include the adjacencies that are significantly supported by the data to ensure that they exist. Each adjacency links the positions of two
     breakends. Each long-read path with $r_w\geq\kappa_{\mathrm{sv}}$ adds a link between every
-    pair of consecutive, distinct extremities on it. This can group longer stretches of DNA together for more accurate reconstruction.
+    pair of consecutive, distinct breakends on it. This can group longer stretches of DNA together for more accurate reconstruction.
   \item Clusters. On each chromosome, the linked positions are sorted and clustered
     greedily. A position starts a new cluster when it lies more than $\Delta_{\mathrm{snap}}$\,bp
     after the first position of the current cluster, so the two breakends of one junction
@@ -1412,10 +1412,10 @@ The depth signal, the imputed breakends and adjacencies, and the amplification t
 defined in Section~\ref{sec:diag-construction}.
 
 \paragraph{The breakpoint graph.}
-The breakpoint graph $\mathcal{B}$ is built from every observed and imputed extremity on the
+The breakpoint graph $\mathcal{B}$ is built from every observed and imputed breakend on the
 target chromosomes, not only those near a candidate amplicon. This is because ecDNA can connect many distant regions of the genome, so the graph must appropriately span this spread. Trimming removes the rest of the genome that isn't potentially part of ecDNA.
 \begin{itemize}
-  \item Nodes. Each extremity $x$ gives two nodes: $x^{h}$, the head of the sequence to
+  \item Nodes. Each breakend $x$ gives two nodes: $x^{h}$, the head of the sequence to
     its left, and $x^{t}$, the tail of the sequence to its right. Two boundary nodes close each
     chromosome, one at position 0 and one at the end of its last bin. These boundary nodes represent the telomeres of the chromosome.
   \item Edges. $\mathcal{B}$ is a multigraph with four kinds of edges $e$, each with a
@@ -1423,7 +1423,7 @@ target chromosomes, not only those near a candidate amplicon. This is because ec
 \end{itemize}
 The four kinds of edges are:
 \begin{enumerate}
-  \item \textbf{Segment edges.} Extremities are sorted by position along each chromosome, and
+  \item \textbf{Segment edges.} Breakends are sorted by position along each chromosome, and
     every consecutive pair $x_k$, $x_{k+1}$ is joined by $\{x^{t}_k,x^{h}_{k+1}\}$. Its weight is
     the mean depth of the merged bins that overlap the interval between them.
   \item \textbf{Reference-adjacency edges} $\{x^{h},x^{t}\}$, with weight $r^{\mathrm{ref}}_x$. This edge has no length and represents the point where one segment ends and the next one starts, connected as in the normal reference genome.
@@ -1433,7 +1433,7 @@ The four kinds of edges are:
   \item \textbf{Imputed-adjacency edges}, one for each $a\in\tilde{\mathcal{A}}_I$, with the
     depth weight defined in Section~\ref{sec:diag-construction}.
 \end{enumerate}
-When the SV caller reports the two sides of one breakpoint as two extremities, a segment edge
+When the SV caller reports the two sides of one breakpoint as two breakends, a segment edge
 of length at most 1\,bp joins them. We keep these phantom segments.
 
 % -----------------------------------------------------------------------------
@@ -1460,8 +1460,8 @@ is flanked like the end of a region.
 \paragraph{Flanks.}
 RCK's balance constraint lets a copy enter or leave the graph only at a telomere position.
 So that the chromosomal copies under an amplicon can do so, every run of contiguous segments
-(touching runs and anchors merged) gets background flank segments. The first run on a chromosome gets a flank of $\Delta_{\mathrm{fl}}$\,bp on its left,
-    and the last run one on its right. Flanks carry their clones' copy numbers like any other segment.
+(touching runs and anchors merged) gets a background flank segment of $\Delta_{\mathrm{fl}}$\,bp on each side, stopping at the chromosome ends.
+    A gap of at most $2\Delta_{\mathrm{fl}}$ between two runs is instead filled with flank, split at its midpoint, so that the two runs are joined along the reference. Flanks carry their clones' copy numbers like any other segment.
 
 % -----------------------------------------------------------------------------
 \subsubsection{Imputed adjacencies and telomere vertices}
@@ -1475,7 +1475,7 @@ charges a penalty for each imputed adjacency used.
 
 \paragraph{Telomere positions.}
 The telomere vertices $\mathcal T(R)\subseteq V$ are the extremities at which an inferred karyotype may
-have a copy-number excess, that is, where a linear chromosome may end:
+have a copy-number excess, that is, where a linear chromosome may end. With segment $j$ spanning positions $[\underline p_j,\overline p_j]$ of chromosome $c_j$,
 \begin{equation}
   \mathcal T(R)=\{j^t_H:\ \nexists\,k,\ c_k=c_j,\ \overline p_k=\underline p_j-1\}\ \cup\
     \{j^h_H:\ \nexists\,k,\ c_k=c_j,\ \underline p_k=\overline p_j+1\},\qquad H\in\{A,B\}.
@@ -1609,7 +1609,7 @@ Each species has one or two genomic intervals in
 
 \paragraph{Species detection.}
 A truth species counts as detected when its haplotype-blind match is an exact
-reconstruction. With $\mathrm{TP}$, the number of detected truth species,
+reconstruction. With $\mathcal S^{\ast}$ the truth species, $\mathcal Q$ the inferred species and $\mathrm{TP}$ the number of detected truth species,
 \begin{equation}
   \text{precision}=\frac{\mathrm{TP}}{|\mathcal Q|},\qquad
   \text{recall}=\frac{\mathrm{TP}}{|\mathcal S^{\ast}|},\qquad
@@ -1700,8 +1700,8 @@ CE     & oracle & 0.98 & 0.000 & 0.92 & 0.77 & 0.131 & 0.41 \\
 \begin{table}[!ht]
 \centering
 \caption{RCK-style evaluation of the benchmark~\cite{aganezov_reconstruction_2020}, within phase blocks:
-labelled novel-adjacency false negative and false discovery rates, the relative Eq.~11
-copy-number distance (median), and homologous-reciprocal infinite-sites violations per case
+labelled novel-adjacency false negative and false discovery rates, the relative copy-number distance of
+RCK's Eq.~11 (median), and homologous-reciprocal infinite-sites violations per case
 (mean). Own: the method's haplotypes; BAF and oracle: post-hoc phasing. CoRAL and CE are scored on their cycles only (linear walks dropped).}
 \label{tab:rck-style}
 \small
@@ -1730,7 +1730,7 @@ CE     & oracle & 0.01 & 0.00 & 2.235 & 0.06 & 0.32 & 0.41 & 0.550 & 2.72 \\
 \caption{RCK-style evaluation of the 36 cases, within phase blocks, for single-allele cases (left) and
 cases with both alleles amplified (right). Rows: labelled novel-adjacency false negative rate;
 labelled false discovery rate (adjacencies matched within 100\,bp with the true haplotype pair);
-relative Eq.~11 copy-number distance (log scale, 0 drawn at 0.001); and homologous plus
+relative copy-number distance of RCK's Eq.~11 (log scale, 0 drawn at 0.001); and homologous plus
 homologous-reciprocal infinite-sites violations per case (dashed line: the truth's own mean).
 Filled: own haplotypes; open: post-hoc phasing. CoRAL and CE are scored on their cycles only (linear walks dropped).}
 \label{fig:rck-style}
@@ -1780,23 +1780,9 @@ species is paired with by the scorer. CoRAL's strict cycles are shown with linea
 
 \begin{figure}[p]
 \centering
-\includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/set1_1_simple_S1_s11001.png}
-\caption{Truth, RCK MC and CoRAL on one case. Discrete, $S=1$ (seed 11001): one species on one allele. RCK MC reconstructs it exactly. CoRAL also reconstructs it exactly.}
-\label{fig:topo-first}
-\end{figure}
-
-\begin{figure}[p]
-\centering
 \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/set1_2_hard_S1_s14003.png}
 \caption{Truth, RCK MC and CoRAL on one case. Nested, $S=1$ (seed 14003): one species with internal duplications or a fold-back, on one allele. RCK MC reconstructs it exactly. CoRAL covers its sequence but not in the right order.}
-\label{fig:topo-set1_2_hard_S1_s14003}
-\end{figure}
-
-\begin{figure}[p]
-\centering
-\includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/set1_3_simple_S2_s12003.png}
-\caption{Truth, RCK MC and CoRAL on one case. Discrete, $S=2$ (seed 12003): two species sharing no sequence, each on one allele. Both methods reconstruct both species exactly.}
-\label{fig:topo-set1_3_simple_S2_s12003}
+\label{fig:topo-first}
 \end{figure}
 
 \begin{figure}[p]
@@ -1806,13 +1792,6 @@ species is paired with by the scorer. CoRAL's strict cycles are shown with linea
 \label{fig:topo-set1_4_simple_S4_s13001}
 \end{figure}
 
-
-\begin{figure}[p]
-\centering
-\includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/set1_8_hard_S4_s16003.png}
-\caption{Truth, RCK MC and CoRAL on one case. Nested, $S=4$ (seed 16003): four nested species, with both alleles amplified on 70\% of the ecDNA bases; the hardest case and RCK MC's weakest. RCK MC reconstructs 2 of 4 exactly, with one false species. CoRAL returns no cycle, so it misses all 4.}
-\label{fig:topo-set1_8_hard_S4_s16003}
-\end{figure}
 
 
 \begin{figure}[p]
@@ -1847,20 +1826,6 @@ species is paired with by the scorer. CoRAL's strict cycles are shown with linea
 \centering
 \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/compare_6_hard_S4_s16002.png}
 \caption{Truth, RCK MC and CoRAL on one case. Nested, $S=4$ (seed 16002): four nested species, with both alleles amplified on 39\% of the ecDNA bases. RCK MC reconstructs 3 of 4 exactly, with no false species. CoRAL misses two species and reconstructs none exactly.}
-\label{fig:topo-compare_6_hard_S4_s16002}
-\end{figure}
-
-\begin{figure}[p]
-\centering
-\includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/compare_7_hard_S4_s16006.png}
-\caption{Truth, RCK MC and CoRAL on one case. Nested, $S=4$ (seed 16006): four nested species, with both alleles amplified on 39\% of the ecDNA bases. RCK MC reconstructs 2 of 4 exactly. CoRAL misses 2 species and reconstructs none exactly.}
-\label{fig:topo-compare_7_hard_S4_s16006}
-\end{figure}
-
-\begin{figure}[p]
-\centering
-\includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/compare_8_hard_S2_s15003.png}
-\caption{Truth, RCK MC and CoRAL on one case. Nested, $S=2$ (seed 15003): two nested species, with both alleles amplified on 62\% of the ecDNA bases. RCK MC reconstructs 1 of 2 exactly ($J_{\mathrm{seg}}=0.82$). CoRAL reports one cycle, reconstructs neither species exactly and misses one ($J_{\mathrm{seg}}=0.21$).}
 \label{fig:topo-last}
 \end{figure}
 

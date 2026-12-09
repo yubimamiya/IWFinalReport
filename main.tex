@@ -26,20 +26,20 @@
 
 \section{Introduction}
 \label{sec:intro}
-The human genome is normally organized into 23 pairs of linear chromosomes. Cancer cells
+The human genome is usually organized into 23 pairs of linear chromosomes. Cancer cells
 accumulate somatic alterations that alter both the sequence and the structure of these chromosomes. One of the most
 consequential is focal amplification, where a short genomic region is present in many more copies
 than the rest of the genome~\cite{verhaak_extrachromosomal_2019,yi_extrachromosomal_2022}.
 
 A major source of focal amplification is extrachromosomal DNA (ecDNA). ecDNA are circular DNA molecules whose length is much shorter than and exist outside the linear chromosome ~\cite{cox_minute_1965}. ecDNA carries oncogenes such as \emph{MYC} and \emph{EGFR}, and are found in a
-substantial fraction of tumours across many cancer types that are associated with poor patient
-outcome~\cite{turner_extrachromosomal_2017,kim_extrachromosomal_2020,bailey_origins_2024,koche_extrachromosomal_2020}. Over
-successive divisions, the random inheritance of ecDNA molecules
+substantial fraction of tumors across many types of cancer that are associated with poor patient
+outcomes~\cite{turner_extrachromosomal_2017,kim_extrachromosomal_2020,bailey_origins_2024,koche_extrachromosomal_2020}. In
+successive divisions, random inheritance of ecDNA molecules
 allows individual cells to accumulate hundreds of copies and allows the number of copies of ecDNA molecules to vary widely from
 cell to cell~\cite{turner_extrachromosomal_2017,lange_evolutionary_2022,decarvalho_discordant_2018}. The
 circular form of ecDNA also makes its DNA highly accessible, which can further increase
 oncogene expression ~\cite{wu_circular_2019,morton_functional_2019,hung_ecdna_2021}. These dynamics allow
-tumours to adapt quickly to treatment. For example, glioblastoma cells can lose and regain ecDNA carrying mutant
+tumors to adapt quickly to treatment. For example, glioblastoma cells can lose and regain ecDNA carrying mutant
 EGFR in response to targeted therapy~\cite{nathanson_targeted_2014}. Knowing the exact
 sequence and arrangement of an ecDNA molecule, referred to as its topology, is therefore
 central to understanding which genes and regulatory elements it amplifies to design better treatments.
@@ -47,7 +47,7 @@ central to understanding which genes and regulatory elements it amplifies to des
 In typical diploid cells, every gene has a maternal and a paternal allele. One may carry a
 cancer-causing mutation or a regulatory variant that the other lacks, and in tumors the two
 alleles of a region often gain or lose copies independently, sometimes differently in different
-subclones of the same  tumour~\cite{van_loo_allele-specific_2010,nik-zainal_life_2012,zaccaria_characterizing_2021,wu_integrative_2021}.
+subclones of the same tumor~\cite{van_loo_allele-specific_2010,nik-zainal_life_2012,zaccaria_characterizing_2021,wu_integrative_2021}.
 For ecDNA,, this matters immensely, because what a tumor gains from an amplification depends on which
 allele it amplifies. In neuroblastoma, haplotype phasing showed that ecDNAs are of mono-allelic
 origin, derived exclusively from the amplified allele~\cite{koche_extrachromosomal_2020}. A single
@@ -310,7 +310,7 @@ copies are labelled chromosomal or extrachromosomal. Separating the two inside t
 optimization is therefore not identifiable. We instead decompose the karyotypes of all clones
 jointly into walks, extracting the heaviest walk first as AmpliconArchitect and CoRAL
 do~\cite{deshpande_exploring_2019,zhu_coral_2024}. Each walk is shared by the clones and has an integer
-number of copies in each one. A closed, cricular walk is an ecDNA species, with an allele assigned to every segment. On the other hand, a
+number of copies in each one. A closed, circular walk is an ecDNA species, with an allele assigned to every segment. On the other hand, a
 linear walk whose ends lie at the flank ends is a chromosome. Existing ecDNA methods report one set of
 structures for the whole bulk
 sample~\cite{deshpande_exploring_2019,giurgiu_reconstructing_2024,zhu_coral_2024,faizrahnemoon_cycleextractor_2026},
@@ -747,7 +747,7 @@ objective of 0. Therefore, the decomposition then merges the inner species into 
 
 \subsubsection{Stage 2: heaviest-first decomposition into walks}
 \label{sec:mc-decomposition}
-Following previous works ~\cite{deshpande_exploring_2019,zhu_coral_2024}, we assume that the most paths that explain more copy numbers are ecDNA species with more confidence. Therefore, we aim to find a minimal set of most abundant paths that are closest to the total observed flow.
+Following previous works ~\cite{deshpande_exploring_2019,zhu_coral_2024}, we assume that the paths that explain more copy numbers are ecDNA species with more confidence. Therefore, we aim to find a minimal set of most abundant paths that are closest to the total observed flow.
 Splitting a flow into the fewest weighted paths or cycles is NP-hard in
 general~\cite{vatinlen_simple_2008}. Like the greedy algorithm implemented by AmpliconArchitect~\cite{deshpande_exploring_2019} and
 CoRAL ~\cite{zhu_coral_2024}, we therefore extract the heaviest walk, subtract
@@ -775,7 +775,7 @@ group not yet satisfied. The constraints are
 \end{align}
 Eq.~\eqref{eq:support} links the multiplicities to the support and requires a non-empty walk with
 at least one copy. Eq.~\eqref{eq:capacity} forbids the walk from using more copies of an edge than
-remain in any clone. Eq.~\eqref{eq:walk-balance} described the walk balance constriant, which requires every extremity to be entered through its
+remain in any clone. Eq.~\eqref{eq:walk-balance} described the walk balance constraint, which requires every extremity to be entered through its
 segment edge as often as it is left through adjacencies or linear ends to preserve the total flow through the graph. Since the extremities are haplotype-specific, a
 walk stays on one haplotype along a segment and changes haplotype only through an $AB$ or $BA$
 adjacency. Eq.~\eqref{eq:ends} makes the walk either closed, a cycle with $\tau=0$, or a path with
@@ -1087,7 +1087,7 @@ RCK MC has much higher accuracy in reconstructing ecDNA compared to CoRAL and CE
     exactly, against 40\% for CoRAL and 42\% for CE. On nested cases the rates were 68\%, 18\%
     and 25\%, and on sibling cases 88\%, 33\% and 38\%.
     
-CE did better than RCK MC on one measure on one class of casses only. On discrete cases, its $J_{\mathrm{adj}}$ (0.96) was
+CE did better than RCK MC on one measure on one class of cases only. On discrete cases, its $J_{\mathrm{adj}}$ (0.96) was
 higher than RCK MC's (0.87), because RCK MC sometimes splits a species into two cycles. These extra
 cycles also limit RCK MC's species-detection $F_1$ on the discrete cases (0.70). Nonetheless, over the whole benchmark, RCK MC's
 $J_{\mathrm{adj}}$ was higher than CoRAL's ($p=0.001$). Its $J_{\mathrm{seg}}$, exact cycles and $F_1$ were higher than both baselines methods
@@ -1106,7 +1106,7 @@ RCK MC inferred ecDNA solutions were often assigned to the correct haplotypes, i
 (Fig.~\ref{fig:structure}a,b). In 31 of 36 cases, its phased and haplotype-blind $J_{\mathrm{seg}}$ were both 1. This shows that the assignment of haplotypes to segments did not decrease structural reconstruction. Only two
     cases, both nested, had a lower $J_{\mathrm{seg}}$ in the phased solution compared to the haplotype-blind solution. Scored with absolute A/B labels, RCK MC had 33 missed and false species total. On the other hand, within
     phase blocks, it only had 11 false species total. Therefore, most of the absolute errors are from the arbitrary orientation
-    of phase blocks, which no method can resolve from this data. Its exact-cycle rate was the same with and without haplotypes in the solution, demonstrating that haplotype assignment does not effect RCK MC's ability to find the share of true ecDNA species.
+    of phase blocks, which no method can resolve from this data. Its exact-cycle rate was the same with and without haplotypes in the solution, demonstrating that haplotype assignment does not affect RCK MC's ability to find the share of true ecDNA species.
 
 
 \begin{figure}[!htbp]
@@ -1269,7 +1269,7 @@ allele relative to the outer species on every shared base of all 12 cases.
 
 \subsection{Interpretation}
 
-\paragraph{Methological strength of RCK-ecDNA MC.}
+\paragraph{Methodological strength of RCK-ecDNA MC.}
 Four key design choices separate RCK MC from the haplotype-blind decomposition of CoRAL and CE.
 
 First, RCK MC fits the copy numbers before the molecules. It fits an integer
@@ -1314,7 +1314,7 @@ allele to every segment and junction and a copy number to every tumor clone.
 \subsection{Limitations}
 
 The current comparison with CoRAL and CE compares decomposition only and does not compare the full pipeline of ecDNA reconstruction starting from the DNA
-sequencing reads because that data is not available. RCK MC was given the simulated per-clone allele-specific copy numbers in place of estimated typically computed by HATCHet from DNA sequencing data. Since these simualted copy numbers are exactly correct, the solutions by RCK MC are an upper bound for this method on real data, where the copy-number
+sequencing reads because that data is not available. RCK MC was given the simulated per-clone allele-specific copy numbers in place of estimates typically computed by HATCHet from DNA sequencing data. Since these simulated copy numbers are exactly correct, the solutions by RCK MC are an upper bound for this method on real data, where the copy-number
 profiles, clone proportions and phase blocks will all carry errors. Furthermore, CoRAL and CE were given a total copy-number graph from the subgraph construction step in the method described in this research paper, which was adapted to match the subgraphs they build in their original papers, but do not match exactly. All data also came from one
 simulator, with one read model, and one set of sequencing depth, tumor purity, read length and
 breakpoint noise parameters, so how the method degrades as its inputs worsen has not yet been measured.

@@ -31,14 +31,14 @@ accumulate somatic alterations that alter both the sequence and the structure of
 consequential is focal amplification, where a short genomic region is present in many more copies
 than the rest of the genome~\cite{verhaak_extrachromosomal_2019,yi_extrachromosomal_2022}.
 
-A major source of focal amplification is extrachromosomal DNA (ecDNA). ecDNA are circular DNA molecules whose length is much shorter than and exist outside the linear chromosome ~\cite{cox_minute_1965}. ecDNA carries oncogenes such as \emph{MYC} and \emph{EGFR}, and are found in a
+A major source of focal amplification is extrachromosomal DNA (ecDNA). ecDNA are circular DNA molecules that are much shorter than the linear chromosomes and exist outside them~\cite{cox_minute_1965}. ecDNA carry oncogenes such as \emph{MYC} and \emph{EGFR}, and are found in a
 substantial fraction of tumors across many types of cancer that are associated with poor patient
 outcomes~\cite{turner_extrachromosomal_2017,kim_extrachromosomal_2020,bailey_origins_2024,koche_extrachromosomal_2020}. In
 successive divisions, random inheritance of ecDNA molecules
 allows individual cells to accumulate hundreds of copies and allows the number of copies of ecDNA molecules to vary widely from
 cell to cell~\cite{turner_extrachromosomal_2017,lange_evolutionary_2022,decarvalho_discordant_2018}. The
 circular form of ecDNA also makes its DNA highly accessible, which can further increase
-oncogene expression ~\cite{wu_circular_2019,morton_functional_2019,hung_ecdna_2021}. These dynamics allow
+oncogene expression~\cite{wu_circular_2019,morton_functional_2019,hung_ecdna_2021}. These dynamics allow
 tumors to adapt quickly to treatment. For example, glioblastoma cells can lose and regain ecDNA carrying mutant
 EGFR in response to targeted therapy~\cite{nathanson_targeted_2014}. Knowing the exact
 sequence and arrangement of an ecDNA molecule, referred to as its topology, is therefore
@@ -48,7 +48,7 @@ In typical diploid cells, every gene has a maternal and a paternal allele. One m
 cancer-causing mutation or a regulatory variant that the other lacks, and in tumors the two
 alleles of a region often gain or lose copies independently, sometimes differently in different
 subclones of the same tumor~\cite{van_loo_allele-specific_2010,nik-zainal_life_2012,zaccaria_characterizing_2021,wu_integrative_2021}.
-For ecDNA,, this matters immensely, because what a tumor gains from an amplification depends on which
+For ecDNA, this matters immensely, because what a tumor gains from an amplification depends on which
 allele it amplifies. In neuroblastoma, haplotype phasing showed that ecDNAs are of mono-allelic
 origin, derived exclusively from the amplified allele~\cite{koche_extrachromosomal_2020}. A single
 tumor can nevertheless carry several ecDNA species with different forms of the same oncogene. In
@@ -57,7 +57,7 @@ wild-type \emph{EGFR} ecDNA in every patient whose tumor carried \emph{EGFRvIII}
 ecDNA~\cite{noorani_extrachromosomal_2024}. Tumors can also gain resistance to targeted therapy by
 changing how many copies of mutant \emph{EGFR} ecDNA they keep~\cite{nathanson_targeted_2014}.
 Because the two alleles of a region can be amplified independently, and differently in different
-subclones of the same tumour, a tumour may carry ecDNA species descended from different parental alleles of the
+subclones of the same tumor, a tumor may carry ecDNA species descended from different parental alleles of the
 same gene. Knowing which allele each ecDNA molecule carries would tell researchers which variant of
 an oncogene is amplified, which allele's regulatory elements drive it, and how ecDNA species
 descended from different alleles are distributed across a tumor's clones.
@@ -74,7 +74,7 @@ more of each molecule. All of these methods represent each genomic segment once,
 alleles into a single copy, so the ecDNA they report has no allele. A second family of methods infers
 allele-specific rearrangements of cancer genomes, including
 Weaver~\cite{li_allele-specific_2016}, ReMixT~\cite{mcpherson_remixt_2017} and
-RCK~\cite{aganezov_reconstruction_2020}. These methods model linear chromosomes though, so they do not identify circular ecDNA. These allele-specific methods can't be directly applied to ecDNA reconstruction because the approach they use to identify alleles is restricted to small, adjacent regions of the DNA, which fails to identify the alleles of the many new segments added in ecDNA molecules to connect distant regions of the genome together into a circular structure  ~\cite{edge_hapcut2_2017,lin_longphase_2022,aganezov_reconstruction_2020}. In addition, assigning alleles after
+RCK~\cite{aganezov_reconstruction_2020}. These methods model linear chromosomes though, so they do not identify circular ecDNA. These allele-specific methods can't be directly applied to ecDNA reconstruction because the approach they use to identify alleles is restricted to small, adjacent regions of the DNA, which fails to identify the alleles of the many new segments added in ecDNA molecules to connect distant regions of the genome together into a circular structure~\cite{edge_hapcut2_2017,lin_longphase_2022,aganezov_reconstruction_2020}. In addition, assigning alleles after
 an allele-blind reconstruction like CoRAL or Cycle-Extractor also fails whenever multiple ecDNA species exist in a single tumor and they carry opposite alleles of the same
 region. Finally,
 ecDNA reconstruction methods currently report only one set of structures for the whole tumor sample, even though the prevalence of ecDNA molecules and proportions of individual ecDNA species
@@ -86,7 +86,7 @@ allele-specific graph of the amplified regions of the genome~\cite{aganezov_reco
 
 We evaluated RCK-ecDNA multiclone (RCK MC) against CoRAL and Cycle-Extractor (CE) on a simulated benchmark of
 36 different tumors. RCK MC recovered
-nearly all of the ecDNA's topology and prevalence in the tumor, as well as correctly identified the allelic origin of its constituent genomic segments. Its reconstruction accuracy was significantly higher than that of CoRAL and CE, particularily for cases where multiple ecDNA shared the same genes, but with different allelic origins. These results show that the allelic origin of ecDNA can be recovered only if alleles are assigned
+nearly all of the ecDNA's topology and prevalence in the tumor, as well as correctly identified the allelic origin of its constituent genomic segments. Its reconstruction accuracy was significantly higher than that of CoRAL and CE, particularly for cases where multiple ecDNA shared the same genes, but with different allelic origins. These results show that the allelic origin of ecDNA can be recovered only if alleles are assigned
 during reconstruction. RCK MC is, to our knowledge, the first method to reconstruct
 ecDNA structures while preserving allelic origin. Applied to tumor sequencing data, it would show which variant of an oncogene each
 ecDNA species amplifies, distinguish species that descend from different parental alleles, and
@@ -128,7 +128,7 @@ an amplicon, which is the set of genomic intervals that together form one amplif
 each amplicon, it estimates segment copy numbers from read depth and builds a copy-number-weighted breakpoint graph. It then decomposes the graph into cycles
 and paths by repeatedly extracting the heaviest walk which has the largest copy number,
 subtracting it from the graph, and continuing until most of the copy number is explained. AA was
-used to show that ecDNA is common across cancers and drives tumour evolution, and its amplicons can be
+used to show that ecDNA is common across cancers and drives tumor evolution, and its amplicons can be
 classified as ecDNA or other forms of focal
 amplification~\cite{turner_extrachromosomal_2017,kim_extrachromosomal_2020}. It has since been
 extended with optical mapping~\cite{luebeck_ampliconreconstructor_2020}.
@@ -182,7 +182,7 @@ CoRAL (Complete Reconstruction of Amplifications with Long reads)~\cite{zhu_cora
 separate breakpoint graph for each focally amplified region rather than one graph for the whole
 genome. Starting from seed intervals identified by copy-number analysis, it adds every amplified
 interval reachable from them through discordant edges given by long-read alignments. Each
-graph contains the segments of these intervals, their neighbouring reference sequence and the
+graph contains the segments of these intervals, their neighboring reference sequence and the
 discordant edges between them. CoRAL then estimates a copy number for every edge and extracts each ecDNA species using the optimization method mixed-integer quadratically constrained programming (MIQCP). CoRAL was evaluated on 75 simulated ecDNA structures and on 10 datasets from seven
 characterised cell lines, and demonstrated the highest ecDNA reconstruction accuracy among existing methods such as Decoil and AA. Cycle-Extractor~\cite{faizrahnemoon_cycleextractor_2026}, an open source extension of CoRAL, extracts cycles of maximum length-weighted copy number from the same kind of breakpoint graph.
 
@@ -206,11 +206,11 @@ positions phase them into phase blocks, stretches within which the assignment is
 but between which it is unknown~\cite{edge_hapcut2_2017,lin_longphase_2022}. Allele-specific copy
 number is the copy number of each genomic segment per allele, estimated from read depth together with the B-allele frequency,
 the fraction of reads at heterozygous sites supporting one allele. Allele-specific copy-number
-callers also separate the tumour from contaminating normal cells in the sample and, in some cases, from multiple
-tumour clones, which are populations of cells descended from different ancestral cancer
-cells within the same tumour ~\cite{van_loo_allele-specific_2010,nik-zainal_life_2012,ha_titan_2014,oesper_theta_2013,oesper_quantifying_2014,fischer_high-definition_2014,zaccaria_accurate_2020,myers_hatchet2_2024,zaccaria_characterizing_2021,wu_integrative_2021}.
+callers also separate the tumor from contaminating normal cells in the sample and, in some cases, from multiple
+tumor clones, which are populations of cells descended from different ancestral cancer
+cells within the same tumor~\cite{van_loo_allele-specific_2010,nik-zainal_life_2012,ha_titan_2014,oesper_theta_2013,oesper_quantifying_2014,fischer_high-definition_2014,zaccaria_accurate_2020,myers_hatchet2_2024,zaccaria_characterizing_2021,wu_integrative_2021}.
 Such callers report how many copies of each allele a segment has, but not which alleles an SV joins.
-For ecDNA this limitation matters, because it may carry alleles from distant regions of the genome ~\cite{morton_functional_2019}.
+For ecDNA this limitation matters, because it may carry alleles from distant regions of the genome~\cite{morton_functional_2019}.
 
 \subsubsection{Weaver}
 
@@ -218,14 +218,14 @@ Weaver~\cite{li_allele-specific_2016} was introduced as the first algorithm to a
 allele-specific copy numbers simultaneously. It uses a Markov random field, a
 probabilistic graphical model over genomic regions and the SVs that connect them, to estimate the
 allele-specific copy numbers of SVs jointly with their connectivity from paired-end WGS. Weaver was evaluated by simulation
-and against whole-genome optical mapping. It demonstrated ability to estimate allele-specific copy numbers in SVs for samples in the MCF-7 and HeLa cell lines, and to 44
-ovarian cancer genomes from The Cancer Genome Atlas. However, it models each sample as a single tumour clone
+and against whole-genome optical mapping. It demonstrated the ability to estimate allele-specific copy numbers of SVs in the MCF-7 and HeLa cell lines and in 44
+ovarian cancer genomes from The Cancer Genome Atlas. However, it models each sample as a single tumor clone
 mixed with normal cells~\cite{mcpherson_remixt_2017}, so it is unable to separate the contributions of
-several tumour clones.
+several tumor clones.
 
 \subsubsection{ReMixT}
 
-ReMixT~\cite{mcpherson_remixt_2017} jointly infers, from bulk WGS, the proportions of a sample's tumour
+ReMixT~\cite{mcpherson_remixt_2017} jointly infers, from bulk WGS, the proportions of a sample's tumor
 clones and normal cells, clone- and allele-specific segment copy numbers, and the copy number of each
 breakpoint in each clone. Its key observation is that SV data constrain copy number in ways that read depth data
 alone cannot. Specifically, a breakpoint joins the ends of two genomic segments, so its copy number must be related to theirs. ReMixT
@@ -233,7 +233,7 @@ combines segment and breakpoint copy numbers into one probabilistic model and fi
 to measure allele-specific read counts. It outperformed existing subclone copy number algorithms like TITAN, THetA2, Battenberg and CloneHD on
 realistic simulations~\cite{ha_titan_2014,oesper_quantifying_2014,nik-zainal_life_2012,fischer_high-definition_2014},
 and it was validated by single-cell breakpoint sequencing of ovarian cancer samples and on a breast
-cancer xenograft series. However, ReMixT has two key limitations. Its implementation is limited to two tumour
+cancer xenograft series. However, ReMixT has two key limitations. Its implementation is limited to two tumor
 clones only and extending the model was infeasible because of computational cost and
 the difficulty of initialising the inference. Furthermore, while it infers which clone carries each
 breakpoint, it does not assign the breakpoint's ends to alleles.
@@ -253,7 +253,7 @@ adjacency edges. RCK was evaluated on simulated two-clone samples, with and with
 input, and applied to 17 metastatic prostate cancer samples. It achieved a substantially smaller error in resolving copy numbers than ReMixT and showed higher accuracy in classifying segment copy-number states.
 
 However, RCK infers copy numbers, not molecules. A closed circular molecule satisfies its balance constraints,
-but it canot distinguish ecDNA copies from chromosomal ones. Furthermore, its default
+but RCK cannot distinguish ecDNA copies from chromosomal ones. Furthermore, its default
 copy-number bounds, at most 10 copies per allele, would cap the tens of copies typical of ecDNA.
 Weaver and ReMixT likewise model only linear chromosomes. Their whole-genome formulations were not
 designed for the extreme copy numbers of ecDNA loci.
@@ -338,7 +338,7 @@ the tail $j^t_H$ and head $j^h_H$ of every segment copy. The edges $E$ are of th
 edges $E_S$, one per segment copy; reference adjacencies $E_R$, which join consecutive segments on
 the same haplotype as in $R$; and novel adjacencies $E_N$, which come from the junctions
 $\tilde{\mathcal A}_N$ observed as structural variants. Because a junction's haplotypes are not
-observed, each unlabeled novel adjacency $a\in\tilde{\mathcal A}_N$ appears as its set $h^E(a)$ of the
+observed, each unlabelled novel adjacency $a\in\tilde{\mathcal A}_N$ appears as its set $h^E(a)$ of the
 four combinatorial possibilities for haplotype labellings, denoted $AA$, $AB$, $BA$ and $BB$, for the haplotype labels of its two ends. The
 telomere vertices $\mathcal T(R)\subseteq V$ are the only extremities at which a linear chromosome
 may end.
@@ -456,7 +456,7 @@ chromosome's bins and $1.4826\,\mathrm{MAD}_c$ is a robust estimate of their sta
 deviation~\cite{rousseeuw_alternatives_1993}. The two terms are combined with a minimum, so a bin is amplified as soon as it passes either
 criterion. With $k_{\mathrm{mad}}=k_{\mathrm{cn}}=1.5$, the first term, a robust outlier cutoff above
 the chromosome's typical depth, is the smaller one whenever $1.4826\,\mathrm{MAD}_c<\tilde y_c/3$,
-which is the usual case. The second term takes is used when the depth spread is large, so that
+which is the usual case. The second term is used when the depth spread is large, so that
 a wide spread cannot raise the threshold above $1.5$ times the median.
 
 To find where depth changes, each chromosome's depths are cut into contiguous intervals
@@ -479,7 +479,7 @@ intervals are used to propose additional breakpoints to the DIAG.
 An SV caller can miss a junction, for example one supported by few reads, yet the copy-number
 change it causes is still visible in the read depth data. Each end of an amplified depth interval $\omega$ identified in the previous step
 therefore becomes a breakend. It is snapped to the nearest existing breakend on $c$ within
-$\Delta_{\mathrm{tol}}$. If one does not existing, a new imputed breakend is created at that position. Snapping
+$\Delta_{\mathrm{tol}}$. If none exists, a new imputed breakend is created at that position. Snapping
 in this order keeps an observed breakend, whose position is known to base-pair resolution, in
 preference to a depth change, whose position is known only to the resolution of the merged bins,
 and avoids creating near-duplicate breakends that would bound tiny spurious segments. We write
@@ -557,7 +557,7 @@ $j^h_H$. Its edge set $E=E_S\cup E_R\cup E_N$ consists of
 \end{align*}
 
 The segment edges $E_S$ contain one edge for each copy $j_H$ of each segment. The reference adjacency edges $E_R$ represent each reference adjacency $\mathcal A(R)$ on both haplotypes, so there are two reference adjacency edges per reference adjacency. The novel adjacency edges $E_N$ represent each novel adjacency $a\in\tilde{\mathcal A}_N$ on all four combinatorial haplotype labellings ($AA$, $AB$, $BA$ and $BB$), so there are four novel adjacency edges per novel adjacency. The telomere vertices
-$\mathcal T(R)\subseteq V$ are the extremities with no contiguous neighbouring segment on $R$ and are the outer ends of the flank segments.
+$\mathcal T(R)\subseteq V$ are the extremities with no contiguous neighboring segment on $R$ and are the outer ends of the flank segments.
 
 \paragraph{Per-clone copy numbers in the observed phase frame.}
 \label{sec:diag-cn}
@@ -613,7 +613,7 @@ RCK infers the haplotype labelling of each novel adjacency from copy numbers alo
 fragment can be flipped independently and an ecDNA junction often joins distant fragments, so
 several combinations of flips and labellings fit the copy numbers equally well. For a karyotype
 these answers are equivalent, but for a decomposition into molecules they are not, because nested
-or overlapping species route their copies differently under different labelings. The junction
+or overlapping species route their copies differently under different labellings. The junction
 haplotags, which are the haplotype label assigned to one end of a junction, resolve this. Each end $\gamma$ of each observed adjacency $a$ is labelled from its
 tagged reads,
 \begin{equation}
@@ -715,7 +715,7 @@ requires that a fraction $P=0.9$ of the observed junctions be included in the fi
 itself from joining its two haplotypes, since this is biologically infeasible. For every reference adjacency $\{j^h,(j+1)^t\}\in\mathcal A(R)$
 with observed junctions $a$ at $j^h$ and $b$ at $(j+1)^t$, RCK's homologous-reciprocal-extremity
 exclusivity rule forbids the two junctions from breaking both homologous copies of that reference
-adjacency which follows from RCK's infinite-sites assumption. Therefore,
+adjacency, which follows from RCK's infinite-sites assumption. Therefore,
 \begin{equation}
   \sum_{e\in h^E(a)\cap E_N(j^h_A)}p_e+\sum_{e\in h^E(b)\cap E_N((j+1)^t_B)}p_e\leq1,
   \label{eq:reciprocal}
@@ -747,10 +747,10 @@ objective of 0. Therefore, the decomposition then merges the inner species into 
 
 \subsubsection{Stage 2: heaviest-first decomposition into walks}
 \label{sec:mc-decomposition}
-Following previous works ~\cite{deshpande_exploring_2019,zhu_coral_2024}, we assume that the paths that explain more copy numbers are ecDNA species with more confidence. Therefore, we aim to find a minimal set of most abundant paths that are closest to the total observed flow.
+Following previous works~\cite{deshpande_exploring_2019,zhu_coral_2024}, we assume that the paths that explain more copy numbers are ecDNA species with more confidence. Therefore, we aim to find a minimal set of most abundant paths that are closest to the total observed flow.
 Splitting a flow into the fewest weighted paths or cycles is NP-hard in
 general~\cite{vatinlen_simple_2008}. Like the greedy algorithm implemented by AmpliconArchitect~\cite{deshpande_exploring_2019} and
-CoRAL ~\cite{zhu_coral_2024}, we therefore extract the heaviest walk, subtract
+CoRAL~\cite{zhu_coral_2024}, we therefore extract the heaviest walk, subtract
 it from the graph, and repeat. Furthermore, we expand on their method by decomposing the karyotypes of all clones at once for each round.
 
 \paragraph{Edges and remaining copies.}
@@ -775,7 +775,7 @@ group not yet satisfied. The constraints are
 \end{align}
 Eq.~\eqref{eq:support} links the multiplicities to the support and requires a non-empty walk with
 at least one copy. Eq.~\eqref{eq:capacity} forbids the walk from using more copies of an edge than
-remain in any clone. Eq.~\eqref{eq:walk-balance} described the walk balance constraint, which requires every extremity to be entered through its
+remain in any clone. Eq.~\eqref{eq:walk-balance} describes the walk balance constraint, which requires every extremity to be entered through its
 segment edge as often as it is left through adjacencies or linear ends to preserve the total flow through the graph. Since the extremities are haplotype-specific, a
 walk stays on one haplotype along a segment and changes haplotype only through an $AB$ or $BA$
 adjacency. Eq.~\eqref{eq:ends} makes the walk either closed, a cycle with $\tau=0$, or a path with
@@ -796,12 +796,12 @@ constraints in Supplementary Section~\ref{sec:supp-mc}.
 
 \paragraph{Objective.}
 The heaviest walk is found in two steps, each solved to optimality with Gurobi Optimizer. The first maximizes the walk's
-total copies over the clones, $\sum_i\psi_i$, which is the same rule used in AmpliconArchitect ~\cite{deshpande_exploring_2019}. With that total fixed at its optimum, the second maximizes
+total copies over the clones, $\sum_i\psi_i$, which is the same rule used in AmpliconArchitect~\cite{deshpande_exploring_2019}. With that total fixed at its optimum, the second maximizes
 \begin{equation}
   \sum_{i}\psi_i\sum_{j,H}L(j)\,x\big(e_S(j_H)\big)\ +\ \beta\sum_{g}z_g\ -\ \epsilon\sum_{e}x(e).
   \label{eq:greedy-objective}
 \end{equation}
-The first term is the length-weighted copy number used in CoRAL ~\cite{zhu_coral_2024}, in base pairs, summed
+The first term is the length-weighted copy number used in CoRAL~\cite{zhu_coral_2024}, in base pairs, summed
 over the clones. The second term is the long-read bonus used in CoRAL for every molecule group the walk fully
 contains, with $\beta=\max\big(\alpha\,\lVert\rho\rVert_L/n_{\mathrm{unsat}},\,1\big)$, where
 $\lVert\rho\rVert_L=\sum_i\sum_{j,H}L(j)\,\rho_i(e_S(j_H))$ is the remaining length-weighted copy
@@ -835,14 +835,14 @@ The tumors were simulated with the allele- and clone-specific ecDNA simulator wr
 Luo~\cite{luo_amplicon_allele_analysis}. It draws heterozygous SNPs with an observed phasing whose
 1\,Mb phase blocks are oriented independently at random and a clone tree with haplotype-resolved
 copy-number aberrations and rearrangements as in MASCoTE~\cite{zaccaria_accurate_2020}. In addition, it generates
-circular, haplotype-labelled ecDNA species built with the procedure of ecSimulator created by CoRAL's for its published benchmarks~\cite{zhu_coral_2024}. The sample mixes a normal clone and $n$ tumor clones
+circular, haplotype-labelled ecDNA species built with the procedure of ecSimulator created by CoRAL's authors for their published benchmarks~\cite{zhu_coral_2024}. The sample mixes a normal clone and $n$ tumor clones
 with proportions $u_0,\dots,u_n$, and species $s$ has $\psi_{s,i}=c_s\,w_{s,i}$ expected copies per
 cell of clone $i$, where the clone weights $w_{s,i}$ spread it over the clones. The simulator then
 emits read-count observations: bin depths, phased SNP allele counts, junction and reference read
 counts, and long-read paths. They have a mean read length of 15\,kb, N50 20\,kb, and $5\times10^{6}$ reads to match the range of standard Oxford Nanopore
 whole-genome libraries~\cite{jain_nanopore_2018,logsdon_long-read_2020}.
 
-For this work, we extended the simulator with four features. We model nested ecDNA species that share some of the same genomic regions (loci) draw their DNA intervals
+For this work, we extended the simulator with four features. We model nested ecDNA species, which share genomic regions (loci) with a first species: their DNA intervals are drawn
 inside those of the first species, replicating the nested ecDNA described by
 Decoil~\cite{giurgiu_reconstructing_2024}. In addition, we model allelic siblings that are species that share loci but carry
 opposite haplotypes on some of them, modelling different subclones that amplify opposite alleles
@@ -920,8 +920,8 @@ $J_{\mathrm{adj}}$ ignores multiplicity and is undefined when neither walk has a
 Each score has a haplotype-blind version, which ignores haplotypes, and a phased version, in which
 a base is shared only when it lies on the same haplotype in both walks and an adjacency is shared
 only when it has the same labelling. $J_{\mathrm{seg}}$ measures whether the right sequence was
-recovered, and $J_{\mathrm{adj}}$ whether the right junctions were joined into one molecule. Therefore, as solution
-that merges two species, or a species split into two solutions, lowers the Jaccard scores.
+recovered, and $J_{\mathrm{adj}}$ whether the right junctions were joined into one molecule. Therefore, a solution
+that merges two species, or that splits a species into two, lowers the Jaccard scores.
 
 \paragraph{Matching.}
 Truth and inferred species are matched one to one by the greedy heuristic for maximum-weight
@@ -959,11 +959,11 @@ the ecDNA copies in the truth and in the answer, the total-variation distance (T
 is 0 for a perfect answer and counts a missed or false species by its whole share.
 
 \paragraph{Phasing within phase blocks.}
-No method can connect the A/B labels of neighbouring phase blocks, so the evaluation pipeline in RCK evaluates haplotype accuracy up to this
+No method can connect the A/B labels of neighboring phase blocks, so the evaluation pipeline in RCK evaluates haplotype accuracy up to this
 symmetry~\cite{aganezov_reconstruction_2020}. Every haplotype-specific score is therefore computed
 within phase blocks: in each block, the inferred haplotypes are swapped when this increases their
 base-pair overlap with the truth, summed over all species, and the scores are recomputed. The swap
-is shared by all species in a block, so a phase error between two species is still measured. This matches RCK's evaluation, which compares haplotype-specific copy numbers and adjacencies up to haplotype symmetries and computes its copy-number distance with one A/B swap per fragment. We also chose to also report counts with absolute A/B labels to show how much of the remaining error comes from the arbitrary orientation of phase blocks rather than from the reconstruction method itself.
+is shared by all species in a block, so a phase error between two species is still measured. This matches RCK's evaluation, which compares haplotype-specific copy numbers and adjacencies up to haplotype symmetries and computes its copy-number distance with one A/B swap per fragment. We also report counts with absolute A/B labels to show how much of the remaining error comes from the arbitrary orientation of phase blocks rather than from the reconstruction method itself.
 
 \subsubsection{Allele-specific analyses}
 \label{sec:eval-allele}
@@ -1090,7 +1090,7 @@ RCK MC has much higher accuracy in reconstructing ecDNA compared to CoRAL and CE
 CE did better than RCK MC on one measure on one class of cases only. On discrete cases, its $J_{\mathrm{adj}}$ (0.96) was
 higher than RCK MC's (0.87), because RCK MC sometimes splits a species into two cycles. These extra
 cycles also limit RCK MC's species-detection $F_1$ on the discrete cases (0.70). Nonetheless, over the whole benchmark, RCK MC's
-$J_{\mathrm{adj}}$ was higher than CoRAL's ($p=0.001$). Its $J_{\mathrm{seg}}$, exact cycles and $F_1$ were higher than both baselines methods
+$J_{\mathrm{adj}}$ was higher than CoRAL's ($p=0.001$). Its $J_{\mathrm{seg}}$, exact cycles and $F_1$ were higher than both baseline methods
 (Holm-corrected $p<0.006$).
 
 
@@ -1102,7 +1102,7 @@ two false species). This case is a representative example of the performance of 
 
 
 \paragraph{Haplotypes of the reconstructed species.}
-RCK MC inferred ecDNA solutions were often assigned to the correct haplotypes, in addition to having the right structure
+RCK MC's inferred ecDNA species were often assigned to the correct haplotypes, in addition to having the right structure
 (Fig.~\ref{fig:structure}a,b). In 31 of 36 cases, its phased and haplotype-blind $J_{\mathrm{seg}}$ were both 1. This shows that the assignment of haplotypes to segments did not decrease structural reconstruction. Only two
     cases, both nested, had a lower $J_{\mathrm{seg}}$ in the phased solution compared to the haplotype-blind solution. Scored with absolute A/B labels, RCK MC had 33 missed and false species total. On the other hand, within
     phase blocks, it only had 11 false species total. Therefore, most of the absolute errors are from the arbitrary orientation
@@ -1145,8 +1145,8 @@ every score, and the BAF rule lost only junction-level detail ($J_{\mathrm{adj}}
 
 \paragraph{Both alleles amplified.}
 The other half of the cases have genomic regions included in the ecDNA species in which both alleles of the gene are amplified. Here post-hoc phasing failed for all 3 methods. RCK MC's allele CN recall fell from 0.98 when haplotypes were assigned inside of the method as described to 0.82 when its
-    structures were phased afterwards. The phased $J_{\mathrm{adj}}$ fell from 0.89 to 0.46--0.52, and the phased exact-cycle fell
-    rate from 0.77 to 0.23--0.30.
+    structures were phased afterwards. The phased $J_{\mathrm{adj}}$ fell from 0.89 to 0.46--0.52, and the phased exact-cycle
+    rate fell from 0.77 to 0.23--0.30.
 Therefore, a single allele per segment cannot describe two species on opposite alleles of one locus.
 CoRAL and CE, phased with the BAF rule, reached allele CN recall 0.63 and 0.77, respectively, which are below RCK MC's
 structures when phased the same way. This is because the post-hoc-phased baselines set the minor allele to 0, which underestimates the prevalence of the minor allele. On the other hand, RCK MC inferred each segment's allele-specific copy number exactly, so every point in Fig.~\ref{fig:alleles}c lies on the diagonal line where the inferred value equals the true value, including at bases where both alleles are amplified. Therefore, for more complex cases where ecDNA species in a tumor carry different alleles of the same gene, RCK MC is a more accurate approach for phasing in ecDNA reconstruction.
@@ -1190,7 +1190,7 @@ of the 36 cases. Such a violation occurs when the two sides of one breakpoint ar
 In the 12 cases of the sibling class, a second species, the sibling, is nested inside an outer species. For the opposite-allele cases, the sibling carries the opposite allele of the outer species for all alleles. In the mixed scenarios, the sibling carries the opposite allele of the outer species for just some alleles. In all of these cases, there are genomic segments in which both alleles of the shared region are amplified on different species. Over the 12 cases, RCK MC had a mean exact-cycle rate of 0.88
 and Jaccard scores $\ge 0.95$ (Table~\ref{tab:siblings}, Supplementary Figs.~\ref{fig:siblings}--\ref{fig:siblings-mixed}). RCK MC kept the sibling on the correct haplotype relative to
     the outer species on every shared base of all 12 cases. It matched both
-    species in every case. In addition, RCK MC reconstructed on average 1.75 out of the 2 species exactly. The cases where it failed to reconstruct 2 out of 2 species was when it split the outer species into two cycles. Furthermore, 44 of RCK MC's 48 per-clone copy numbers $\psi_{s,i}$ were exact.  In contrast, CoRAL missed the sibling in 7 out of the 12 cases. CE
+    species in every case. In addition, RCK MC reconstructed on average 1.75 out of the 2 species exactly. In the cases where it did not reconstruct both species exactly, it had split the outer species into two cycles. Furthermore, 44 of RCK MC's 48 per-clone copy numbers $\psi_{s,i}$ were exact.  In contrast, CoRAL missed the sibling in 7 out of the 12 cases. CE
     reported more species than exist, up to 5 for 2 truth species.
     
 RCK MC performed the same with mirrored and with shared
@@ -1219,8 +1219,8 @@ also spans both species, and its second cycle covers only part of the sibling.}
 \begin{table}[!htbp]
 \centering
 \caption{Sibling class, mean over 4 cases per scenario. Exact is the mean number of species that were exactly reconstructed out of 2 total. $J_{\mathrm{seg}}$ and $J_{\mathrm{adj}}$ are the best-match Jaccard per truth species
-(within phase blocks for RCK MC, haplotype-blind for CoRAL and CE). The number of missed and false species per
-case. The number of siblings found out of the total of 4 siblings across 4 cases. Sibling
+(within phase blocks for RCK MC, haplotype-blind for CoRAL and CE). Missed and False are the numbers of missed and false species per
+case. Sibling found is the number of siblings found out of the total of 4 siblings across 4 cases. Sibling
 allele is the percentage of bases shared by the two species on which RCK MC placed the sibling on the
 correct allele relative to the outer species (CoRAL and CE report no alleles). ecDNA CN recall /
 precision measures copy number recall and precision. TV measures total-variation distance of the proportions. CoRAL and CE are scored on their cycles
@@ -1308,7 +1308,7 @@ Finally, in RCK MC, each species has a copy number in every clone. Because the w
 RCK, as published in 2020~\cite{aganezov_reconstruction_2020}, infers the clone- and
 haplotype-specific copy numbers of whole genomes. It reports karyotypes, not molecules, so it cannot
 tell ecDNA copies from chromosomal ones, and its default copy-number bound of 10 per allele would cap
-the tens of copies typical of ecDNA. This project turned it into an ecDNA reconstruction method by adding an ecDNA-specific DIAG, long-read evidence as RCK constraints, and a second optimization stage using CoRAL's. Together, this creates the first method that reconstructs the circular structure of ecDNA while assigning an
+the tens of copies typical of ecDNA. This project turned it into an ecDNA reconstruction method by adding an ecDNA-specific DIAG, long-read evidence as RCK constraints, and a second optimization stage adapted from CoRAL's decomposition. Together, this creates the first method that reconstructs the circular structure of ecDNA while assigning an
 allele to every segment and junction and a copy number to every tumor clone.
 
 \subsection{Limitations}
@@ -1429,7 +1429,7 @@ The four kinds of edges are:
   \item \textbf{Reference-adjacency edges} $\{x^{h},x^{t}\}$, with weight $r^{\mathrm{ref}}_x$. This edge has no length and represents the point where one segment ends and the next one starts, connected as in the normal reference genome.
   \item \textbf{Novel-adjacency edges.} Each $a\in\tilde{\mathcal{A}}_N$ with both ends on
     target chromosomes joins the nodes of its two ends, the head node $x^{h}$ of a $+$ end and the tail node $x^{t}$ of a $-$ end. Its
-    weight is $r_a$. This edge joins two segment ends that aren't neighbours in the reference genome.
+    weight is $r_a$. This edge joins two segment ends that aren't neighbors in the reference genome.
   \item \textbf{Imputed-adjacency edges}, one for each $a\in\tilde{\mathcal{A}}_I$, with the
     depth weight defined in Section~\ref{sec:diag-construction}.
 \end{enumerate}

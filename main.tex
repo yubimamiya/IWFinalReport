@@ -27,7 +27,7 @@
 
 \section{Abstract}
 \label{sec:abstract}
-Extrachromosomal DNA (ecDNA) drives oncogene amplification in many cancers, but existing reconstruction methods merge the two parental alleles so that their solutions cannot tell which allele each ecDNA molecule comes from. In this paper, I present a new method, RCK-ecDNA multiclone (RCK MC), expanding on RCK~\cite{aganezov_reconstruction_2020}. This research builds an allele-specific graphical representation of the amplified DNA region, infers an integer allele-specific karyotype for every tumor clone, and decomposes all clones' karyotypes jointly into distinct ecDNA species. On a simulated benchmark of tumors, RCK MC recovered nearly all ecDNA copy numbers and exactly reconstructed the structure of more ecDNA species than current frontline ecDNA reconstruction methods. The gap was largest for cases of nested ecDNA species, where both alleles of genomic regions were amplified. These results show that the allelic origin of ecDNA can be accurately recovered only by assigning alleles during reconstruction, and RCK MC is the first method that does so.
+Extrachromosomal DNA (ecDNA) drives oncogene amplification in many cancers, but existing reconstruction methods merge the two parental alleles so that their solutions cannot tell which allele each ecDNA molecule comes from. In this paper, I present a new method, RCK-ecDNA multi-clone (RCK MC), expanding on RCK~\cite{aganezov_reconstruction_2020}. This research builds an allele-specific graphical representation of the amplified DNA region, infers an integer allele-specific karyotype for every tumor clone, and decomposes all clones' karyotypes jointly into distinct ecDNA species. On a simulated benchmark of tumors, RCK MC recovered nearly all ecDNA copy numbers and exactly reconstructed the structure of more ecDNA species than current frontline ecDNA reconstruction methods. The gap was largest for cases of nested ecDNA species, where both alleles of genomic regions were amplified. These results show that the allelic origin of ecDNA can be accurately recovered only by assigning alleles during reconstruction, and RCK MC is the first method that does so.
 
 
 \section{Introduction}
@@ -87,10 +87,10 @@ ecDNA reconstruction methods currently report only one set of structures for the
 differ between tumor clones within the same sample~\cite{turner_extrachromosomal_2017,lange_evolutionary_2022}.
 
 The goal of this project is to reconstruct ecDNA structures that maintain the allelic origin of each of its genomic segments and identify the prevalence of each ecDNA species in the tumor. To do this, I built
-RCK-ecDNA multiclone, which extends the existing RCK method from karyotypes to circular ecDNA molecules in three steps. First, it builds an
+RCK-ecDNA multi-clone (RCK MC), which extends the existing RCK method from karyotypes to circular ecDNA molecules in three steps. First, it builds an
 allele-specific graph of the amplified regions of the genome~\cite{aganezov_reconstruction_2020} from short read and long read DNA sequencing data~\cite{zaccaria_accurate_2020,myers_hatchet2_2024}. Second, it uses allele-specific copy numbers from preprocessing algorithms to identify the allelic origin of genomic segments in the ecDNA. Third, it reconstructs an allele-specific karyotype for every unique ecDNA species, identifying its complete topology and prevalence in the tumor.
 
-I evaluated RCK-ecDNA multiclone (RCK MC) against CoRAL and Cycle-Extractor (CE) on a simulated benchmark of
+I evaluated RCK MC against CoRAL and Cycle-Extractor (CE) on a simulated benchmark of
 36 different tumors. RCK MC recovered
 nearly all of the ecDNA's topology and prevalence in the tumor, as well as correctly identified the allelic origin of its constituent genomic segments. Its reconstruction accuracy was significantly higher than that of CoRAL and CE, particularly for cases where multiple ecDNA shared the same genes, but with different allelic origins. These results show that the allelic origin of ecDNA can be recovered only if alleles are assigned
 during reconstruction. RCK MC is, to my knowledge, the first method to reconstruct
@@ -324,10 +324,18 @@ although ecDNA copy number varies widely between cells and changes as tumors
 evolve~\cite{turner_extrachromosomal_2017,decarvalho_discordant_2018,lange_evolutionary_2022,bailey_origins_2024}.
 My decomposition instead gives each species' copy number in each clone.
 
-Together, these ideas define RCK-ecDNA. It infers the structure of each ecDNA species, the allele
+Together, these ideas define RCK MC. It infers the structure of each ecDNA species, the allele
 of every segment and junction it carries, and its copy number in every tumor clone, in two
 optimization steps: RCK's karyotype inference, followed by the joint decomposition of all clones'
 karyotypes into molecules.
+
+Throughout this paper, RCK-ecDNA refers to the software as a whole: the construction of the
+allele-specific graph and the ecDNA reconstruction models that run on it. The software offers a
+bulk model, which reconstructs ecDNA from the copy numbers of the whole sample, and a multi-clone
+model. RCK-ecDNA multi-clone, abbreviated RCK MC, is the multi-clone model: the two-stage method
+that infers a karyotype for every tumor clone and decomposes them jointly into ecDNA species. RCK MC
+is the method described in Section~ef{sec:rck-ecdna} and evaluated in this paper; the bulk model
+is neither described nor evaluated here.
 
 \FloatBarrier
 \section{Implementation}
@@ -392,9 +400,9 @@ $v_s=\sum_{i}u_i\,\psi_{s,i}$.
   breakends with candidate imputed adjacencies. (3) Segments are annotated with allele-specific
   copy numbers and SNP allele counts, and the reads spanning each novel adjacency carry haplotype tags.
   Both are labelled in the observed phase frame, which is consistent only within a phase block, so
-  the A/B orientation of each block is left to RCK-ecDNA. (4) Seeds at well-supported junctions grow
+  the A/B orientation of each block is left to RCK MC. (4) Seeds at well-supported junctions grow
   along amplified runs into a candidate region, and the graph is trimmed to it.
-  \textbf{(b)} RCK-ecDNA (Section~\ref{sec:rck-ecdna}). In Stage 1 (Step 1), RCK fits an integer
+  \textbf{(b)} RCK MC (Section~\ref{sec:rck-ecdna}). In Stage 1 (Step 1), RCK fits an integer
   haplotype-specific karyotype to each clone's measured copy numbers. It chooses the orientation of
   every phase block (here, swapping the second block places the ecDNA on haplotype B) and tolerates
   small measurement errors, subject to copy-number balance at every node, ends only at telomeres,
@@ -410,13 +418,13 @@ $v_s=\sum_{i}u_i\,\psi_{s,i}$.
 \subsection{Allele-specific ecDNA graph construction}
 \label{sec:diag-construction}
 
-The input DIAG and the per-clone copy numbers for RCK-ecDNA are built from the bulk sequencing data of one tumor
+The input DIAG and the per-clone copy numbers for RCK MC are built from the bulk sequencing data of one tumor
 sample and its matched normal, together with per-clone allele-specific copy numbers from
 HATCHet~\cite{zaccaria_accurate_2020,myers_hatchet2_2024} (Fig.~\ref{fig:overview}a). Construction has five steps: discovery
 of candidate amplicons, construction of a breakpoint graph, restriction of that graph to the
 amplified region, assembly of the DIAG, and annotation with copy numbers, fragments and adjacency
 groups. The graph only represents the observations; the copy numbers, the haplotype labelling of
-each junction and the A/B orientation of each phase block are inferred later by RCK-ecDNA. The
+each junction and the A/B orientation of each phase block are inferred later by RCK MC. The
 parameters are listed in Supplementary Table~\ref{tab:diag-params}.
 
 \paragraph{Observations.}
@@ -640,10 +648,10 @@ without fixing which one (Section~\ref{sec:mc-karyotype}). No group spans two ph
 haplotags are comparable only within a block. In addition, no group has a specific haplotype label because the
 observed A/B of a block is arbitrary.
 
-\subsection{RCK-ecDNA: per-clone karyotypes and their decomposition into ecDNA}
+\subsection{RCK MC: per-clone karyotypes and their decomposition into ecDNA}
 \label{sec:rck-ecdna}
 
-RCK-ecDNA breaks down the deconvolution of ecDNA species into two stages using mixed-integer linear
+RCK MC breaks down the deconvolution of ecDNA species into two stages using mixed-integer linear
 programs (MILPs) solved with Gurobi Optimizer~\cite{gurobi_manual}. Stage 1 infers an integer
 haplotype-specific karyotype for every tumor clone with the model of
 RCK~\cite{aganezov_reconstruction_2020}. Stage 2 decomposes the karyotypes of all clones jointly
@@ -831,7 +839,7 @@ $v_s/\sum_{s'}v_{s'}$ of the sample's ecDNA. This is the only place the clone pr
 \subsection{Evaluation}
 \label{sec:evaluation}
 
-I evaluated the multi-clone route of RCK-ecDNA, RCK MC, described in the Implementation section on simulated tumors, for which the true
+I evaluated RCK MC, described in Section~\ref{sec:rck-ecdna}, on simulated tumors, for which the true
 ecDNA species, their copies in every clone and their haplotypes are known.
 
 \subsubsection{Simulation of tumors with ecDNA}
@@ -855,7 +863,7 @@ opposite haplotypes on some of them, modelling different subclones that amplify 
 of one region~\cite{zaccaria_characterizing_2021,wu_integrative_2021}. I added per-species clone weights to adjust the concentration of
 two species in different clones. Finally, every per-clone copy number
 $\psi_{s,i}>0$ is rounded to a positive integer before the counts are drawn, so that the truth is
-an integer karyotype, as RCK-ecDNA assumes.
+an integer karyotype, as RCK MC assumes.
 
 \subsubsection{Benchmark}
 \label{sec:eval-bench}
@@ -886,7 +894,7 @@ separately. Three scenarios, with four cases each, vary the sibling's haplotype 
   \item Mixed alleles, mirrored weights: the sibling is on the opposite haplotype on some shared
     intervals and on the same haplotype on others.
 \end{itemize}
-In each scenario, two cases reuse no breakpoint, and in the other two one species reuses a breakpoint in its own rearrangements, so that one extremity takes part in two junctions. The reuse cases violate RCK's extremity-exclusivity assumption by design, to test that the modified RCK-ecDNA method is able to extract ecDNA species with repeated rearrangements.
+In each scenario, two cases reuse no breakpoint, and in the other two one species reuses a breakpoint in its own rearrangements, so that one extremity takes part in two junctions. The reuse cases violate RCK's extremity-exclusivity assumption by design, to test that RCK MC is able to extract ecDNA species with repeated rearrangements.
 
 \subsubsection{Compared methods}
 \label{sec:eval-methods}
@@ -1261,7 +1269,7 @@ Mixed, mirrored    & RCK MC & 1.75 & 1.00 & 0.96 & 0    & 0    & 4/4 & 100\% & 0
 
 \subsection{Summary of findings}
 
-The new method presented in this research, RCK-ecDNA MC, recovered the ecDNA copy number of the benchmark almost completely and reported almost no
+The new method presented in this research, RCK MC, recovered the ecDNA copy number of the benchmark almost completely and reported almost no
 other sequence as ecDNA (mean CN recall = 0.99, mean CN precision = 1.00). It matched all 80 true species and
 estimated their cell-average copies with a median relative error below 0.001, and its species
 proportions were the closest to the truth (TV = 0.05). It
@@ -1275,7 +1283,7 @@ allele relative to the outer species on every shared base of all 12 cases.
 
 \subsection{Interpretation}
 
-\paragraph{Methodological strength of RCK-ecDNA MC.}
+\paragraph{Methodological strength of RCK MC.}
 Four key design choices separate RCK MC from the haplotype-blind decomposition of CoRAL and CE.
 
 First, RCK MC fits the copy numbers before the molecules. It fits an integer
@@ -1310,7 +1318,7 @@ Finally, in RCK MC, each species has a copy number in every clone. Because the w
     differing: it performed the same with mirrored and with shared clone weights. \\
 
 
-\paragraph{RCK-ecDNA MC expands on the original RCK method.}
+\paragraph{RCK MC expands on the original RCK method.}
 RCK, as published in 2020~\cite{aganezov_reconstruction_2020}, infers the clone- and
 haplotype-specific copy numbers of whole genomes. It reports karyotypes, not molecules, so it cannot
 tell ecDNA copies from chromosomal ones, and its default copy-number bound of 10 per allele would cap
@@ -1387,7 +1395,7 @@ My research was conducted with assistance from AI tools. Specifically, I used a 
 \label{sec:supp-methods}
 
 This appendix gives the details of the graph construction (Section~\ref{sec:supp-diag}), the two
-optimization stages of RCK-ecDNA (Section~\ref{sec:supp-mc}), the simulated benchmark
+optimization stages of RCK MC (Section~\ref{sec:supp-mc}), the simulated benchmark
 (Section~\ref{sec:supp-sim}) and the additional metrics (Section~\ref{sec:supp-metrics})
 summarized in Section~\ref{sec:implementation}.
 
@@ -1543,11 +1551,11 @@ $\kappa_{\mathrm{ph}}$, $\eta$ & End label: minimum tagged reads, purity, Eq.~\e
 \end{tabular}
 \end{table}
 
-\subsection{RCK-ecDNA optimization}
+\subsection{RCK MC optimization}
 \label{sec:supp-mc}
 
 This section gives the linearizations of the two MILPs of Section~\ref{sec:rck-ecdna} and the
-parameters of RCK-ecDNA.
+parameters of RCK MC.
 
 \paragraph{Stage 1.}
 Each absolute value in Eq.~\eqref{eq:rck-objective} is replaced, as in RCK, by an integer variable
@@ -1577,7 +1585,7 @@ segments and adjacencies alternate.
 
 \begin{table}[!ht]
 \centering
-\caption{Parameters of RCK-ecDNA's multi-clone route, all at their default values in my experiments.}
+\caption{Parameters of RCK MC, all at their default values in my experiments.}
 \label{tab:mc-params}
 \begin{tabular}{@{}p{0.14\linewidth}p{0.62\linewidth}p{0.16\linewidth}@{}}
 \toprule

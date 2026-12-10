@@ -1044,7 +1044,7 @@ $|v_q-v^{\ast}_s|/v^{\ast}_s$ of the matched pairs was below 0.001 for RCK-ecDNA
 \textbf{(c)}~Total-variation distance between the true and inferred species proportions per case (0 is
 exact); bars are means (RCK-ecDNA 0.05, CoRAL 0.30, CE 0.30). Over all cases, RCK-ecDNA had no missed
 and 11 false species, CoRAL 28 missed and 3 false, and CE 8 missed and 31 false; a missed or false
-species adds its whole share to the distance.}
+species adds its whole share to the distance. In the figure, RCK MC is an abbreviation for RCK-ecDNA Multiclone.}
 \label{fig:abundance}
 \end{figure}
 
@@ -1135,7 +1135,7 @@ them into two partial cycles. CE merges both into one cycle (cycle1) plus smalle
 cycles.
 \textbf{(g)}~Structure accuracy against the number of species $S$, one column per class (all sibling
 cases have $S=2$). Rows: best-match segment and adjacency Jaccard scores $J_{\mathrm{seg}}$ and
-$J_{\mathrm{adj}}$ per truth species, haplotype-blind, averaged within a case. Each case is a small point and the lines join the means per $S$.}
+$J_{\mathrm{adj}}$ per truth species, haplotype-blind, averaged within a case. Each case is a small point and the lines join the means per $S$. In the figure, RCK MC is an abbreviation for RCK-ecDNA Multiclone.}
 \label{fig:structure}
 \end{figure}
 
@@ -1174,7 +1174,7 @@ diamond: sibling). Bars are means.
 \textbf{(c)}~True against inferred ecDNA copies per allele, one point per ecDNA segment
 ($\geq$1\,kb) and allele, pooled over the 36 cases. Open markers are segments with both alleles
 amplified. RCK-ecDNA uses its own haplotypes. CoRAL and CE are phased post hoc with the BAF rule. Each panel describes the mean allele-specific copy-number recall and ecDNA BAF error over the cases with both
-alleles amplified.}
+alleles amplified. In the figure, RCK MC is an abbreviation for RCK-ecDNA Multiclone.}
 \label{fig:alleles}
 \end{figure}
 
@@ -1218,7 +1218,7 @@ input. Layout as in Fig.~\ref{fig:structure}c--f (chromosome 6). RCK-ecDNA's hap
 are shown after the scorer's one A/B swap per phase block. CoRAL and CE are shown with their cycles only (linear walks
 dropped). RCK-ecDNA reconstructs both species exactly,
 each on its own allele. CoRAL reports one cycle over both and misses the sibling. CE's main cycle
-also spans both species, and its second cycle covers only part of the sibling.}
+also spans both species, and its second cycle covers only part of the sibling. In the figure, RCK MC is an abbreviation for RCK-ecDNA Multiclone.}
 \label{fig:topo-allele}
 \end{figure}
 
@@ -1682,7 +1682,7 @@ Aganezov and Raphael~\cite{aganezov_reconstruction_2020}. These include quantify
 \includegraphics[width=\linewidth]{figures/vs_per_case.pdf}
 \caption{Cell-average copies $v_s$ of each truth species against those of its matched inferred
 species, one panel per case (all 36 cases), for RCK-ecDNA, CoRAL and CE (cycles only, linear walks
-dropped). A missed species is drawn as $\times$ at 0.}
+dropped). A missed species is drawn as $\times$ at 0. In the figure, RCK MC is an abbreviation for RCK-ecDNA Multiclone.}
 \label{fig:vs-case}
 \end{figure}
 
@@ -1691,7 +1691,7 @@ dropped). A missed species is drawn as $\times$ at 0.}
 \includegraphics[width=0.8\linewidth]{figures/fig4_mass_ratio.pdf}
 \caption{Inferred ecDNA copy-number mass divided by the true ecDNA mass over the 36 cases, one
 point per case, on a log scale; CoRAL and CE are scored on their cycles only. The bar is the median, also printed under each method, and the dashed line
-marks an exact ratio of 1.}
+marks an exact ratio of 1. In the figure, RCK MC is an abbreviation for RCK-ecDNA Multiclone.}
 \label{fig:mass}
 \end{figure}
 
@@ -1755,7 +1755,7 @@ cases with both alleles amplified (right). Rows: labelled novel-adjacency false 
 labelled false discovery rate (adjacencies matched within 100\,bp with the true haplotype pair);
 relative copy-number distance of RCK's Eq.~11 (log scale, 0 drawn at 0.001); and homologous plus
 homologous-reciprocal infinite-sites violations per case (dashed line: the truth's own mean).
-Filled: own haplotypes; open: post-hoc phasing. CoRAL and CE are scored on their cycles only (linear walks dropped).}
+Filled: own haplotypes; open: post-hoc phasing. CoRAL and CE are scored on their cycles only (linear walks dropped). In the figure, RCK MC is an abbreviation for RCK-ecDNA Multiclone.}
 \label{fig:rck-style}
 \end{figure}
 
@@ -1769,7 +1769,7 @@ sibling, two rows per case) drawn as a bar along its walk, coloured by the infer
 covers each base. For RCK-ecDNA a base counts as covered only by a species on the same allele,
 within phase blocks. CoRAL and CE report no alleles, so their coverage is haplotype-blind, from
 their cycles only (linear walks dropped). Beside each bar: the paired species' share of the bar and
-$J_{\mathrm{seg}}$ / $J_{\mathrm{adj}}$ of the pair, or ``missed''.}
+$J_{\mathrm{seg}}$ / $J_{\mathrm{adj}}$ of the pair, or ``missed''. In the figure, RCK MC is an abbreviation for RCK-ecDNA Multiclone.}
 \label{fig:siblings}
 \end{figure}
 
@@ -1777,7 +1777,7 @@ $J_{\mathrm{seg}}$ / $J_{\mathrm{adj}}$ of the pair, or ``missed''.}
 \centering
 \includegraphics[width=\linewidth]{figures/item1_species_sib_opp_shared.pdf}
 \caption{Sibling class, opposite allele with shared clone weights (the control without a clone-wise
-allele signal). Layout as in Fig.~\ref{fig:siblings}.}
+allele signal). Layout as in Fig.~\ref{fig:siblings}. In the figure, RCK MC is an abbreviation for RCK-ecDNA Multiclone.}
 \label{fig:siblings-shared}
 \end{figure}
 
@@ -1785,7 +1785,7 @@ allele signal). Layout as in Fig.~\ref{fig:siblings}.}
 \centering
 \includegraphics[width=\linewidth]{figures/item1_species_sib_mixed_mirror.pdf}
 \caption{Sibling class, mixed alleles with mirrored clone weights: the sibling is on the opposite allele
-on some shared intervals and on the same allele on others. Layout as in Fig.~\ref{fig:siblings}.}
+on some shared intervals and on the same allele on others. Layout as in Fig.~\ref{fig:siblings}. In the figure, RCK MC is an abbreviation for RCK-ecDNA Multiclone.}
 \label{fig:siblings-mixed}
 \end{figure}
 
@@ -1804,14 +1804,14 @@ species is paired with by the scorer. CoRAL's strict cycles are shown with linea
 \begin{figure}[p]
 \centering
 \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/set1_2_hard_S1_s14003.png}
-\caption{Truth, RCK-ecDNA and CoRAL on one case. Nested, $S=1$ (seed 14003): one species with internal duplications or a fold-back, on one allele. RCK-ecDNA reconstructs it exactly. CoRAL covers its sequence but not in the right order.}
+\caption{Truth, RCK-ecDNA and CoRAL on one case. Nested, $S=1$ (seed 14003): one species with internal duplications or a fold-back, on one allele. RCK-ecDNA reconstructs it exactly. CoRAL covers its sequence but not in the right order. In the figure, RCK MC is an abbreviation for RCK-ecDNA Multiclone.}
 \label{fig:topo-first}
 \end{figure}
 
 \begin{figure}[p]
 \centering
 \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/set1_4_simple_S4_s13001.png}
-\caption{Truth, RCK-ecDNA and CoRAL on one case. Discrete, $S=4$ (seed 13001): four species sharing no sequence. RCK-ecDNA reconstructs 3 of 4 exactly. CoRAL reconstructs 2 of 4 exactly and misses 2.}
+\caption{Truth, RCK-ecDNA and CoRAL on one case. Discrete, $S=4$ (seed 13001): four species sharing no sequence. RCK-ecDNA reconstructs 3 of 4 exactly. CoRAL reconstructs 2 of 4 exactly and misses 2. In the figure, RCK MC is an abbreviation for RCK-ecDNA Multiclone.}
 \label{fig:topo-set1_4_simple_S4_s13001}
 \end{figure}
 
@@ -1820,35 +1820,35 @@ species is paired with by the scorer. CoRAL's strict cycles are shown with linea
 \begin{figure}[p]
 \centering
 \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/compare_2_sib_opp_mirror_s17004.png}
-\caption{Truth, RCK-ecDNA and CoRAL on one case. Sibling class, opposite allele, mirrored clone weights, clean (seed 17004). RCK-ecDNA reconstructs both species exactly, with exact per-clone copies. CoRAL reconstructs 1 of 2 exactly.}
+\caption{Truth, RCK-ecDNA and CoRAL on one case. Sibling class, opposite allele, mirrored clone weights, clean (seed 17004). RCK-ecDNA reconstructs both species exactly, with exact per-clone copies. CoRAL reconstructs 1 of 2 exactly. In the figure, RCK MC is an abbreviation for RCK-ecDNA Multiclone.}
 \label{fig:topo-compare_2_sib_opp_mirror_s17004}
 \end{figure}
 
 \begin{figure}[p]
 \centering
 \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/compare_3_sib_mixed_mirror_s19012.png}
-\caption{Truth, RCK-ecDNA and CoRAL on one case. Sibling class, mixed alleles, mirrored clone weights, clean (seed 19012): the sibling is on the opposite allele on some shared intervals and on the same allele on others. RCK-ecDNA reconstructs both species exactly. CoRAL misses the sibling.}
+\caption{Truth, RCK-ecDNA and CoRAL on one case. Sibling class, mixed alleles, mirrored clone weights, clean (seed 19012): the sibling is on the opposite allele on some shared intervals and on the same allele on others. RCK-ecDNA reconstructs both species exactly. CoRAL misses the sibling. In the figure, RCK MC is an abbreviation for RCK-ecDNA Multiclone.}
 \label{fig:topo-compare_3_sib_mixed_mirror_s19012}
 \end{figure}
 
 \begin{figure}[p]
 \centering
 \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/compare_4_sib_opp_shared_s18006.png}
-\caption{Truth, RCK-ecDNA and CoRAL on one case. Sibling class, opposite allele, shared clone weights, reuse stratum (seed 18006): the outer walk reuses an extremity. RCK-ecDNA reconstructs both species exactly. CoRAL reports one cycle, reconstructs neither species exactly and misses the sibling.}
+\caption{Truth, RCK-ecDNA and CoRAL on one case. Sibling class, opposite allele, shared clone weights, reuse stratum (seed 18006): the outer walk reuses an extremity. RCK-ecDNA reconstructs both species exactly. CoRAL reports one cycle, reconstructs neither species exactly and misses the sibling. In the figure, RCK MC is an abbreviation for RCK-ecDNA Multiclone.}
 \label{fig:topo-compare_4_sib_opp_shared_s18006}
 \end{figure}
 
 \begin{figure}[p]
 \centering
 \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/compare_5_hard_S4_s16005.png}
-\caption{Truth, RCK-ecDNA and CoRAL on one case. Nested, $S=4$ (seed 16005): four nested species, with both alleles amplified on 56\% of the ecDNA bases. RCK-ecDNA reconstructs 3 of 4 exactly. CoRAL reports one cycle and misses 3 species.}
+\caption{Truth, RCK-ecDNA and CoRAL on one case. Nested, $S=4$ (seed 16005): four nested species, with both alleles amplified on 56\% of the ecDNA bases. RCK-ecDNA reconstructs 3 of 4 exactly. CoRAL reports one cycle and misses 3 species. In the figure, RCK MC is an abbreviation for RCK-ecDNA Multiclone.}
 \label{fig:topo-compare_5_hard_S4_s16005}
 \end{figure}
 
 \begin{figure}[p]
 \centering
 \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/compare_6_hard_S4_s16002.png}
-\caption{Truth, RCK-ecDNA and CoRAL on one case. Nested, $S=4$ (seed 16002): four nested species, with both alleles amplified on 39\% of the ecDNA bases. RCK-ecDNA reconstructs 3 of 4 exactly, with no false species. CoRAL misses two species and reconstructs none exactly.}
+\caption{Truth, RCK-ecDNA and CoRAL on one case. Nested, $S=4$ (seed 16002): four nested species, with both alleles amplified on 39\% of the ecDNA bases. RCK-ecDNA reconstructs 3 of 4 exactly, with no false species. CoRAL misses two species and reconstructs none exactly. In the figure, RCK MC is an abbreviation for RCK-ecDNA Multiclone.}
 \label{fig:topo-last}
 \end{figure}
 

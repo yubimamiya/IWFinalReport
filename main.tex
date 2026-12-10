@@ -27,7 +27,7 @@
 
 \section{Abstract}
 \label{sec:abstract}
-Extrachromosomal DNA (ecDNA) drives oncogene amplification in many cancers, but existing reconstruction methods merge the two parental alleles so that their solutions cannot tell which allele each ecDNA molecule comes from. In this paper, I present a new method, RCK-ecDNA multi-clone (RCK MC), expanding on RCK~\cite{aganezov_reconstruction_2020}. This research builds an allele-specific graphical representation of the amplified DNA region, infers an integer allele-specific karyotype for every tumor clone, and decomposes all clones' karyotypes jointly into distinct ecDNA species. On a simulated benchmark of tumors, RCK MC recovered nearly all ecDNA copy numbers and exactly reconstructed the structure of more ecDNA species than current frontline ecDNA reconstruction methods. The gap was largest for cases of nested ecDNA species, where both alleles of genomic regions were amplified. These results show that the allelic origin of ecDNA can be accurately recovered only by assigning alleles during reconstruction, and RCK MC is the first method that does so.
+Extrachromosomal DNA (ecDNA) drives oncogene amplification in many cancers, but existing reconstruction methods merge the two parental alleles so that their solutions cannot tell which allele each ecDNA molecule comes from. In this paper, I present a new method, RCK-ecDNA Multiclone (RCK-ecDNA), expanding on RCK~\cite{aganezov_reconstruction_2020}. This research builds an allele-specific graphical representation of the amplified DNA region, infers an integer allele-specific karyotype for every tumor clone, and decomposes all clones' karyotypes jointly into distinct ecDNA species. On a simulated benchmark of tumors, RCK-ecDNA recovered nearly all ecDNA copy numbers and exactly reconstructed the structure of more ecDNA species than current frontline ecDNA reconstruction methods. The gap was largest for cases of nested ecDNA species, where both alleles of genomic regions were amplified. These results show that the allelic origin of ecDNA can be accurately recovered only by assigning alleles during reconstruction, and RCK-ecDNA is the first method that does so.
 
 
 \section{Introduction}
@@ -87,13 +87,13 @@ ecDNA reconstruction methods currently report only one set of structures for the
 differ between tumor clones within the same sample~\cite{turner_extrachromosomal_2017,lange_evolutionary_2022}.
 
 The goal of this project is to reconstruct ecDNA structures that maintain the allelic origin of each of its genomic segments and identify the prevalence of each ecDNA species in the tumor. To do this, I built
-RCK-ecDNA multi-clone (RCK MC), which extends the existing RCK method from karyotypes to circular ecDNA molecules in three steps. First, it builds an
+RCK-ecDNA Multiclone (RCK-ecDNA), which extends the existing RCK method from karyotypes to circular ecDNA molecules in three steps. First, it builds an
 allele-specific graph of the amplified regions of the genome~\cite{aganezov_reconstruction_2020} from short read and long read DNA sequencing data~\cite{zaccaria_accurate_2020,myers_hatchet2_2024}. Second, it uses allele-specific copy numbers from preprocessing algorithms to identify the allelic origin of genomic segments in the ecDNA. Third, it reconstructs an allele-specific karyotype for every unique ecDNA species, identifying its complete topology and prevalence in the tumor.
 
-I evaluated RCK MC against CoRAL and Cycle-Extractor (CE) on a simulated benchmark of
-36 different tumors. RCK MC recovered
+I evaluated RCK-ecDNA against CoRAL and Cycle-Extractor (CE) on a simulated benchmark of
+36 different tumors. RCK-ecDNA recovered
 nearly all of the ecDNA's topology and prevalence in the tumor, as well as correctly identified the allelic origin of its constituent genomic segments. Its reconstruction accuracy was significantly higher than that of CoRAL and CE, particularly for cases where multiple ecDNA shared the same genes, but with different allelic origins. These results show that the allelic origin of ecDNA can be recovered only if alleles are assigned
-during reconstruction. RCK MC is, to my knowledge, the first method to reconstruct
+during reconstruction. RCK-ecDNA is, to my knowledge, the first method to reconstruct
 ecDNA structures while preserving allelic origin. Applied to tumor sequencing data, it would show which variant of an oncogene each
 ecDNA species amplifies, distinguish species that descend from different parental alleles, and
 follow how these species are distributed across a tumor's clones, which is information needed to
@@ -324,18 +324,10 @@ although ecDNA copy number varies widely between cells and changes as tumors
 evolve~\cite{turner_extrachromosomal_2017,decarvalho_discordant_2018,lange_evolutionary_2022,bailey_origins_2024}.
 My decomposition instead gives each species' copy number in each clone.
 
-Together, these ideas define RCK MC. It infers the structure of each ecDNA species, the allele
+Together, these ideas define RCK-ecDNA. It infers the structure of each ecDNA species, the allele
 of every segment and junction it carries, and its copy number in every tumor clone, in two
 optimization steps: RCK's karyotype inference, followed by the joint decomposition of all clones'
 karyotypes into molecules.
-
-Throughout this paper, RCK-ecDNA refers to the software as a whole: the construction of the
-allele-specific graph and the ecDNA reconstruction models that run on it. The software offers a
-bulk model, which reconstructs ecDNA from the copy numbers of the whole sample, and a multi-clone
-model. RCK-ecDNA multi-clone, abbreviated RCK MC, is the multi-clone model: the two-stage method
-that infers a karyotype for every tumor clone and decomposes them jointly into ecDNA species. RCK MC
-is the method described in Section~ef{sec:rck-ecdna} and evaluated in this paper; the bulk model
-is neither described nor evaluated here.
 
 \FloatBarrier
 \section{Implementation}
@@ -400,9 +392,9 @@ $v_s=\sum_{i}u_i\,\psi_{s,i}$.
   breakends with candidate imputed adjacencies. (3) Segments are annotated with allele-specific
   copy numbers and SNP allele counts, and the reads spanning each novel adjacency carry haplotype tags.
   Both are labelled in the observed phase frame, which is consistent only within a phase block, so
-  the A/B orientation of each block is left to RCK MC. (4) Seeds at well-supported junctions grow
+  the A/B orientation of each block is left to RCK-ecDNA. (4) Seeds at well-supported junctions grow
   along amplified runs into a candidate region, and the graph is trimmed to it.
-  \textbf{(b)} RCK MC (Section~\ref{sec:rck-ecdna}). In Stage 1 (Step 1), RCK fits an integer
+  \textbf{(b)} RCK-ecDNA (Section~\ref{sec:rck-ecdna}). In Stage 1 (Step 1), RCK fits an integer
   haplotype-specific karyotype to each clone's measured copy numbers. It chooses the orientation of
   every phase block (here, swapping the second block places the ecDNA on haplotype B) and tolerates
   small measurement errors, subject to copy-number balance at every node, ends only at telomeres,
@@ -418,13 +410,13 @@ $v_s=\sum_{i}u_i\,\psi_{s,i}$.
 \subsection{Allele-specific ecDNA graph construction}
 \label{sec:diag-construction}
 
-The input DIAG and the per-clone copy numbers for RCK MC are built from the bulk sequencing data of one tumor
+The input DIAG and the per-clone copy numbers for RCK-ecDNA are built from the bulk sequencing data of one tumor
 sample and its matched normal, together with per-clone allele-specific copy numbers from
 HATCHet~\cite{zaccaria_accurate_2020,myers_hatchet2_2024} (Fig.~\ref{fig:overview}a). Construction has five steps: discovery
 of candidate amplicons, construction of a breakpoint graph, restriction of that graph to the
 amplified region, assembly of the DIAG, and annotation with copy numbers, fragments and adjacency
 groups. The graph only represents the observations; the copy numbers, the haplotype labelling of
-each junction and the A/B orientation of each phase block are inferred later by RCK MC. The
+each junction and the A/B orientation of each phase block are inferred later by RCK-ecDNA. The
 parameters are listed in Supplementary Table~\ref{tab:diag-params}.
 
 \paragraph{Observations.}
@@ -648,10 +640,10 @@ without fixing which one (Section~\ref{sec:mc-karyotype}). No group spans two ph
 haplotags are comparable only within a block. In addition, no group has a specific haplotype label because the
 observed A/B of a block is arbitrary.
 
-\subsection{RCK MC: per-clone karyotypes and their decomposition into ecDNA}
+\subsection{RCK-ecDNA: per-clone karyotypes and their decomposition into ecDNA}
 \label{sec:rck-ecdna}
 
-RCK MC breaks down the deconvolution of ecDNA species into two stages using mixed-integer linear
+RCK-ecDNA breaks down the deconvolution of ecDNA species into two stages using mixed-integer linear
 programs (MILPs) solved with Gurobi Optimizer~\cite{gurobi_manual}. Stage 1 infers an integer
 haplotype-specific karyotype for every tumor clone with the model of
 RCK~\cite{aganezov_reconstruction_2020}. Stage 2 decomposes the karyotypes of all clones jointly
@@ -839,7 +831,7 @@ $v_s/\sum_{s'}v_{s'}$ of the sample's ecDNA. This is the only place the clone pr
 \subsection{Evaluation}
 \label{sec:evaluation}
 
-I evaluated RCK MC, described in Section~\ref{sec:rck-ecdna}, on simulated tumors, for which the true
+I evaluated RCK-ecDNA, described in Section~\ref{sec:rck-ecdna}, on simulated tumors, for which the true
 ecDNA species, their copies in every clone and their haplotypes are known.
 
 \subsubsection{Simulation of tumors with ecDNA}
@@ -863,7 +855,7 @@ opposite haplotypes on some of them, modelling different subclones that amplify 
 of one region~\cite{zaccaria_characterizing_2021,wu_integrative_2021}. I added per-species clone weights to adjust the concentration of
 two species in different clones. Finally, every per-clone copy number
 $\psi_{s,i}>0$ is rounded to a positive integer before the counts are drawn, so that the truth is
-an integer karyotype, as RCK MC assumes.
+an integer karyotype, as RCK-ecDNA assumes.
 
 \subsubsection{Benchmark}
 \label{sec:eval-bench}
@@ -894,7 +886,7 @@ separately. Three scenarios, with four cases each, vary the sibling's haplotype 
   \item Mixed alleles, mirrored weights: the sibling is on the opposite haplotype on some shared
     intervals and on the same haplotype on others.
 \end{itemize}
-In each scenario, two cases reuse no breakpoint, and in the other two one species reuses a breakpoint in its own rearrangements, so that one extremity takes part in two junctions. The reuse cases violate RCK's extremity-exclusivity assumption by design, to test that RCK MC is able to extract ecDNA species with repeated rearrangements.
+In each scenario, two cases reuse no breakpoint, and in the other two one species reuses a breakpoint in its own rearrangements, so that one extremity takes part in two junctions. The reuse cases violate RCK's extremity-exclusivity assumption by design, to test that RCK-ecDNA is able to extract ecDNA species with repeated rearrangements.
 
 \subsubsection{Compared methods}
 \label{sec:eval-methods}
@@ -940,7 +932,7 @@ that merges two species, or that splits a species into two, lowers the Jaccard s
 \paragraph{Matching.}
 Truth and inferred species are matched one to one by the greedy heuristic for maximum-weight
 bipartite matching~\cite{avis_survey_1983}, as in the GA4GH benchmarking
-framework~\cite{krusche_best_2019}, on the phased $J_{\mathrm{seg}}$ for RCK MC and the
+framework~\cite{krusche_best_2019}, on the phased $J_{\mathrm{seg}}$ for RCK-ecDNA and the
 haplotype-blind $J_{\mathrm{seg}}$ for CoRAL and CE. A truth species left unmatched is considered missed, and
 an inferred species left unmatched is considered false.
 
@@ -994,7 +986,7 @@ two rules. The BAF rule takes the major allele of the segment's observed allele-
 number, which is what a user of a haplotype-blind method with phased SNPs could do. The oracle rule
 takes the major allele of the segment's true ecDNA copies. No method has this information, so it is
 an upper bound for any rule that gives one allele per segment. As a control, both rules were also
-applied to RCK MC's own structures with its haplotypes removed.
+applied to RCK-ecDNA's own structures with its haplotypes removed.
 
 Finally, I also scored all methods with the metrics of the original RCK
 publication~\cite{aganezov_reconstruction_2020} (Supplementary Section~\ref{sec:supp-metrics}).
@@ -1006,15 +998,15 @@ publication~\cite{aganezov_reconstruction_2020} (Supplementary Section~\ref{sec:
 \subsection{ecDNA copy numbers and species abundance}
 
 \paragraph{Copy number.}
-RCK MC recovered the ecDNA copy number nearly completely (mean CN recall = 0.99) and all reported copies were part of ecDNA (precision = 1.00) in the 36 cases (Fig.~\ref{fig:abundance}a, Table~\ref{tab:main}). CoRAL (mean recall: 0.69, mean precision: 0.95) reported mostly true ecDNA but missed about a
+RCK-ecDNA recovered the ecDNA copy number nearly completely (mean CN recall = 0.99) and all reported copies were part of ecDNA (precision = 1.00) in the 36 cases (Fig.~\ref{fig:abundance}a, Table~\ref{tab:main}). CoRAL (mean recall: 0.69, mean precision: 0.95) reported mostly true ecDNA but missed about a
 third of it. Its precision is averaged over the 33 cases in which it returned at least one cycle since it was unable to find any ecDNA in 3 cases.
 CE (mean recall: 0.93, mean precision: 0.53) recovered most of the true ecDNA but also reported a
 large amount of other sequence as ecDNA, with precision ranging from 0.02 to 1 across cases. RCK
-MC's precision was significantly higher than CoRAL's (Holm-corrected $p=0.012$) and CE's ($p<0.001$). RCK MC's recall was higher than CoRAL's ($p<0.001$)
-and CE's ($p<0.001$). All of the solutions by RCK MC had a recall $\ge 0.95$ except for one case.
+MC's precision was significantly higher than CoRAL's (Holm-corrected $p=0.012$) and CE's ($p<0.001$). RCK-ecDNA's recall was higher than CoRAL's ($p<0.001$)
+and CE's ($p<0.001$). All of the solutions by RCK-ecDNA had a recall $\ge 0.95$ except for one case.
 
 CE's solutions had low precision because CE reported non-ecDNA sequence as ecDNA (Supplementary
-Fig.~\ref{fig:mass}). While RCK MC's solutions inferred an amount of ecDNA mass that matched the
+Fig.~\ref{fig:mass}). While RCK-ecDNA's solutions inferred an amount of ecDNA mass that matched the
 truth (median ratio = 1.00), CE (median ratio = 2.47) reported more than 1.5 times the true mass in
 24 of the 36 cases by returning the chromosomal background as circular ecDNA. On the other hand, CoRAL
 reported less than the true mass for most cases (median ratio = 0.77).
@@ -1022,7 +1014,7 @@ reported less than the true mass for most cases (median ratio = 0.77).
 
 
 \paragraph{Average ecDNA copies per cell for each species.}
-Over the whole benchmark (Fig.~\ref{fig:abundance}b), RCK MC matched all 80
+Over the whole benchmark (Fig.~\ref{fig:abundance}b), RCK-ecDNA matched all 80
 truth species, and the median relative error of their cell-average copies was below 0.001. CoRAL
 matched 52 and CE matched 72 of the 80 species, with median relative errors of 0.16 and 0.19, respectively. CoRAL and CE
 mostly under-estimated a species' copies because they split its copies among several cycles or
@@ -1030,27 +1022,27 @@ merged it with another species. Per-case panels are shown in Supplementary Fig.~
 
 
 \paragraph{Proportions.}
-RCK MC's species proportions were closest to the truth among the 3 compared methods (Fig.~\ref{fig:abundance}c). It had a mean TV of 0.05, with no missed species and 11 false species over the 36 cases. CoRAL (TV = 0.30; 28 missed, 3 false) and
-CE (TV = 0.30; 8 missed, 31 false) were further from the truth than RCK MC. RCK MC's TV was significantly lower than CoRAL's and CE's ($p<0.001$). The false species that RCK MC found were created by splitting a truth species into two walks. Therefore, one of these walks would be counted as a false species due to the one-to-one matching from inferred to truth species. However, this false species still explained the correct copy numbers in the ecDNA.
+RCK-ecDNA's species proportions were closest to the truth among the 3 compared methods (Fig.~\ref{fig:abundance}c). It had a mean TV of 0.05, with no missed species and 11 false species over the 36 cases. CoRAL (TV = 0.30; 28 missed, 3 false) and
+CE (TV = 0.30; 8 missed, 31 false) were further from the truth than RCK-ecDNA. RCK-ecDNA's TV was significantly lower than CoRAL's and CE's ($p<0.001$). The false species that RCK-ecDNA found were created by splitting a truth species into two walks. Therefore, one of these walks would be counted as a false species due to the one-to-one matching from inferred to truth species. However, this false species still explained the correct copy numbers in the ecDNA.
 
 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.93\linewidth]{figures/fig_5_1.pdf}
-\caption{ecDNA copy number and species abundance over the 36 cases, one panel per method (RCK MC,
+\caption{ecDNA copy number and species abundance over the 36 cases, one panel per method (RCK-ecDNA,
 CoRAL, CE). Marker shape indicates class (circle: discrete; triangle: nested; diamond: sibling).
 CoRAL and CE are scored on their cycles only (linear walks dropped).
 \textbf{(a)}~ecDNA copy-number recall against precision, one point per case; + marks the mean (recall /
-precision: RCK MC 0.99 / 1.00, CoRAL 0.69 / 0.95, CE 0.93 / 0.53). Recall is the share of the true
+precision: RCK-ecDNA 0.99 / 1.00, CoRAL 0.69 / 0.95, CE 0.93 / 0.53). Recall is the share of the true
 ecDNA copy-number mass (base pairs $\times$ copies) recovered by the method's strict species, and
 precision the share of the method's ecDNA mass that is true.
 \textbf{(b)}~Cell-average copies $v_s$ of each truth species against those of its matched inferred species
-(log scale; dashed line $y=x$), with the number of the 80 truth species matched (RCK MC 80, CoRAL
+(log scale; dashed line $y=x$), with the number of the 80 truth species matched (RCK-ecDNA 80, CoRAL
 52, CE 72); missed species are not drawn. The median relative error
-$|v_q-v^{\ast}_s|/v^{\ast}_s$ of the matched pairs was below 0.001 for RCK MC, 0.16 for CoRAL and
+$|v_q-v^{\ast}_s|/v^{\ast}_s$ of the matched pairs was below 0.001 for RCK-ecDNA, 0.16 for CoRAL and
 0.19 for CE.
 \textbf{(c)}~Total-variation distance between the true and inferred species proportions per case (0 is
-exact); bars are means (RCK MC 0.05, CoRAL 0.30, CE 0.30). Over all cases, RCK MC had no missed
+exact); bars are means (RCK-ecDNA 0.05, CoRAL 0.30, CE 0.30). Over all cases, RCK-ecDNA had no missed
 and 11 false species, CoRAL 28 missed and 3 false, and CE 8 missed and 31 false; a missed or false
 species adds its whole share to the distance.}
 \label{fig:abundance}
@@ -1071,19 +1063,19 @@ a cycle (33 of 36 overall).}
 \toprule
 Cases & Method & CN recall & CN precision & TV & $F_1$ & $J_{\mathrm{seg}}$ & $J_{\mathrm{adj}}$ & Exact \\
 \midrule
-All (36) & RCK MC & 0.99 $\pm$ 0.05 & 1.00 $\pm$ 0.00 & 0.05 $\pm$ 0.11 & 0.72 $\pm$ 0.28 & 0.98 $\pm$ 0.06 & 0.89 $\pm$ 0.13 & 0.76 \\
+All (36) & RCK-ecDNA & 0.99 $\pm$ 0.05 & 1.00 $\pm$ 0.00 & 0.05 $\pm$ 0.11 & 0.72 $\pm$ 0.28 & 0.98 $\pm$ 0.06 & 0.89 $\pm$ 0.13 & 0.76 \\
  & CoRAL & 0.69 $\pm$ 0.27 & 0.95 $\pm$ 0.21 & 0.30 $\pm$ 0.28 & 0.43 $\pm$ 0.44 & 0.66 $\pm$ 0.34 & 0.63 $\pm$ 0.33 & 0.40 \\
  & CE & 0.93 $\pm$ 0.11 & 0.53 $\pm$ 0.36 & 0.30 $\pm$ 0.24 & 0.42 $\pm$ 0.37 & 0.78 $\pm$ 0.23 & 0.79 $\pm$ 0.27 & 0.42 \\
 \midrule
-Discrete (12) & RCK MC & 1.00 $\pm$ 0.01 & 1.00 $\pm$ 0.00 & 0.10 $\pm$ 0.17 & 0.70 $\pm$ 0.25 & 0.98 $\pm$ 0.05 & 0.87 $\pm$ 0.14 & 0.75 \\
+Discrete (12) & RCK-ecDNA & 1.00 $\pm$ 0.01 & 1.00 $\pm$ 0.00 & 0.10 $\pm$ 0.17 & 0.70 $\pm$ 0.25 & 0.98 $\pm$ 0.05 & 0.87 $\pm$ 0.14 & 0.75 \\
  & CoRAL & 0.76 $\pm$ 0.29 & 0.91 $\pm$ 0.29 & 0.20 $\pm$ 0.26 & 0.67 $\pm$ 0.43 & 0.76 $\pm$ 0.36 & 0.75 $\pm$ 0.35 & 0.68 \\
  & CE & 0.98 $\pm$ 0.03 & 0.33 $\pm$ 0.28 & 0.16 $\pm$ 0.19 & 0.56 $\pm$ 0.25 & 0.85 $\pm$ 0.19 & 0.96 $\pm$ 0.10 & 0.64 \\
 \midrule
-Nested (12) & RCK MC & 0.97 $\pm$ 0.08 & 1.00 $\pm$ 0.00 & 0.01 $\pm$ 0.03 & 0.70 $\pm$ 0.32 & 0.96 $\pm$ 0.08 & 0.87 $\pm$ 0.14 & 0.68 \\
+Nested (12) & RCK-ecDNA & 0.97 $\pm$ 0.08 & 1.00 $\pm$ 0.00 & 0.01 $\pm$ 0.03 & 0.70 $\pm$ 0.32 & 0.96 $\pm$ 0.08 & 0.87 $\pm$ 0.14 & 0.68 \\
  & CoRAL & 0.62 $\pm$ 0.32 & 0.92 $\pm$ 0.24 & 0.31 $\pm$ 0.28 & 0.28 $\pm$ 0.45 & 0.54 $\pm$ 0.38 & 0.52 $\pm$ 0.39 & 0.18 \\
  & CE & 0.92 $\pm$ 0.13 & 0.50 $\pm$ 0.36 & 0.36 $\pm$ 0.20 & 0.35 $\pm$ 0.41 & 0.73 $\pm$ 0.27 & 0.64 $\pm$ 0.33 & 0.25 \\
 \midrule
-Sibling (12) & RCK MC & 0.99 $\pm$ 0.02 & 1.00 $\pm$ 0.00 & 0.04 $\pm$ 0.09 & 0.77 $\pm$ 0.29 & 0.99 $\pm$ 0.02 & 0.94 $\pm$ 0.12 & 0.88 \\
+Sibling (12) & RCK-ecDNA & 0.99 $\pm$ 0.02 & 1.00 $\pm$ 0.00 & 0.04 $\pm$ 0.09 & 0.77 $\pm$ 0.29 & 0.99 $\pm$ 0.02 & 0.94 $\pm$ 0.12 & 0.88 \\
  & CoRAL & 0.70 $\pm$ 0.19 & 1.00 $\pm$ 0.00 & 0.40 $\pm$ 0.29 & 0.34 $\pm$ 0.38 & 0.67 $\pm$ 0.26 & 0.63 $\pm$ 0.23 & 0.33 \\
  & CE & 0.91 $\pm$ 0.12 & 0.76 $\pm$ 0.31 & 0.39 $\pm$ 0.28 & 0.34 $\pm$ 0.41 & 0.77 $\pm$ 0.23 & 0.78 $\pm$ 0.22 & 0.38 \\
 \bottomrule
@@ -1094,33 +1086,33 @@ Sibling (12) & RCK MC & 0.99 $\pm$ 0.02 & 1.00 $\pm$ 0.00 & 0.04 $\pm$ 0.09 & 0.
 \FloatBarrier
 \subsection{Structure as the number of species grows}
 
-RCK MC has much higher accuracy in reconstructing ecDNA compared to CoRAL and CE. This difference in accuracy is largest on cases where the ecDNA are nested (Fig.~\ref{fig:structure}g). For discrete cases, RCK MC's $J_{\mathrm{seg}}$ stayed at 0.96--1.00 for every $S$. CE's
-    declined with $S$, from 0.97 to 0.74, and CoRAL's was 0.72 already at $S=1$. On the other hand, for nested cases with 4 species, RCK MC kept $J_{\mathrm{seg}}=0.94$ and
-    $J_{\mathrm{adj}}=0.81$, against 0.44 and 0.28 for CE and 0.31 and 0.22 for CoRAL. For sibling nested cases with 2 species, RCK MC had $J_{\mathrm{seg}}=0.99$ and
-    $J_{\mathrm{adj}}=0.94$, against 0.77 and 0.78 for CE and 0.67 and 0.63 for CoRAL. Over all 36 cases, RCK MC reconstructed 76\% of the truth species
+RCK-ecDNA has much higher accuracy in reconstructing ecDNA compared to CoRAL and CE. This difference in accuracy is largest on cases where the ecDNA are nested (Fig.~\ref{fig:structure}g). For discrete cases, RCK-ecDNA's $J_{\mathrm{seg}}$ stayed at 0.96--1.00 for every $S$. CE's
+    declined with $S$, from 0.97 to 0.74, and CoRAL's was 0.72 already at $S=1$. On the other hand, for nested cases with 4 species, RCK-ecDNA kept $J_{\mathrm{seg}}=0.94$ and
+    $J_{\mathrm{adj}}=0.81$, against 0.44 and 0.28 for CE and 0.31 and 0.22 for CoRAL. For sibling nested cases with 2 species, RCK-ecDNA had $J_{\mathrm{seg}}=0.99$ and
+    $J_{\mathrm{adj}}=0.94$, against 0.77 and 0.78 for CE and 0.67 and 0.63 for CoRAL. Over all 36 cases, RCK-ecDNA reconstructed 76\% of the truth species
     exactly, against 40\% for CoRAL and 42\% for CE. On nested cases the rates were 68\%, 18\%
     and 25\%, and on sibling cases 88\%, 33\% and 38\%.
     
-CE did better than RCK MC on one measure on one class of cases only. On discrete cases, its $J_{\mathrm{adj}}$ (0.96) was
-higher than RCK MC's (0.87), because RCK MC sometimes splits a species into two cycles. These extra
-cycles also limit RCK MC's species-detection $F_1$ on the discrete cases (0.70). Nonetheless, over the whole benchmark, RCK MC's
+CE did better than RCK-ecDNA on one measure on one class of cases only. On discrete cases, its $J_{\mathrm{adj}}$ (0.96) was
+higher than RCK-ecDNA's (0.87), because RCK-ecDNA sometimes splits a species into two cycles. These extra
+cycles also limit RCK-ecDNA's species-detection $F_1$ on the discrete cases (0.70). Nonetheless, over the whole benchmark, RCK-ecDNA's
 $J_{\mathrm{adj}}$ was higher than CoRAL's ($p=0.001$). Its $J_{\mathrm{seg}}$, exact cycles and $F_1$ were higher than both baseline methods
 (Holm-corrected $p<0.006$).
 
 
 \paragraph{Example case.}
-Fig.~\ref{fig:structure}c--f shows an example case with two nested species. RCK MC reconstructed both exactly.
+Fig.~\ref{fig:structure}c--f shows an example case with two nested species. RCK-ecDNA reconstructed both exactly.
 CoRAL split the copies between two partial cycles (0 of 2 exact, $J_{\mathrm{seg}}=0.59$). CE merged both species into a single cycle carrying 11 of its 18 copies,
 leaving smaller cycles that only partly match each species (0 of 2 exact, $J_{\mathrm{seg}}=0.74$,
-two false species). This case is a representative example of the performance of these three methods. CoRAL's and CE's $J_{\mathrm{seg}}$ are (0.59 and 0.74) in this example, which are close to their means over the nested cases with $S=2$ (0.57 and 0.75). Additionally, RCK MC's $J_{\mathrm{seg}}$ of 1.00 in this example is close to its mean over the same cases (0.95). This example illustrates the two ways that CoRAL and CE fail on nested ecDNA. CoRAL splits the copies of real species across partial cycles, and CE merges two species into one cycle that describes no molecule in the sample. Both errors leave the species' copy numbers misassigned even where the sequence is covered (Fig.~\ref{fig:structure}).
+two false species). This case is a representative example of the performance of these three methods. CoRAL's and CE's $J_{\mathrm{seg}}$ are (0.59 and 0.74) in this example, which are close to their means over the nested cases with $S=2$ (0.57 and 0.75). Additionally, RCK-ecDNA's $J_{\mathrm{seg}}$ of 1.00 in this example is close to its mean over the same cases (0.95). This example illustrates the two ways that CoRAL and CE fail on nested ecDNA. CoRAL splits the copies of real species across partial cycles, and CE merges two species into one cycle that describes no molecule in the sample. Both errors leave the species' copy numbers misassigned even where the sequence is covered (Fig.~\ref{fig:structure}).
 
 
 \paragraph{Haplotypes of the reconstructed species.}
-RCK MC's inferred ecDNA species were often assigned to the correct haplotypes, in addition to having the right structure
+RCK-ecDNA's inferred ecDNA species were often assigned to the correct haplotypes, in addition to having the right structure
 (Fig.~\ref{fig:structure}a,b). In 31 of 36 cases, its phased and haplotype-blind $J_{\mathrm{seg}}$ were both 1. This shows that the assignment of haplotypes to segments did not decrease structural reconstruction. Only two
-    cases, both nested, had a lower $J_{\mathrm{seg}}$ in the phased solution compared to the haplotype-blind solution. Scored with absolute A/B labels, RCK MC had 33 missed and false species total. On the other hand, within
+    cases, both nested, had a lower $J_{\mathrm{seg}}$ in the phased solution compared to the haplotype-blind solution. Scored with absolute A/B labels, RCK-ecDNA had 33 missed and false species total. On the other hand, within
     phase blocks, it only had 11 false species total. Therefore, most of the absolute errors are from the arbitrary orientation
-    of phase blocks, which no method can resolve from this data. Its exact-cycle rate was the same with and without haplotypes in the solution, demonstrating that haplotype assignment does not affect RCK MC's ability to find the share of true ecDNA species.
+    of phase blocks, which no method can resolve from this data. Its exact-cycle rate was the same with and without haplotypes in the solution, demonstrating that haplotype assignment does not affect RCK-ecDNA's ability to find the share of true ecDNA species.
 
 
 \begin{figure}[!htbp]
@@ -1129,16 +1121,16 @@ RCK MC's inferred ecDNA species were often assigned to the correct haplotypes, i
 \caption{Structure of the reconstructed species. CoRAL and CE are scored and drawn with their
 cycles only (linear walks dropped). Marker shape gives the class (circle: discrete; triangle:
 nested; diamond: sibling).
-\textbf{(a)}~Phased against haplotype-blind $J_{\mathrm{seg}}$ of RCK MC per case. 31 of the 36 cases
+\textbf{(a)}~Phased against haplotype-blind $J_{\mathrm{seg}}$ of RCK-ecDNA per case. 31 of the 36 cases
 lie at (1, 1), achieving perfect $J_{\mathrm{seg}}$ scores on both solution types.
-\textbf{(b)}~Missed plus false species of RCK MC per case, grouped by class and $S$, scored with
-absolute A/B labels (open) and within phase blocks (filled). Within phase blocks, RCK MC missed no
-species and reported 11 false species in total. With absolute labels, RCK MC missed 11 species and reported 22 false species in total.
+\textbf{(b)}~Missed plus false species of RCK-ecDNA per case, grouped by class and $S$, scored with
+absolute A/B labels (open) and within phase blocks (filled). Within phase blocks, RCK-ecDNA missed no
+species and reported 11 false species in total. With absolute labels, RCK-ecDNA missed 11 species and reported 22 false species in total.
 \textbf{(c--f)}~One nested case ($S=2$), with two nested species on one allele:
-\textbf{(c)}~truth, \textbf{(d)}~RCK MC, \textbf{(e)}~CoRAL and \textbf{(f)}~CE, all on the same genome
+\textbf{(c)}~truth, \textbf{(d)}~RCK-ecDNA, \textbf{(e)}~CoRAL and \textbf{(f)}~CE, all on the same genome
 axis (chr17; the axis is drawn under (d) and (f)). Each row is one step of a species' walk in walk
 order (haplotype A blue, B orange; CoRAL and CE have no alleles), and an arrow names the truth
-species each inferred species is paired with. RCK MC reconstructs both species exactly. CoRAL splits
+species each inferred species is paired with. RCK-ecDNA reconstructs both species exactly. CoRAL splits
 them into two partial cycles. CE merges both into one cycle (cycle1) plus smaller partial
 cycles.
 \textbf{(g)}~Structure accuracy against the number of species $S$, one column per class (all sibling
@@ -1153,17 +1145,17 @@ $J_{\mathrm{adj}}$ per truth species, haplotype-blind, averaged within a case. E
 
 \paragraph{Single-allele cases.}
 Half of the 36 cases had ecDNA bases where only one allele was amplified in the simulated ecDNA species. In these cases, phasing after the decomposition was as good as phasing inside it
-(Fig.~\ref{fig:alleles}a,b; Supplementary Table~\ref{tab:allele}). The oracle rule matched RCK MC's own phasing on
+(Fig.~\ref{fig:alleles}a,b; Supplementary Table~\ref{tab:allele}). The oracle rule matched RCK-ecDNA's own phasing on
 every score, and the BAF rule lost only junction-level detail ($J_{\mathrm{adj}}$ 0.80 against
 0.89).
 
 \paragraph{Both alleles amplified.}
-The other half of the cases have genomic regions included in the ecDNA species in which both alleles of the gene are amplified. Here post-hoc phasing failed for all 3 methods. RCK MC's allele CN recall fell from 0.98 when haplotypes were assigned inside of the method as described to 0.82 when its
+The other half of the cases have genomic regions included in the ecDNA species in which both alleles of the gene are amplified. Here post-hoc phasing failed for all 3 methods. RCK-ecDNA's allele CN recall fell from 0.98 when haplotypes were assigned inside of the method as described to 0.82 when its
     structures were phased afterwards. The phased $J_{\mathrm{adj}}$ fell from 0.89 to 0.46--0.52, and the phased exact-cycle
     rate fell from 0.77 to 0.23--0.30.
 Therefore, a single allele per segment cannot describe two species on opposite alleles of one locus.
-CoRAL and CE, phased with the BAF rule, reached allele CN recall 0.63 and 0.77, respectively, which are below RCK MC's
-structures when phased the same way. This is because the post-hoc-phased baselines set the minor allele to 0, which underestimates the prevalence of the minor allele. On the other hand, RCK MC inferred each segment's allele-specific copy number exactly, so every point in Fig.~\ref{fig:alleles}c lies on the diagonal line where the inferred value equals the true value, including at bases where both alleles are amplified. Therefore, for more complex cases where ecDNA species in a tumor carry different alleles of the same gene, RCK MC is a more accurate approach for phasing in ecDNA reconstruction.
+CoRAL and CE, phased with the BAF rule, reached allele CN recall 0.63 and 0.77, respectively, which are below RCK-ecDNA's
+structures when phased the same way. This is because the post-hoc-phased baselines set the minor allele to 0, which underestimates the prevalence of the minor allele. On the other hand, RCK-ecDNA inferred each segment's allele-specific copy number exactly, so every point in Fig.~\ref{fig:alleles}c lies on the diagonal line where the inferred value equals the true value, including at bases where both alleles are amplified. Therefore, for more complex cases where ecDNA species in a tumor carry different alleles of the same gene, RCK-ecDNA is a more accurate approach for phasing in ecDNA reconstruction.
 
 
 
@@ -1175,13 +1167,13 @@ structures when phased the same way. This is because the post-hoc-phased baselin
 blocks. CoRAL and CE are scored on their cycles only (linear walks dropped).
 \textbf{(a,b)}~Single-allele cases (left, 18) and cases with both alleles amplified (right, 18), one
 point per case: \textbf{(a)}~allele-specific ecDNA copy-number recall; \textbf{(b)}~phased adjacency
-Jaccard score $J_{\mathrm{adj}}$. Filled markers are RCK MC's own haplotypes and open markers are post-hoc
+Jaccard score $J_{\mathrm{adj}}$. Filled markers are RCK-ecDNA's own haplotypes and open markers are post-hoc
 phasing, giving each segment the major allele of the observed allele-specific copy numbers (BAF) or
 of the true ecDNA copies (oracle). Marker shape gives the class (circle: discrete; triangle: nested;
 diamond: sibling). Bars are means.
 \textbf{(c)}~True against inferred ecDNA copies per allele, one point per ecDNA segment
 ($\geq$1\,kb) and allele, pooled over the 36 cases. Open markers are segments with both alleles
-amplified. RCK MC uses its own haplotypes. CoRAL and CE are phased post hoc with the BAF rule. Each panel describes the mean allele-specific copy-number recall and ecDNA BAF error over the cases with both
+amplified. RCK-ecDNA uses its own haplotypes. CoRAL and CE are phased post hoc with the BAF rule. Each panel describes the mean allele-specific copy-number recall and ecDNA BAF error over the cases with both
 alleles amplified.}
 \label{fig:alleles}
 \end{figure}
@@ -1189,10 +1181,10 @@ alleles amplified.}
 \paragraph{RCK original publication scores.}
 The evaluation metrics from the original publication of RCK also show that post-hoc phasing leads to worse phasing accuracy (Supplementary
 Table~\ref{tab:rck-style} and Fig.~\ref{fig:rck-style}). In cases with both alleles amplified,
-post-hoc phasing nearly tripled the labelled novel-adjacency false negative rate of RCK MC's
+post-hoc phasing nearly tripled the labelled novel-adjacency false negative rate of RCK-ecDNA's
 structures from 0.14 to 0.38. It also raised the false discovery rate from 0.03 to 0.47. Furthermore, it produced
 2.3--3.5 homologous-reciprocal infinite-sites violations per case on every method's structures,
-each requiring breaks at homologous positions of both chromosomes, whereas RCK MC had none in any
+each requiring breaks at homologous positions of both chromosomes, whereas RCK-ecDNA had none in any
 of the 36 cases. Such a violation occurs when the two sides of one breakpoint are joined to other segments on opposite haplotypes, which would require the same position to break independently on both homologous chromosomes. Post-hoc phasing produces this because it assigns an allele to each segment separately, so nothing keeps the two sides of a breakpoint on the same haplotype.
 
 
@@ -1201,17 +1193,17 @@ of the 36 cases. Such a violation occurs when the two sides of one breakpoint ar
 \FloatBarrier
 \subsection{Allelic siblings}
 
-In the 12 cases of the sibling class, a second species, the sibling, is nested inside an outer species. For the opposite-allele cases, the sibling carries the opposite allele of the outer species for all alleles. In the mixed scenarios, the sibling carries the opposite allele of the outer species for just some alleles. In all of these cases, there are genomic segments in which both alleles of the shared region are amplified on different species. Over the 12 cases, RCK MC had a mean exact-cycle rate of 0.88
-and Jaccard scores $\ge 0.95$ (Table~\ref{tab:siblings}, Supplementary Figs.~\ref{fig:siblings}--\ref{fig:siblings-mixed}). RCK MC kept the sibling on the correct haplotype relative to
+In the 12 cases of the sibling class, a second species, the sibling, is nested inside an outer species. For the opposite-allele cases, the sibling carries the opposite allele of the outer species for all alleles. In the mixed scenarios, the sibling carries the opposite allele of the outer species for just some alleles. In all of these cases, there are genomic segments in which both alleles of the shared region are amplified on different species. Over the 12 cases, RCK-ecDNA had a mean exact-cycle rate of 0.88
+and Jaccard scores $\ge 0.95$ (Table~\ref{tab:siblings}, Supplementary Figs.~\ref{fig:siblings}--\ref{fig:siblings-mixed}). RCK-ecDNA kept the sibling on the correct haplotype relative to
     the outer species on every shared base of all 12 cases. It matched both
-    species in every case. In addition, RCK MC reconstructed on average 1.75 out of the 2 species exactly. In the cases where it did not reconstruct both species exactly, it had split the outer species into two cycles. Furthermore, 44 of RCK MC's 48 per-clone copy numbers $\psi_{s,i}$ were exact.  In contrast, CoRAL missed the sibling in 7 out of the 12 cases. CE
+    species in every case. In addition, RCK-ecDNA reconstructed on average 1.75 out of the 2 species exactly. In the cases where it did not reconstruct both species exactly, it had split the outer species into two cycles. Furthermore, 44 of RCK-ecDNA's 48 per-clone copy numbers $\psi_{s,i}$ were exact.  In contrast, CoRAL missed the sibling in 7 out of the 12 cases. CE
     reported more species than exist, up to 5 for 2 truth species.
     
-RCK MC performed the same with mirrored and with shared
+RCK-ecDNA performed the same with mirrored and with shared
     clone weights, so its allele separation does not rely on each clone being dominated by one
     allele. Phasing after the decomposition placed 21--27\% of the ecDNA
-    copies on the wrong allele in the opposite scenarios, even on RCK MC's own structures, and
-    6\% in the mixed scenario. Fig.~\ref{fig:topo-allele} shows one such case. RCK MC recovered the outer species and its sibling
+    copies on the wrong allele in the opposite scenarios, even on RCK-ecDNA's own structures, and
+    6\% in the mixed scenario. Fig.~\ref{fig:topo-allele} shows one such case. RCK-ecDNA recovered the outer species and its sibling
 exactly, each on its own allele. CoRAL reported a single cycle over both species and missed the
 sibling. CE's main cycle likewise covered both species at 12 copies, and a second cycle at 2 copies
 used the sibling's junctions but covered only part of its sequence, so CE reconstructed neither
@@ -1222,9 +1214,9 @@ species exactly ($J_{\mathrm{seg}}=0.59$).
 \includegraphics[width=\linewidth,height=0.84\textheight,keepaspectratio]{figures/topology/allele_s18004_with_ce.pdf}
 \caption{An example sibling case. An
 outer species and a nested sibling on the opposite allele, with no clone-wise allele signal in the
-input. Layout as in Fig.~\ref{fig:structure}c--f (chromosome 6). RCK MC's haplotypes
+input. Layout as in Fig.~\ref{fig:structure}c--f (chromosome 6). RCK-ecDNA's haplotypes
 are shown after the scorer's one A/B swap per phase block. CoRAL and CE are shown with their cycles only (linear walks
-dropped). RCK MC reconstructs both species exactly,
+dropped). RCK-ecDNA reconstructs both species exactly,
 each on its own allele. CoRAL reports one cycle over both and misses the sibling. CE's main cycle
 also spans both species, and its second cycle covers only part of the sibling.}
 \label{fig:topo-allele}
@@ -1233,9 +1225,9 @@ also spans both species, and its second cycle covers only part of the sibling.}
 \begin{table}[!htbp]
 \centering
 \caption{Sibling class, mean over 4 cases per scenario. Exact is the mean number of species that were exactly reconstructed out of 2 total. $J_{\mathrm{seg}}$ and $J_{\mathrm{adj}}$ are the best-match Jaccard per truth species
-(within phase blocks for RCK MC, haplotype-blind for CoRAL and CE). Missed and False are the numbers of missed and false species per
+(within phase blocks for RCK-ecDNA, haplotype-blind for CoRAL and CE). Missed and False are the numbers of missed and false species per
 case. Sibling found is the number of siblings found out of the total of 4 siblings across 4 cases. Sibling
-allele is the percentage of bases shared by the two species on which RCK MC placed the sibling on the
+allele is the percentage of bases shared by the two species on which RCK-ecDNA placed the sibling on the
 correct allele relative to the outer species (CoRAL and CE report no alleles). ecDNA CN recall /
 precision measures copy number recall and precision. TV measures total-variation distance of the proportions. CoRAL and CE are scored on their cycles
 only (linear walks dropped).}
@@ -1246,15 +1238,15 @@ only (linear walks dropped).}
 \toprule
 Scenario & Method & Exact & $J_{\mathrm{seg}}$ & $J_{\mathrm{adj}}$ & Missed & False & Sibling found & Sibling allele & CN rec./prec. & TV \\
 \midrule
-Opposite, mirrored & RCK MC & 1.75 & 1.00 & 0.95 & 0    & 0.25 & 4/4 & 100\% & 0.99 / 1.00 & 0.03 \\
+Opposite, mirrored & RCK-ecDNA & 1.75 & 1.00 & 0.95 & 0    & 0.25 & 4/4 & 100\% & 0.99 / 1.00 & 0.03 \\
                    & CoRAL  & 0.75 & 0.69 & 0.65 & 0.25 & 0.50 & 3/4 & -- & 0.61 / 1.00 & 0.45 \\
                    & CE     & 0.75 & 0.75 & 0.73 & 0    & 1.25 & 4/4 & -- & 0.85 / 0.70 & 0.43 \\
 \midrule
-Opposite, shared   & RCK MC & 1.75 & 0.98 & 0.90 & 0    & 0.50 & 4/4 & 100\% & 1.00 / 1.00 & 0.10 \\
+Opposite, shared   & RCK-ecDNA & 1.75 & 0.98 & 0.90 & 0    & 0.50 & 4/4 & 100\% & 1.00 / 1.00 & 0.10 \\
                    & CoRAL  & 0    & 0.46 & 0.50 & 1.00 & 0    & 0/4 & -- & 0.73 / 1.00 & 0.62 \\
                    & CE     & 0.25 & 0.61 & 0.69 & 0.25 & 0.25 & 3/4 & -- & 0.90 / 0.79 & 0.50 \\
 \midrule
-Mixed, mirrored    & RCK MC & 1.75 & 1.00 & 0.96 & 0    & 0    & 4/4 & 100\% & 0.99 / 1.00 & 0.002 \\
+Mixed, mirrored    & RCK-ecDNA & 1.75 & 1.00 & 0.96 & 0    & 0    & 4/4 & 100\% & 0.99 / 1.00 & 0.002 \\
                    & CoRAL  & 1.25 & 0.86 & 0.73 & 0.50 & 0    & 2/4 & -- & 0.77 / 1.00 & 0.12 \\
                    & CE     & 1.25 & 0.94 & 0.92 & 0    & 1.00 & 4/4 & -- & 0.98 / 0.78 & 0.23 \\
 \bottomrule
@@ -1269,56 +1261,56 @@ Mixed, mirrored    & RCK MC & 1.75 & 1.00 & 0.96 & 0    & 0    & 4/4 & 100\% & 0
 
 \subsection{Summary of findings}
 
-The new method presented in this research, RCK MC, recovered the ecDNA copy number of the benchmark almost completely and reported almost no
+The new method presented in this research, RCK-ecDNA, recovered the ecDNA copy number of the benchmark almost completely and reported almost no
 other sequence as ecDNA (mean CN recall = 0.99, mean CN precision = 1.00). It matched all 80 true species and
 estimated their cell-average copies with a median relative error below 0.001, and its species
 proportions were the closest to the truth (TV = 0.05). It
 reconstructed 76\% of the true species exactly, compared to only 40\% using CoRAL and 42\% using CE. The gap
-was largest on cases with nested ecDNA. With four nested species, RCK MC kept $J_{\mathrm{seg}}=0.94$, while CE
-and CoRAL fell to 0.44 and 0.31, respectively. The species reconstructed by RCK MC carried the right alleles as well as the right
+was largest on cases with nested ecDNA. With four nested species, RCK-ecDNA kept $J_{\mathrm{seg}}=0.94$, while CE
+and CoRAL fell to 0.44 and 0.31, respectively. The species reconstructed by RCK-ecDNA carried the right alleles as well as the right
 structure, with the same exact-cycle rate between reconstruction with and without haplotypes. When both alleles of a
 locus were amplified, assigning alleles after the decomposition failed for all 3 compared methods, even with an oracle rule
-applied to RCK MC's own structures. In the sibling class, RCK MC with haplotype phasing inside of decomposition placed the sibling on the correct
+applied to RCK-ecDNA's own structures. In the sibling class, RCK-ecDNA with haplotype phasing inside of decomposition placed the sibling on the correct
 allele relative to the outer species on every shared base of all 12 cases.
 
 \subsection{Interpretation}
 
-\paragraph{Methodological strength of RCK MC.}
-Four key design choices separate RCK MC from the haplotype-blind decomposition of CoRAL and CE.
+\paragraph{Methodological strength of RCK-ecDNA.}
+Four key design choices separate RCK-ecDNA from the haplotype-blind decomposition of CoRAL and CE.
 
-First, RCK MC fits the copy numbers before the molecules. It fits an integer
+First, RCK-ecDNA fits the copy numbers before the molecules. It fits an integer
     haplotype-specific karyotype that is balanced at every extremity and may end copies only at the
     outer ends of the flank segments. The decomposition must then reproduce these karyotypes
     exactly. Chromosomal copies therefore leave the amplicon as linear walks through the flanks,
-    and only closed walks are called ecDNA. This supports why RCK MC's ecDNA mass
+    and only closed walks are called ecDNA. This supports why RCK-ecDNA's ecDNA mass
     matched the truth (median ratio 1.00). CE, decomposing a total copy-number graph, returned the chromosomal
     background as circular ecDNA, reporting more than 1.5 times the true ecDNA mass in 24 of the
     36 cases, while CoRAL's cycles explained only 69\% of the true ecDNA copy number.
     
-In addition, RCK MC assigns alleles inside the decomposition. Every segment appears once per
+In addition, RCK-ecDNA assigns alleles inside the decomposition. Every segment appears once per
     allele in the DIAG, so each step of a walk carries an allele, and two species on opposite
     alleles of one locus use different edges. The post-hoc phasing experiments show that this representation is
     necessary. When both alleles were amplified, giving each segment a
     single allele after the decomposition lowered the allele-specific copy-number recall of
-    RCK MC's own structures from 0.98 to 0.82 and their phased exact-cycle rate from 0.77 to
+    RCK-ecDNA's own structures from 0.98 to 0.82 and their phased exact-cycle rate from 0.77 to
     0.23--0.30, even when the rule knew the true major allele. A haplotype-blind method cannot reach
-    RCK MC's allele-specific accuracy by adding phasing afterwards, because one allele per segment
+    RCK-ecDNA's allele-specific accuracy by adding phasing afterwards, because one allele per segment
     cannot describe two molecules that carry different alleles of the same region.
     
-Furthermore, RCK MC uses long reads to improve the accuracy of the allele assignment to each junction. Allele-specific copy numbers alone often
+Furthermore, RCK-ecDNA uses long reads to improve the accuracy of the allele assignment to each junction. Allele-specific copy numbers alone often
     leave a junction's labelling undetermined, because each phase block can be flipped
     independently. The per-end junction haplotags make these labellings consistent with the reads.
     In the nested example of Section~\ref{sec:mc-karyotype}, an equally optimal karyotype without
-    them merged the inner species into the outer one. By using long reads, RCK MC was able to recover both species with exact per-clone copies.
+    them merged the inner species into the outer one. By using long reads, RCK-ecDNA was able to recover both species with exact per-clone copies.
     
-Finally, in RCK MC, each species has a copy number in every clone. Because the walks are shared by the
-    clones and carry an integer number of copies in each, RCK MC reports how each species is
+Finally, in RCK-ecDNA, each species has a copy number in every clone. Because the walks are shared by the
+    clones and carry an integer number of copies in each, RCK-ecDNA reports how each species is
     distributed over the clones. Bulk methods like CoRAL and CE can not provide this level of resolution. For example, in the sibling class, 44 of its
     48 per-clone copy numbers were exact. Its allele separation did not depend on the clones
     differing: it performed the same with mirrored and with shared clone weights. \\
 
 
-\paragraph{RCK MC expands on the original RCK method.}
+\paragraph{RCK-ecDNA expands on the original RCK method.}
 RCK, as published in 2020~\cite{aganezov_reconstruction_2020}, infers the clone- and
 haplotype-specific copy numbers of whole genomes. It reports karyotypes, not molecules, so it cannot
 tell ecDNA copies from chromosomal ones, and its default copy-number bound of 10 per allele would cap
@@ -1328,7 +1320,7 @@ allele to every segment and junction and a copy number to every tumor clone.
 \subsection{Limitations}
 
 The current comparison with CoRAL and CE compares decomposition only and does not compare the full pipeline of ecDNA reconstruction starting from the DNA
-sequencing reads because that data is not available. RCK MC was given the simulated per-clone allele-specific copy numbers in place of estimates typically computed by HATCHet from DNA sequencing data. Since these simulated copy numbers are exactly correct, the solutions by RCK MC are an upper bound for this method on real data, where the copy-number
+sequencing reads because that data is not available. RCK-ecDNA was given the simulated per-clone allele-specific copy numbers in place of estimates typically computed by HATCHet from DNA sequencing data. Since these simulated copy numbers are exactly correct, the solutions by RCK-ecDNA are an upper bound for this method on real data, where the copy-number
 profiles, clone proportions and phase blocks will all carry errors. Furthermore, CoRAL and CE were given a total copy-number graph from the subgraph construction step in the method described in this research paper, which was adapted to match the subgraphs they build in their original papers, but do not match exactly. All data also came from one
 simulator, with one read model, and one set of sequencing depth, tumor purity, read length and
 breakpoint noise parameters, so how the method degrades as its inputs worsen has not yet been measured.
@@ -1395,7 +1387,7 @@ My research was conducted with assistance from AI tools. Specifically, I used a 
 \label{sec:supp-methods}
 
 This appendix gives the details of the graph construction (Section~\ref{sec:supp-diag}), the two
-optimization stages of RCK MC (Section~\ref{sec:supp-mc}), the simulated benchmark
+optimization stages of RCK-ecDNA (Section~\ref{sec:supp-mc}), the simulated benchmark
 (Section~\ref{sec:supp-sim}) and the additional metrics (Section~\ref{sec:supp-metrics})
 summarized in Section~\ref{sec:implementation}.
 
@@ -1551,11 +1543,11 @@ $\kappa_{\mathrm{ph}}$, $\eta$ & End label: minimum tagged reads, purity, Eq.~\e
 \end{tabular}
 \end{table}
 
-\subsection{RCK MC optimization}
+\subsection{RCK-ecDNA optimization}
 \label{sec:supp-mc}
 
 This section gives the linearizations of the two MILPs of Section~\ref{sec:rck-ecdna} and the
-parameters of RCK MC.
+parameters of RCK-ecDNA.
 
 \paragraph{Stage 1.}
 Each absolute value in Eq.~\eqref{eq:rck-objective} is replaced, as in RCK, by an integer variable
@@ -1585,7 +1577,7 @@ segments and adjacencies alternate.
 
 \begin{table}[!ht]
 \centering
-\caption{Parameters of RCK MC, all at their default values in my experiments.}
+\caption{Parameters of RCK-ecDNA, all at their default values in my experiments.}
 \label{tab:mc-params}
 \begin{tabular}{@{}p{0.14\linewidth}p{0.62\linewidth}p{0.16\linewidth}@{}}
 \toprule
@@ -1655,7 +1647,7 @@ With $t(x)$ and $c(x)$ as in Section~\ref{sec:eval-metrics}, the mass ratio
 $\sum_x c(x)/\sum_x t(x)$ is above 1 when an answer reports non-ecDNA sequence as ecDNA.
 
 \paragraph{Per-clone copies.}
-For RCK MC, each truth species is paired with its matched species $q$, and for every clone $i$
+For RCK-ecDNA, each truth species is paired with its matched species $q$, and for every clone $i$
 I compare $\psi_{q,i}$ with the truth $\psi^{\ast}_{s,i}$ (taken as 0 for a missed species). I
 report the number of exact pairs and the mean absolute error. These scores exist only for RCK
 MC, because no other method reports per-clone copies.
@@ -1689,7 +1681,7 @@ Aganezov and Raphael~\cite{aganezov_reconstruction_2020}. These include quantify
 \centering
 \includegraphics[width=\linewidth]{figures/vs_per_case.pdf}
 \caption{Cell-average copies $v_s$ of each truth species against those of its matched inferred
-species, one panel per case (all 36 cases), for RCK MC, CoRAL and CE (cycles only, linear walks
+species, one panel per case (all 36 cases), for RCK-ecDNA, CoRAL and CE (cycles only, linear walks
 dropped). A missed species is drawn as $\times$ at 0.}
 \label{fig:vs-case}
 \end{figure}
@@ -1717,9 +1709,9 @@ cases. Own: the method's haplotypes; BAF and oracle: post-hoc phasing rules
 \cmidrule(lr){3-5}\cmidrule(l){6-8}
 Method & Phasing & Allele CN recall & BAF error & Phased $J_{\mathrm{adj}}$ & Allele CN recall & BAF error & Phased $J_{\mathrm{adj}}$ \\
 \midrule
-RCK MC & own    & 1.00 & 0.000 & 0.89 & 0.98 & 0.010 & 0.89 \\
-RCK MC & BAF    & 1.00 & 0.000 & 0.80 & 0.82 & 0.134 & 0.46 \\
-RCK MC & oracle & 1.00 & 0.000 & 0.89 & 0.82 & 0.131 & 0.52 \\
+RCK-ecDNA & own    & 1.00 & 0.000 & 0.89 & 0.98 & 0.010 & 0.89 \\
+RCK-ecDNA & BAF    & 1.00 & 0.000 & 0.80 & 0.82 & 0.134 & 0.46 \\
+RCK-ecDNA & oracle & 1.00 & 0.000 & 0.89 & 0.82 & 0.131 & 0.52 \\
 CoRAL  & BAF    & 0.73 & 0.000 & 0.63 & 0.63 & 0.126 & 0.30 \\
 CoRAL  & oracle & 0.73 & 0.000 & 0.72 & 0.63 & 0.124 & 0.32 \\
 CE     & BAF    & 0.98 & 0.000 & 0.82 & 0.77 & 0.133 & 0.36 \\
@@ -1744,9 +1736,9 @@ RCK's Eq.~11 (median), and homologous-reciprocal infinite-sites violations per c
 Method & Phasing & FNR & FDR & Eq.~11 & Recip. & FNR & FDR & Eq.~11 & Recip. \\
 \midrule
 Truth  & --     & --   & --   & --    & 0.00 & --   & --   & --    & 0.00 \\
-RCK MC & own    & 0.15 & 0.04 & 0.000 & 0.00 & 0.14 & 0.03 & 0.000 & 0.00 \\
-RCK MC & BAF    & 0.15 & 0.11 & 0.000 & 0.67 & 0.38 & 0.47 & 0.347 & 3.33 \\
-RCK MC & oracle & 0.12 & 0.00 & 0.000 & 0.00 & 0.34 & 0.43 & 0.342 & 3.00 \\
+RCK-ecDNA & own    & 0.15 & 0.04 & 0.000 & 0.00 & 0.14 & 0.03 & 0.000 & 0.00 \\
+RCK-ecDNA & BAF    & 0.15 & 0.11 & 0.000 & 0.67 & 0.38 & 0.47 & 0.347 & 3.33 \\
+RCK-ecDNA & oracle & 0.12 & 0.00 & 0.000 & 0.00 & 0.34 & 0.43 & 0.342 & 3.00 \\
 CoRAL  & BAF    & 0.24 & 0.14 & 0.232 & 0.67 & 0.40 & 0.40 & 0.385 & 2.56 \\
 CoRAL  & oracle & 0.19 & 0.00 & 0.232 & 0.00 & 0.35 & 0.35 & 0.381 & 2.33 \\
 CE     & BAF    & 0.07 & 0.21 & 2.236 & 1.33 & 0.37 & 0.48 & 0.553 & 3.50 \\
@@ -1774,7 +1766,7 @@ Filled: own haplotypes; open: post-hoc phasing. CoRAL and CE are scored on their
 \includegraphics[width=\linewidth]{figures/item1_species_sib_opp_mirror.pdf}
 \caption{Sibling class, opposite allele with mirrored clone weights: each truth species (outer and
 sibling, two rows per case) drawn as a bar along its walk, coloured by the inferred species that
-covers each base. For RCK MC a base counts as covered only by a species on the same allele,
+covers each base. For RCK-ecDNA a base counts as covered only by a species on the same allele,
 within phase blocks. CoRAL and CE report no alleles, so their coverage is haplotype-blind, from
 their cycles only (linear walks dropped). Beside each bar: the paired species' share of the bar and
 $J_{\mathrm{seg}}$ / $J_{\mathrm{adj}}$ of the pair, or ``missed''.}
@@ -1800,9 +1792,9 @@ on some shared intervals and on the same allele on others. Layout as in Fig.~\re
 \FloatBarrier
 
 Supplementary Figs.~\ref{fig:topo-first}--\ref{fig:topo-last} show the truth and the answers of
-RCK MC and CoRAL for individual cases on one genome axis. Each row is one step of a species' walk
+RCK-ecDNA and CoRAL for individual cases on one genome axis. Each row is one step of a species' walk
 in walk order, with reference-contiguous steps merged. Haplotype A is drawn in blue, haplotype B
-in orange, and CoRAL's steps, which carry no allele, in grey. RCK MC's haplotypes are shown after
+in orange, and CoRAL's steps, which carry no allele, in grey. RCK-ecDNA's haplotypes are shown after
 the scorer's one A/B swap per phase block. An arrow names the truth species that each inferred
 species is paired with by the scorer. CoRAL's strict cycles are shown with linear walks dropped, as CoRAL is scored
 (Section~\ref{sec:eval-methods}); where CoRAL returned no cycle, its panel is empty.
@@ -1812,14 +1804,14 @@ species is paired with by the scorer. CoRAL's strict cycles are shown with linea
 \begin{figure}[p]
 \centering
 \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/set1_2_hard_S1_s14003.png}
-\caption{Truth, RCK MC and CoRAL on one case. Nested, $S=1$ (seed 14003): one species with internal duplications or a fold-back, on one allele. RCK MC reconstructs it exactly. CoRAL covers its sequence but not in the right order.}
+\caption{Truth, RCK-ecDNA and CoRAL on one case. Nested, $S=1$ (seed 14003): one species with internal duplications or a fold-back, on one allele. RCK-ecDNA reconstructs it exactly. CoRAL covers its sequence but not in the right order.}
 \label{fig:topo-first}
 \end{figure}
 
 \begin{figure}[p]
 \centering
 \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/set1_4_simple_S4_s13001.png}
-\caption{Truth, RCK MC and CoRAL on one case. Discrete, $S=4$ (seed 13001): four species sharing no sequence. RCK MC reconstructs 3 of 4 exactly. CoRAL reconstructs 2 of 4 exactly and misses 2.}
+\caption{Truth, RCK-ecDNA and CoRAL on one case. Discrete, $S=4$ (seed 13001): four species sharing no sequence. RCK-ecDNA reconstructs 3 of 4 exactly. CoRAL reconstructs 2 of 4 exactly and misses 2.}
 \label{fig:topo-set1_4_simple_S4_s13001}
 \end{figure}
 
@@ -1828,35 +1820,35 @@ species is paired with by the scorer. CoRAL's strict cycles are shown with linea
 \begin{figure}[p]
 \centering
 \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/compare_2_sib_opp_mirror_s17004.png}
-\caption{Truth, RCK MC and CoRAL on one case. Sibling class, opposite allele, mirrored clone weights, clean (seed 17004). RCK MC reconstructs both species exactly, with exact per-clone copies. CoRAL reconstructs 1 of 2 exactly.}
+\caption{Truth, RCK-ecDNA and CoRAL on one case. Sibling class, opposite allele, mirrored clone weights, clean (seed 17004). RCK-ecDNA reconstructs both species exactly, with exact per-clone copies. CoRAL reconstructs 1 of 2 exactly.}
 \label{fig:topo-compare_2_sib_opp_mirror_s17004}
 \end{figure}
 
 \begin{figure}[p]
 \centering
 \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/compare_3_sib_mixed_mirror_s19012.png}
-\caption{Truth, RCK MC and CoRAL on one case. Sibling class, mixed alleles, mirrored clone weights, clean (seed 19012): the sibling is on the opposite allele on some shared intervals and on the same allele on others. RCK MC reconstructs both species exactly. CoRAL misses the sibling.}
+\caption{Truth, RCK-ecDNA and CoRAL on one case. Sibling class, mixed alleles, mirrored clone weights, clean (seed 19012): the sibling is on the opposite allele on some shared intervals and on the same allele on others. RCK-ecDNA reconstructs both species exactly. CoRAL misses the sibling.}
 \label{fig:topo-compare_3_sib_mixed_mirror_s19012}
 \end{figure}
 
 \begin{figure}[p]
 \centering
 \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/compare_4_sib_opp_shared_s18006.png}
-\caption{Truth, RCK MC and CoRAL on one case. Sibling class, opposite allele, shared clone weights, reuse stratum (seed 18006): the outer walk reuses an extremity. RCK MC reconstructs both species exactly. CoRAL reports one cycle, reconstructs neither species exactly and misses the sibling.}
+\caption{Truth, RCK-ecDNA and CoRAL on one case. Sibling class, opposite allele, shared clone weights, reuse stratum (seed 18006): the outer walk reuses an extremity. RCK-ecDNA reconstructs both species exactly. CoRAL reports one cycle, reconstructs neither species exactly and misses the sibling.}
 \label{fig:topo-compare_4_sib_opp_shared_s18006}
 \end{figure}
 
 \begin{figure}[p]
 \centering
 \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/compare_5_hard_S4_s16005.png}
-\caption{Truth, RCK MC and CoRAL on one case. Nested, $S=4$ (seed 16005): four nested species, with both alleles amplified on 56\% of the ecDNA bases. RCK MC reconstructs 3 of 4 exactly. CoRAL reports one cycle and misses 3 species.}
+\caption{Truth, RCK-ecDNA and CoRAL on one case. Nested, $S=4$ (seed 16005): four nested species, with both alleles amplified on 56\% of the ecDNA bases. RCK-ecDNA reconstructs 3 of 4 exactly. CoRAL reports one cycle and misses 3 species.}
 \label{fig:topo-compare_5_hard_S4_s16005}
 \end{figure}
 
 \begin{figure}[p]
 \centering
 \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/topology/compare_6_hard_S4_s16002.png}
-\caption{Truth, RCK MC and CoRAL on one case. Nested, $S=4$ (seed 16002): four nested species, with both alleles amplified on 39\% of the ecDNA bases. RCK MC reconstructs 3 of 4 exactly, with no false species. CoRAL misses two species and reconstructs none exactly.}
+\caption{Truth, RCK-ecDNA and CoRAL on one case. Nested, $S=4$ (seed 16002): four nested species, with both alleles amplified on 39\% of the ecDNA bases. RCK-ecDNA reconstructs 3 of 4 exactly, with no false species. CoRAL misses two species and reconstructs none exactly.}
 \label{fig:topo-last}
 \end{figure}
 

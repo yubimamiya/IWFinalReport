@@ -79,14 +79,14 @@ region. Finally,
 ecDNA reconstruction methods currently report only one set of structures for the whole tumor sample, even though the prevalence of ecDNA molecules and proportions of individual ecDNA species
 differ between tumor clones within the same sample~\cite{turner_extrachromosomal_2017,lange_evolutionary_2022}.
 
-The goal of this project is to reconstruct ecDNA structures that maintain the allelic origin of each of its genomic segments and identify the prevalence of each ecDNA species in the tumor. To do this, we built
+The goal of this project is to reconstruct ecDNA structures that maintain the allelic origin of each of its genomic segments and identify the prevalence of each ecDNA species in the tumor. To do this, I built
 RCK-ecDNA multiclone, which extends the existing RCK method from karyotypes to circular ecDNA molecules in three steps. First, it builds an
 allele-specific graph of the amplified regions of the genome~\cite{aganezov_reconstruction_2020} from short read and long read DNA sequencing data~\cite{zaccaria_accurate_2020,myers_hatchet2_2024}. Second, it uses allele-specific copy numbers from preprocessing algorithms to identify the allelic origin of genomic segments in the ecDNA. Third, it reconstructs an allele-specific karyotype for every unique ecDNA species, identifying its complete topology and prevalence in the tumor.
 
-We evaluated RCK-ecDNA multiclone (RCK MC) against CoRAL and Cycle-Extractor (CE) on a simulated benchmark of
+I evaluated RCK-ecDNA multiclone (RCK MC) against CoRAL and Cycle-Extractor (CE) on a simulated benchmark of
 36 different tumors. RCK MC recovered
 nearly all of the ecDNA's topology and prevalence in the tumor, as well as correctly identified the allelic origin of its constituent genomic segments. Its reconstruction accuracy was significantly higher than that of CoRAL and CE, particularly for cases where multiple ecDNA shared the same genes, but with different allelic origins. These results show that the allelic origin of ecDNA can be recovered only if alleles are assigned
-during reconstruction. RCK MC is, to our knowledge, the first method to reconstruct
+during reconstruction. RCK MC is, to my knowledge, the first method to reconstruct
 ecDNA structures while preserving allelic origin. Applied to tumor sequencing data, it would show which variant of an oncogene each
 ecDNA species amplifies, distinguish species that descend from different parental alleles, and
 follow how these species are distributed across a tumor's clones, which is information needed to
@@ -197,7 +197,7 @@ these methods cannot determine from which allele a junction, and therefore the e
 \subsubsection{Alleles, haplotypes and phasing}
 
 Every genomic region is present in two parental copies, one on each chromosome of the pair, where each copy is called an allele. A haplotype is the sequence of alleles that lie together on one parental chromosome. Following
-RCK~\cite{aganezov_reconstruction_2020}, we label the two haplotypes A and B, so the A allele of a
+RCK~\cite{aganezov_reconstruction_2020}, I label the two haplotypes A and B, so the A allele of a
 segment is its copy on haplotype A. The labels A and B are arbitrary and do not say which parent is
 which. Short reads reveal which alleles are present but not which haplotype each belongs to because haplotypes are much longer than the span of a short read.
 The process of phasing assigns alleles to haplotypes; reads or read pairs that span several heterozygous
@@ -275,15 +275,15 @@ variant that is being amplified, or trace ecDNA back to its allele of origin. Th
 \section{Approach}
 \label{sec:approach}
 
-In this research, we construct an ecDNA reconstruction method that implements three key innovations to address the issues in existing methods. In our method, we build a DIAG restricted to the amplified region and its flanking sequence, infer each clone's
+In this research, I construct an ecDNA reconstruction method that implements three key innovations to address the issues in existing methods. In my method, I build a DIAG restricted to the amplified region and its flanking sequence, infer each clone's
 haplotype-specific karyotype with RCK's model, and decompose the karyotypes of all clones into shared
 walks, so that closed walks are ecDNA species with an allele assigned to every segment and a copy number
 in each clone.
 
 \paragraph{An allele-labelled graph of the amplified region.}
-We represent the amplicon with RCK's diploid interval adjacency graph
+I represent the amplicon with RCK's diploid interval adjacency graph
 (DIAG)~\cite{aganezov_reconstruction_2020}, which keeps a separate copy of every segment for each
-allele. Instead of building it over the whole genome, we restrict it to the amplified region,
+allele. Instead of building it over the whole genome, I restrict it to the amplified region,
 found by growing seed regions along well-supported structural variants and amplified read depth like AmpliconArchitect and
 CoRAL~\cite{deshpande_exploring_2019,zhu_coral_2024}. Background flank segments of 1\,Mb are added on either side of the region to ensure that extracted walks from the graph are either circular or linear only. Segments are cut at every phase-block boundary, so each phase
 block becomes one of RCK's fragments~\cite{edge_hapcut2_2017,lin_longphase_2022}, and each segment is
@@ -297,7 +297,7 @@ RCK assigns each SV a pair of haplotype labels using the allele-specific copy nu
 alone. For ecDNA this is often not enough. An ecDNA junction joins distant segments that lie in
 different phase blocks, each with its own unknown A/B orientation, so several assignments fit the
 copy numbers equally well. For a karyotype these answers are equivalent, but for ecDNA they describe
-different molecules, especially when species are nested or share segments. We therefore pass the
+different molecules, especially when species are nested or share segments. I therefore pass the
 haplotype assignments of the long reads that span each junction to RCK, as constraints that the junction
 ends tagged alike within a phase block lie on the same allele.
 
@@ -306,7 +306,7 @@ Given these inputs, RCK's model infers, for every tumor clone, an integer haplot
 karyotype: the number of copies of every segment and junction on each allele. A karyotype records
 copy numbers, not molecules, and a circular ecDNA satisfies the same balance constraints whether its
 copies are labelled chromosomal or extrachromosomal. Separating the two inside the karyotype
-optimization is therefore not identifiable. We instead decompose the karyotypes of all clones
+optimization is therefore not identifiable. I instead decompose the karyotypes of all clones
 jointly into walks, extracting the heaviest walk first as AmpliconArchitect and CoRAL
 do~\cite{deshpande_exploring_2019,zhu_coral_2024}. Each walk is shared by the clones and has an integer
 number of copies in each one. A closed, circular walk is an ecDNA species, with an allele assigned to every segment. On the other hand, a
@@ -315,7 +315,7 @@ structures for the whole bulk
 sample~\cite{deshpande_exploring_2019,giurgiu_reconstructing_2024,zhu_coral_2024,faizrahnemoon_cycleextractor_2026},
 although ecDNA copy number varies widely between cells and changes as tumors
 evolve~\cite{turner_extrachromosomal_2017,decarvalho_discordant_2018,lange_evolutionary_2022,bailey_origins_2024}.
-Our decomposition instead gives each species' copy number in each clone.
+My decomposition instead gives each species' copy number in each clone.
 
 Together, these ideas define RCK-ecDNA. It infers the structure of each ecDNA species, the allele
 of every segment and junction it carries, and its copy number in every tumor clone, in two
@@ -413,7 +413,7 @@ each junction and the A/B orientation of each phase block are inferred later by 
 parameters are listed in Supplementary Table~\ref{tab:diag-params}.
 
 \paragraph{Observations.}
-For the tumor and its matched normal, we use read depth in 1\,kb bins, and the numbers of tumor
+For the tumor and its matched normal, I use read depth in 1\,kb bins, and the numbers of tumor
 reads supporting each allele of the heterozygous SNPs in an interval, $a^{(1)}(I)$ and
 $b^{(1)}(I)$. The A/B labels of these counts follow the observed phasing, which is consistent only
 within phase blocks $f\in\mathcal F$; between blocks the orientation relative to the true
@@ -426,7 +426,7 @@ $w$, the sequence of breakpoints it traverses, with support $r_w$.
 
 \paragraph{Candidate amplicons and the breakpoint graph.}
 Following the seed-based amplicon graphs of AmpliconArchitect and
-CoRAL~\cite{deshpande_exploring_2019,zhu_coral_2024}, we first find the chromosomes that hold
+CoRAL~\cite{deshpande_exploring_2019,zhu_coral_2024}, I first find the chromosomes that hold
 amplified, rearranged sequence. Novel adjacencies with at least $\kappa_{\mathrm{sv}}$ supporting
 reads, and consecutive breakpoints on long-read paths with at least $\kappa_{\mathrm{sv}}$ reads,
 link the positions of their two ends. On each chromosome, linked positions within
@@ -481,7 +481,7 @@ therefore becomes a breakend. It is snapped to the nearest existing breakend on 
 $\Delta_{\mathrm{tol}}$. If none exists, a new imputed breakend is created at that position. Snapping
 in this order keeps an observed breakend, whose position is known to base-pair resolution, in
 preference to a depth change, whose position is known only to the resolution of the merged bins,
-and avoids creating near-duplicate breakends that would bound tiny spurious segments. We write
+and avoids creating near-duplicate breakends that would bound tiny spurious segments. I write
 $\mathcal X_I$ for the imputed breakends and $x_\omega$, $x'_\omega$ for the breakends at the start
 and end of $\omega$. An imputed breakend has $r^{\mathrm{ref}}_x=0$, because no reads were counted at that position.
 
@@ -564,12 +564,12 @@ For each tumor clone $i$, HATCHet provides the copy numbers $(c^A_{i,j},c^B_{i,j
 haplotypes and the clone's proportion $u_i$ of the cells, and each DIAG segment takes the copy
 numbers of the profile segment that overlaps it most. The normal clone, $i=0$, has one copy of each
 haplotype and proportion $u_0$, with $\sum_{i=0}^{n}u_i=1$. It is used below and then dropped,
-because RCK models tumor clones only. In our simulations, the true per-clone allele-specific copy
+because RCK models tumor clones only. In my simulations, the true per-clone allele-specific copy
 numbers and clone proportions were used in place of HATCHet's estimates.
 
 These true copy numbers are written in the true haplotype frame, which would reveal the phase that
 RCK has to infer. A copy-number caller, by contrast, reads the observed SNP counts, whose A/B
-orientation is arbitrary in every phase block. We therefore re-express each phase block in the
+orientation is arbitrary in every phase block. I therefore re-express each phase block in the
 frame its observed counts support. The expected bulk B-allele fraction of segment $j$ in the true
 frame is
 \begin{equation}
@@ -720,7 +720,7 @@ adjacency, which follows from RCK's infinite-sites assumption. Therefore,
   \label{eq:reciprocal}
 \end{equation}
 and likewise with A and B swapped. \\
-RCK's generalized infinite-sites assumption also includes extremity-exclusivity, under which an extremity takes part in at most one novel adjacency. Like RCK's own MILP, which only checks this condition after solving, we do not impose it here, because ecDNA can violate it. ecDNA formed through chromothripsis or rearranged repeatedly can join the same breakpoint more than once~\cite{shoshani_chromothripsis_2021,ly_chromosome_2019}. Therefore, only homologous-reciprocal-extremity-exclusivity is enforced.
+RCK's generalized infinite-sites assumption also includes extremity-exclusivity, under which an extremity takes part in at most one novel adjacency. Like RCK's own MILP, which only checks this condition after solving, I do not impose it here, because ecDNA can violate it. ecDNA formed through chromothripsis or rearranged repeatedly can join the same breakpoint more than once~\cite{shoshani_chromothripsis_2021,ly_chromosome_2019}. Therefore, only homologous-reciprocal-extremity-exclusivity is enforced.
 
 \paragraph{Molecule groups.}
 At least one clone must carry most of the adjacencies of every molecule group $g\in\mathcal U$:
@@ -746,11 +746,11 @@ objective of 0. Therefore, the decomposition then merges the inner species into 
 
 \subsubsection{Stage 2: heaviest-first decomposition into walks}
 \label{sec:mc-decomposition}
-Following previous works~\cite{deshpande_exploring_2019,zhu_coral_2024}, we assume that the paths that explain more copy numbers are ecDNA species with more confidence. Therefore, we aim to find a minimal set of most abundant paths that are closest to the total observed flow.
+Following previous works~\cite{deshpande_exploring_2019,zhu_coral_2024}, I assume that the paths that explain more copy numbers are ecDNA species with more confidence. Therefore, I aim to find a minimal set of most abundant paths that are closest to the total observed flow.
 Splitting a flow into the fewest weighted paths or cycles is NP-hard in
 general~\cite{vatinlen_simple_2008}. Like the greedy algorithm implemented by AmpliconArchitect~\cite{deshpande_exploring_2019} and
-CoRAL~\cite{zhu_coral_2024}, we therefore extract the heaviest walk, subtract
-it from the graph, and repeat. Furthermore, we expand on their method by decomposing the karyotypes of all clones at once for each round.
+CoRAL~\cite{zhu_coral_2024}, I therefore extract the heaviest walk, subtract
+it from the graph, and repeat. Furthermore, I expand on their method by decomposing the karyotypes of all clones at once for each round.
 
 \paragraph{Edges and remaining copies.}
 The decomposition works on the segment edges, the labelled adjacency edges, and one linear end
@@ -781,7 +781,7 @@ adjacency. Eq.~\eqref{eq:ends} makes the walk either closed, a cycle with $\tau=
 exactly two ends at telomere vertices, with $\tau=1$. Eq.~\eqref{eq:group-bonus} lets $z_g=1$
 only when the walk contains every adjacency of group $g$. The walk balance constraint alone would allow the support to
 fall apart into several closed walks. Therefore, whenever an integer solution's support has components
-$C_1,\dots,C_r$ with $r>1$, we add, for every ordered pair $(C_\alpha,C_\beta)$ and edges
+$C_1,\dots,C_r$ with $r>1$, I add, for every ordered pair $(C_\alpha,C_\beta)$ and edges
 $e_\alpha\in C_\alpha$, $e_\beta\in C_\beta$, the subtour-elimination
 cut~\cite{dantzig_solution_1954}
 \begin{equation}
@@ -806,7 +806,7 @@ contains, with $\beta=\max\big(\alpha\,\lVert\rho\rVert_L/n_{\mathrm{unsat}},\,1
 $\lVert\rho\rVert_L=\sum_i\sum_{j,H}L(j)\,\rho_i(e_S(j_H))$ is the remaining length-weighted copy
 number, $n_{\mathrm{unsat}}$ the number of unsatisfied groups, and $\alpha=0.01$. The third term is a
 tie-break with $\epsilon=1/(\bar x\,|E^{+}|+1)$. All traversals together cost less than one
-bp-copy, so among equally heavy walks, the one with fewer traversals will meet the objective better. We rank by copies first, unlike CoRAL, because our DIAG contains 1\,Mb flank
+bp-copy, so among equally heavy walks, the one with fewer traversals will meet the objective better. I rank by copies first, unlike CoRAL, because my DIAG contains 1\,Mb flank
 segments that CoRAL's graphs do not, and under length weighting alone a chromosomal path through
 both flanks could outweigh a short ecDNA.
 
@@ -817,14 +817,14 @@ $\rho_i(e)\leftarrow\rho_i(e)-\psi_{i}\,x(e)$, the molecule groups it satisfied 
 next round begins. The loop stops when nothing remains, when a round finds no walk, or after a maximum of 50
 walks. When nothing remains, the walks reproduce every karyotype exactly. Cycles are the ecDNA
 species, except that, when there is more than one cycle, a cycle whose cell-average copies $v_s$ are below 10\% of the heaviest cycle's is flagged as low weight and not reported; paths, which end at telomere vertices, are chromosomal and are not reported as ecDNA.
-For each species we report its haplotype-specific profile, its copies $\psi_{s,i}$ in every clone,
+For each species I report its haplotype-specific profile, its copies $\psi_{s,i}$ in every clone,
 its share of each clone's ecDNA, its cell-average copies $v_s=\sum_i u_i\,\psi_{s,i}$, and its share
 $v_s/\sum_{s'}v_{s'}$ of the sample's ecDNA. This is the only place the clone proportions are used.
 
 \subsection{Evaluation}
 \label{sec:evaluation}
 
-We evaluated the multi-clone route of RCK-ecDNA, RCK MC, described in the Implementation section on simulated tumors, for which the true
+I evaluated the multi-clone route of RCK-ecDNA, RCK MC, described in the Implementation section on simulated tumors, for which the true
 ecDNA species, their copies in every clone and their haplotypes are known.
 
 \subsubsection{Simulation of tumors with ecDNA}
@@ -841,11 +841,11 @@ emits read-count observations: bin depths, phased SNP allele counts, junction an
 counts, and long-read paths. They have a mean read length of 15\,kb, N50 20\,kb, and $5\times10^{6}$ reads to match the range of standard Oxford Nanopore
 whole-genome libraries~\cite{jain_nanopore_2018,logsdon_long-read_2020}.
 
-For this work, we extended the simulator with four features. We model nested ecDNA species, which share genomic regions (loci) with a first species: their DNA intervals are drawn
+For this work, I extended the simulator with four features. I model nested ecDNA species, which share genomic regions (loci) with a first species: their DNA intervals are drawn
 inside those of the first species, replicating the nested ecDNA described by
-Decoil~\cite{giurgiu_reconstructing_2024}. In addition, we model allelic siblings that are species that share loci but carry
+Decoil~\cite{giurgiu_reconstructing_2024}. In addition, I model allelic siblings that are species that share loci but carry
 opposite haplotypes on some of them, modelling different subclones that amplify opposite alleles
-of one region~\cite{zaccaria_characterizing_2021,wu_integrative_2021}. We added per-species clone weights to adjust the concentration of
+of one region~\cite{zaccaria_characterizing_2021,wu_integrative_2021}. I added per-species clone weights to adjust the concentration of
 two species in different clones. Finally, every per-clone copy number
 $\psi_{s,i}>0$ is rounded to a positive integer before the counts are drawn, so that the truth is
 an integer karyotype, as RCK-ecDNA assumes.
@@ -892,7 +892,7 @@ walks, paths that start and end at the boundary of the graph. CoRAL describes it
 potential ecDNA species and its walks as linearly amplified or rearranged
 segments~\cite{zhu_coral_2024}, CE extracts walks only after no cycle
 remains~\cite{faizrahnemoon_cycleextractor_2026}, and both papers benchmark cycles against cyclic
-truth. We therefore score CoRAL and CE on their cycles only.
+truth. I therefore score CoRAL and CE on their cycles only.
 
 \subsubsection{Metrics}
 \label{sec:eval-metrics}
@@ -930,7 +930,7 @@ haplotype-blind $J_{\mathrm{seg}}$ for CoRAL and CE. A truth species left unmatc
 an inferred species left unmatched is considered false.
 
 \paragraph{Structure.}
-For each truth species, we report the largest segment and adjacency Jaccard scores over the
+For each truth species, I report the largest segment and adjacency Jaccard scores over the
 answer's species, taken separately, and average them over the truth species of a case. A truth species is considered to be reconstructed exactly when some inferred species has the same
 segments in the same cyclic order and orientation, up to rotation and reversal, with every
 breakpoint within 100\,bp, which is the same criterion as AmpliconArchitect's and CoRAL's
@@ -942,13 +942,13 @@ Section~\ref{sec:supp-metrics}).
 
 \paragraph{ecDNA copy number (CN) and proportions.}
 With $t(x)=\sum_{s}v^{\ast}_s\,\#_s(x)$ and $c(x)=\sum_{q}v_q\,\#_q(x)$, which are the true and inferred ecDNA
-copy numbers of reference base $x$, we define:
+copy numbers of reference base $x$, I define:
 \begin{equation}
   \text{CN recall}=\frac{\sum_x\min\big(c(x),t(x)\big)}{\sum_x t(x)},\qquad
   \text{CN precision}=\frac{\sum_x\min\big(c(x),t(x)\big)}{\sum_x c(x)}.
 \end{equation}
 They measure how much of the true ecDNA copy number an answer explains and how much of the answer
-is true ecDNA, without requiring the species to be split correctly. For matched species we report
+is true ecDNA, without requiring the species to be split correctly. For matched species I report
 the relative error of the cell-average copies, $|v_q-v^{\ast}_s|/v^{\ast}_s$. With
 $p^{\ast}_s=v^{\ast}_s/\sum_{s'}v^{\ast}_{s'}$ and $p_q=v_q/\sum_{q'}v_{q'}$ each species' share of
 the ecDNA copies in the truth and in the answer, the total-variation distance (TV):
@@ -962,7 +962,7 @@ No method can connect the A/B labels of neighboring phase blocks, so the evaluat
 symmetry~\cite{aganezov_reconstruction_2020}. Every haplotype-specific score is therefore computed
 within phase blocks: in each block, the inferred haplotypes are swapped when this increases their
 base-pair overlap with the truth, summed over all species, and the scores are recomputed. The swap
-is shared by all species in a block, so a phase error between two species is still measured. This matches RCK's evaluation, which compares haplotype-specific copy numbers and adjacencies up to haplotype symmetries and computes its copy-number distance with one A/B swap per fragment. We also report counts with absolute A/B labels to show how much of the remaining error comes from the arbitrary orientation of phase blocks rather than from the reconstruction method itself.
+is shared by all species in a block, so a phase error between two species is still measured. This matches RCK's evaluation, which compares haplotype-specific copy numbers and adjacencies up to haplotype symmetries and computes its copy-number distance with one A/B swap per fragment. I also report counts with absolute A/B labels to show how much of the remaining error comes from the arbitrary orientation of phase blocks rather than from the reconstruction method itself.
 
 \subsubsection{Allele-specific analyses}
 \label{sec:eval-allele}
@@ -981,7 +981,7 @@ takes the major allele of the segment's true ecDNA copies. No method has this in
 an upper bound for any rule that gives one allele per segment. As a control, both rules were also
 applied to RCK MC's own structures with its haplotypes removed.
 
-Finally, we also scored all methods with the metrics of the original RCK
+Finally, I also scored all methods with the metrics of the original RCK
 publication~\cite{aganezov_reconstruction_2020} (Supplementary Section~\ref{sec:supp-metrics}).
 
 \section{Results}
@@ -1388,7 +1388,7 @@ summarized in Section~\ref{sec:implementation}.
 \label{sec:supp-diag}
 
 \paragraph{Observations.}
-We index samples by $p$, with $p=0$ for the matched normal and $p=1$ for the tumor sample, so that
+I index samples by $p$, with $p=0$ for the matched normal and $p=1$ for the tumor sample, so that
 $y^{(p)}_b$ is the read depth of sample $p$ in 1\,kb bin $b$. Phase blocks have a fixed length
 $L_{\mathrm{pb}}$ in the simulations: block $f$ of chromosome $c$ covers positions
 $[kL_{\mathrm{pb}},(k+1)L_{\mathrm{pb}}]$ for some integer $k$. Each breakend $x\in\mathcal X$ has a
@@ -1404,8 +1404,8 @@ Long-read paths are optional, because long reads are not always available for re
 
 Discovery finds groups of breakpoints that belong together and the chromosomes they lie on.
 \begin{enumerate}
-  \item Links. We keep the novel adjacencies with $r_a\geq\kappa_{\mathrm{sv}}$, where
-    $\kappa_{\mathrm{sv}}$ is a minimum read support. This is because we only want to include the adjacencies that are significantly supported by the data to ensure that they exist. Each adjacency links the positions of two
+  \item Links. I keep the novel adjacencies with $r_a\geq\kappa_{\mathrm{sv}}$, where
+    $\kappa_{\mathrm{sv}}$ is a minimum read support. This is because I only want to include the adjacencies that are significantly supported by the data to ensure that they exist. Each adjacency links the positions of two
     breakends. Each long-read path with $r_w\geq\kappa_{\mathrm{sv}}$ adds a link between every
     pair of consecutive, distinct breakends on it. This can group longer stretches of DNA together for more accurate reconstruction.
   \item Clusters. On each chromosome, the linked positions are sorted and clustered
@@ -1417,7 +1417,7 @@ Discovery finds groups of breakpoints that belong together and the chromosomes t
     $n_{\mathrm{comp}}$ clusters is a candidate amplicon. Its chromosomes are the
     target chromosomes.
 \end{enumerate}
-We build one breakpoint graph on the union of the target chromosomes of all candidate
+I build one breakpoint graph on the union of the target chromosomes of all candidate
 amplicons.
 
 % -----------------------------------------------------------------------------
@@ -1450,7 +1450,7 @@ The four kinds of edges are:
     depth weight defined in Section~\ref{sec:diag-construction}.
 \end{enumerate}
 When the SV caller reports the two sides of one breakpoint as two breakends, a segment edge
-of length at most 1\,bp joins them. We keep these phantom segments.
+of length at most 1\,bp joins them. I keep these phantom segments.
 
 % -----------------------------------------------------------------------------
 \subsubsection{DIAG segments}
@@ -1570,7 +1570,7 @@ segments and adjacencies alternate.
 
 \begin{table}[!ht]
 \centering
-\caption{Parameters of RCK-ecDNA's multi-clone route, all at their default values in our experiments.}
+\caption{Parameters of RCK-ecDNA's multi-clone route, all at their default values in my experiments.}
 \label{tab:mc-params}
 \begin{tabular}{@{}p{0.14\linewidth}p{0.62\linewidth}p{0.16\linewidth}@{}}
 \toprule
@@ -1641,7 +1641,7 @@ $\sum_x c(x)/\sum_x t(x)$ is above 1 when an answer reports non-ecDNA sequence a
 
 \paragraph{Per-clone copies.}
 For RCK MC, each truth species is paired with its matched species $q$, and for every clone $i$
-we compare $\psi_{q,i}$ with the truth $\psi^{\ast}_{s,i}$ (taken as 0 for a missed species). We
+I compare $\psi_{q,i}$ with the truth $\psi^{\ast}_{s,i}$ (taken as 0 for a missed species). I
 report the number of exact pairs and the mean absolute error. These scores exist only for RCK
 MC, because no other method reports per-clone copies.
 
@@ -1649,7 +1649,7 @@ MC, because no other method reports per-clone copies.
 For each haplotype $H\in\{A,B\}$ and reference base $x$, the truth and inferred ecDNA copy numbers
 are $t_H(x)=\sum_s v^{\ast}_s\,\#_{s,H}(x)$ and $c_H(x)=\sum_q v_q\,\#_{q,H}(x)$, where $\#_{X,H}(x)$
 counts traversals of $x$ on haplotype $H$. Copies on unphased steps, $c_U(x)$, count as wrong.
-With $t=t_A+t_B$ and $c=c_A+c_B+c_U$, we report:
+With $t=t_A+t_B$ and $c=c_A+c_B+c_U$, I report:
 \begin{itemize}
   \item allele CN recall $\sum_x[\min(c_A,t_A)+\min(c_B,t_B)]/\sum_x t$, the phased version
     of CN recall, and the corresponding allele CN precision, divided by $\sum_x c$;
@@ -1661,7 +1661,7 @@ Within phase blocks, A and B of the answer may be swapped once per block, keepin
 the lower allele error.
 
 \paragraph{RCK-style evaluation.}
-We also evaluated all methods using the same metrics created in the original RCK publication by
+I also evaluated all methods using the same metrics created in the original RCK publication by
 Aganezov and Raphael~\cite{aganezov_reconstruction_2020}. These include quantifying haplotype-specific novel adjacencies, allele-specific copy-number distance, generalized infinite-sites violations, extremity reuse, homologous, and homologous-reciprocals.
 
 

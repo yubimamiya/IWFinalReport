@@ -16,12 +16,19 @@
 \setlength{\emergencystretch}{2em} % lets long citation lists break without overfull lines
 
 
-\title{{\normalsize\textsc{Independent Work Fall 2026}}\\[1.2em]ecDNA Manuscript IW Final Paper}
-\author{Yubi Mamiya '28\\[0.4em]\normalsize Advisers: Professor Ben Raphael and Runpeng Luo}
+\title{{\normalsize\textsc{Independent Work Fall 2026}}\\[1.2em]Allele-Specific Reconstruction of Extrachromosomal DNA}
+\author{Yubi Mamiya '28\\[0.4em]\normalsize Advisers: Professor Ben Raphael and Runpeng (John) Luo}
+\date{}
 
 \begin{document}
 
 \maketitle
+
+
+\section{Abstract}
+\label{sec:abstract}
+Extrachromosomal DNA (ecDNA) drives oncogene amplification in many cancers, but existing reconstruction methods merge the two parental alleles so they cannot tell which allele each ecDNA molecule comes from. In this paper, I present a new method, RCK-ecDNA multiclone (RCK MC), expanding on RCK~\cite{aganezov_reconstruction_2020}. This research builds an allele-specific graphical representation of the amplified DNA region, infers an integer allele-specific karyotype for every tumor clone, and decomposes all clones' karyotypes jointly into distinct ecDNA species. On a simulated benchmark of tumors, RCK MC recovered nearly all ecDNA copy numbers and exactly reconstructed the structure of more ecDNA species than current frontline ecDNA reconstruction methods. The gap was largest for cases of nested ecDNA species, where both alleles of genomic regions were amplified. These results show that the allelic origin of ecDNA can be accurately recovered only by assigning alleles during reconstruction, and RCK MC is the first method that does so.
+
 
 \section{Introduction}
 \label{sec:intro}
